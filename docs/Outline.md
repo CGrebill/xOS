@@ -54,10 +54,20 @@ chips newer than that lack AVX2 and are not supported.
   filesystem, networking, and the rest of parking, which is choosing what to
   park and writing it to storage.
 
+## Drivers
+
+- A driver is an ordinary program that runs outside the kernel, so a driver
+  that crashes does not take the computer down.
+- When a driver crashes, xOS restarts it automatically and carries on.
+- A notification is shown every time a driver fails and is restarted.
+- When a driver keeps failing, each restart waits a little longer than the
+  one before.
+
 ## Users
 
 - Every account belongs to a real person. There is no account for something
   that is not a person, and no all-powerful account.
+- Each person signs in with their own password, at a sign-in screen.
 - A person can be marked as an administrator. Changes that affect the whole
   computer are made by administrators, and xOS asks them to confirm.
 - A person's files are private by default. Other people on the computer
@@ -118,6 +128,17 @@ Open:
   - snapshots of the system that can be rolled back to;
   - older versions of a file that can be got back;
   - instant copies of large files.
+
+### Encryption
+
+- Everything on the drive is encrypted, so that a stolen computer gives up
+  nothing.
+
+Open:
+
+- How the drive is unlocked when the computer starts.
+- Whether parts of the drive are locked separately, so that they stay
+  closed to people who are not meant to open them.
 
 ### Snapshots
 
@@ -263,10 +284,9 @@ Open:
 - Only administrators can use the terminal.
 - A command is named after what it does, wherever that is possible. Nobody
   should have to look up what a command's name means.
-
-Open:
-
-- The shape of a command.
+- A command is an action followed by the thing it acts on: `list files`,
+  `list programs`, `install program`, `park program`. A person should be
+  able to guess a command they have never used.
 
 ## Access control and message passing
 

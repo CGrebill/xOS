@@ -54,14 +54,17 @@ chips newer than that lack AVX2 and are not supported.
   filesystem, networking, and the rest of parking, which is choosing what to
   park and writing it to storage.
 
-## Drivers
+## Drivers and services
 
-- A driver is an ordinary program that runs outside the kernel, so a driver
-  that crashes does not take the computer down.
-- When a driver crashes, xOS restarts it automatically and carries on.
-- A notification is shown every time a driver fails and is restarted.
-- When a driver keeps failing, each restart waits a little longer than the
-  one before.
+- A driver is an ordinary program that runs outside the kernel, and so is a
+  service. One that crashes does not take the computer down.
+- When a driver or a service crashes, xOS restarts it automatically and
+  carries on.
+- A notification is shown every time one fails and is restarted.
+- When one keeps failing, each restart waits a little longer than the one
+  before.
+- This behaviour can be changed in the settings, for drivers and for
+  services.
 
 ## Users
 
@@ -133,12 +136,15 @@ Open:
 
 - Everything on the drive is encrypted, so that a stolen computer gives up
   nothing.
-
-Open:
-
-- How the drive is unlocked when the computer starts.
-- Whether parts of the drive are locked separately, so that they stay
-  closed to people who are not meant to open them.
+- xOS does not start until a person has signed in. The sign-in screen
+  appears first, while the drive is still locked. Signing in unlocks the
+  drive, and then xOS starts. There is one prompt, not two.
+- The computer's security chip takes part in unlocking, so the drive opens
+  only in this computer and only when nothing has been tampered with.
+- Each person's folder in `/Users` has its own lock on top of that. It is
+  encrypted with that person's password and stays locked until they sign
+  in, even while someone else is using the computer.
+- Administrators hold a key to every person's folder.
 
 ### Snapshots
 
@@ -221,6 +227,9 @@ Open:
 - A person's system settings, such as their mode and their default
   programs, are kept in their own folder inside the system's settings. For
   example: `/System/Settings/User-1/`
+- `/System` is closed to anyone who is not an administrator. They cannot
+  open it, see inside it or change it. xOS enforces this itself; it is not
+  done by encryption, because xOS has to read `/System` to run.
 - `/System` holds only what the computer cannot run without. The built-in
   applications a person sees, such as the file manager and the settings
   application, live in `/Programs` like every other program.

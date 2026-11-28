@@ -21,6 +21,9 @@ xOS is a modern operating system for a modern computer.
 - No cruft and no excess.
 - Nothing goes in because it is the convention. Every part has to earn its
   place.
+- Names throughout xOS are written in Pascal case, wherever a name is xOS's
+  to choose and Pascal case suits it. This covers the whole system,
+  including its code.
 
 ## Hardware
 
@@ -183,10 +186,13 @@ Open:
   /Volumes     other storage: extra drives and removable storage
   ```
 
+- `/Volumes` holds only drives in xOS's own format. A drive in another
+  system's format does not appear there.
+
 - A program's folder is laid out as:
 
   ```
-  /Programs/example-program/
+  /Programs/ExampleProgram/
       Data/        the program itself: the executable and the files it ships with
       Settings/    one folder per person: their settings and whatever else
                    the program keeps for them
@@ -196,13 +202,13 @@ Open:
 
 - A program's settings are kept apart for each person, inside the program's
   own folder. For example:
-  `/Programs/example-program/Settings/User-1/`
+  `/Programs/ExampleProgram/Settings/User1/`
 - A person's folder in `/Users` starts with a set of standard folders. They
   are created automatically and are ordinary folders in every way. The
   person can delete them. They are:
 
   ```
-  /Users/User-1/
+  /Users/User1/
       Desktop/
       Documents/
       Downloads/
@@ -229,13 +235,18 @@ Open:
 
 - A person's system settings, such as their mode and their default
   programs, are kept in their own folder inside the system's settings. For
-  example: `/System/Settings/User-1/`
+  example: `/System/Settings/User1/`
 - `/System` is closed to anyone who is not an administrator. They cannot
   open it, see inside it or change it. xOS enforces this itself; it is not
   done by encryption, because xOS has to read `/System` to run.
 - `/System` holds only what the computer cannot run without. The built-in
   applications a person sees, such as the file manager and the settings
   application, live in `/Programs` like every other program.
+
+### File names
+
+- Capital letters do not make two names different. `Report` and `report`
+  are the same file. xOS keeps the name the way it was typed.
 
 ### File metadata
 

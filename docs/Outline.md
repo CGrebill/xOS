@@ -32,6 +32,9 @@ and OSXSAVE. In practice that means Intel processors from Haswell (2013) and
 AMD processors from Excavator (2015) and Zen (2017) onward. Some low-end
 chips newer than that lack AVX2 and are not supported.
 
+- xOS starts by UEFI only. It does not support the older BIOS way of
+  starting a computer.
+
 ## Language
 
 - xOS is written in Rust.
@@ -246,6 +249,8 @@ Open:
   program, which turns an extension into a type and back. It converts only
   the files the user chooses. It may be possible to set it to convert
   automatically.
+- A drive in another system's format is touched only by the conversion
+  program. The rest of xOS does not read or write it.
 - Each program declares the file types it understands in its `Info` folder.
   Installing a program teaches the system its types. Deleting the program's
   folder removes them.
@@ -267,8 +272,13 @@ Open:
   without effort, and the system can change how everything looks at once.
 - A program that has to draw for itself, such as a game, a video player or
   an image editor, is given a blank area to draw in.
-- xOS has two modes: one that works like Windows, and one that works like
-  macOS, with a single menu bar shared by all programs.
+- xOS has two modes:
+  - one that works like Windows, with a taskbar along the bottom that holds
+    the launcher, and each program's menus inside its own window;
+  - one that works like macOS, with a single menu bar along the top shared
+    by all programs, and a dock along the bottom.
+- The two modes differ only where they obviously have to. Everything else
+  is the same in both. A window's buttons are on the right in both.
 - The mode is each person's own setting. It can be switched without logging
   out.
 - The design language is that of WinUI 3.

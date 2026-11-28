@@ -9,10 +9,15 @@ Nothing here is decided by convention or by default.
 xOS is a modern operating system for a modern computer.
 
 - The first goal is general desktop use.
+- xOS is built and run in QEMU first. The end goal is daily use on a real
+  desktop.
+- Beyond that, xOS aims to be secure, reliable, fast and responsive.
 
 ## Principles
 
-- No backwards compatibility that a normal user does not need or want.
+- xOS starts fresh, so it carries no technical debt.
+- xOS has no backwards compatibility. Programs are made to work with xOS;
+  xOS is not bent to fit existing programs.
 - No cruft and no excess.
 - Nothing goes in because it is the convention. Every part has to earn its
   place.
@@ -39,25 +44,68 @@ Open:
 
 - Which functions live in the kernel and which run outside it.
 
-## Memory
+## Programs
 
-- When memory runs out, applications are parked on storage.
+- A program is fully self-contained. Everything that belongs to a program
+  lives in that program's own folder.
+- Running software written for other systems is the job of a compatibility
+  layer. The compatibility layer is an ordinary program, as Wine is on
+  Linux. It is not part of xOS itself.
 
 Open:
 
-- Which application is parked, and what brings it back.
+- Where a program keeps what it writes.
+
+## Memory
+
+- There is no swap.
+- When memory runs out, the application that has gone longest without being
+  touched is parked: it is frozen whole and written to storage.
+- Parking exists so that the computer stays usable and no data is lost.
+
+Open:
+
+- What counts as touching an application.
+- What brings a parked application back.
 
 ## Filesystem
 
 - The filesystem is copy on write.
-- The directory hierarchy is custom, chosen by the owner. It does not follow
-  an existing layout.
-- A file name does not carry the file's type as an extension.
-- A file's type, its permissions and everything else about it are stored as
-  metadata.
+- Hardware is not shown as files.
+
+### Directory hierarchy
+
+- The hierarchy is custom, chosen by the owner. It does not follow an
+  existing layout. Every part of it is approved by the owner before it is
+  recorded here.
+- A path stays unsplit for as long as possible.
+- Everything is placed with what it belongs to.
+- `/System` holds the system's files.
+- `/Programs` holds the programs. Each program has its own folder there,
+  and inside it a folder for the program's settings and a folder for
+  information about the program. For example:
+  `/Programs/example-program/Data/example-program-the-executable`
+- There is a Volumes folder.
 
 Open:
 
-- The directory hierarchy itself.
+- The rest of the top level.
+- The exact folders inside a program's folder.
+
+### File metadata
+
+- A file name does not carry the file's type as an extension.
+- A file's type, its permissions and everything else about it are stored as
+  metadata.
+- Files that cross between xOS and other systems are handled by a conversion
+  program, which turns an extension into a type and back. It converts only
+  the files the user chooses. It may be possible to set it to convert
+  automatically.
+
+Open:
+
 - What a file type is and who defines the set of types.
-- What happens to the metadata when a file leaves or enters xOS.
+
+## Access control and message passing
+
+Deferred by the owner. To be designed later.

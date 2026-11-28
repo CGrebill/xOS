@@ -47,10 +47,14 @@ chips newer than that lack AVX2 and are not supported.
 ## Kernel
 
 - xOS is a microkernel.
-- The kernel shares out processor time fairly, by priority:
-  - the parts of xOS itself, meaning the desktop and the other essentials,
-    always get time, so that the system always responds;
-  - the program the person is using goes ahead of work in the background.
+- The kernel shares out processor time fairly, by priority. There are three
+  levels:
+  1. the parts of xOS itself, meaning the desktop and the other essentials.
+     They always get time, so that the system always responds;
+  2. the program the person is using;
+  3. everything else, sharing equally.
+- The share is counted per program, not per thread. A program that starts a
+  hundred threads gets the same share as a program with one.
 - The kernel may take on more than the bare minimum, but only functions
   that belong at that low a level.
 - The kernel does these things and nothing else:
@@ -77,6 +81,19 @@ chips newer than that lack AVX2 and are not supported.
   before.
 - This behaviour can be changed in the settings, for drivers and for
   services.
+
+## Built-in programs
+
+xOS ships with these programs. They live in `/Programs` like any other:
+
+```
+/Programs/
+    Files/          the file manager
+    Settings/       the settings application
+    Terminal/       the terminal
+    Converter/      the conversion program
+    Text Editor/    a plain text editor
+```
 
 ## Users
 
@@ -130,9 +147,9 @@ chips newer than that lack AVX2 and are not supported.
 - The frozen copy is kept in the program's own folder, with that person's
   settings for the program.
 - A frozen copy survives a restart of the computer.
-- Beside shutting down there is a separate choice that parks every open
-  program first, so that starting up brings everything back as it was.
-  Shutting down itself does not do this.
+- Beside shutting down there is a separate choice, Hibernate, that parks
+  every open program first, so that starting up brings everything back as
+  it was. Shutting down itself does not do this.
 
 Open:
 
@@ -331,6 +348,12 @@ Open:
   and `LIST FILES` are the same command. Documentation writes commands in
   Pascal case with the words apart: `List Files`.
 - A path that has spaces in it is typed inside quotes.
+- A path that ends in `/` names a folder. A path that does not names a
+  file. The path itself says which it is, so the command does not have to:
+
+  ```
+  Copy "/Programs/This Program/" To "/Programs/Over Here/"
+  ```
 
 ## Access control and message passing
 

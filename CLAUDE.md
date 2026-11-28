@@ -17,6 +17,18 @@ design, and they are short enough to read.
 3. [Docs/BuildPlan.md](Docs/BuildPlan.md) sets out the stages xOS is built
    in, and the rules for the work.
 
+## What stays on the owner's computer
+
+`Local/` is ignored by git and is never committed or pushed.
+`Local/Hardware.md` gives the makes and models of the parts of the first
+real computer, and the owner's circumstances. Read it when the work
+touches that computer.
+
+None of what it holds is written in a file that git tracks, or in a commit
+message. The documents speak of "the desktop's wireless card" and the like.
+When code has to name the hardware it runs, as a driver does, ask the owner
+first.
+
 ## Where things stand
 
 The design is done. Stage 0 of the build plan, the workshop, is built: the

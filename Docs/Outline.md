@@ -723,6 +723,7 @@ Open:
       Programs/        one folder per built-in program
       Workshop/        what builds, starts and tests xOS; never part of xOS
       Build/           what building produces; not kept in git
+      Local/           what stays on the owner's computer; not kept in git
   ```
 
 - A folder is created when a stage first uses it.

@@ -1,0 +1,90 @@
+# Working on xOS
+
+xOS is a modern operating system for a modern computer: a microkernel
+written in Rust for x86-64-v3, designed from nothing, with no backwards
+compatibility. It is one person's project. That person is called the owner
+in the documents.
+
+## Read these first
+
+Read all three in full before doing anything else. They are the whole
+design, and they are short enough to read.
+
+1. [docs/Outline.md](docs/Outline.md) records every design decision, area
+   by area, with what is still open.
+2. [docs/Architecture.md](docs/Architecture.md) shows how the parts fit
+   together. It adds no decisions of its own.
+3. [docs/BuildPlan.md](docs/BuildPlan.md) sets out the stages xOS is built
+   in, and the rules for the work.
+
+## Where things stand
+
+The design is done and nothing has been built. The work begins at stage 0
+of the build plan. Each stage lists what the owner has to decide before it
+starts; ask those questions first.
+
+## The rules
+
+The build plan's "Rules for the work" apply in full. The ones that matter
+most:
+
+- **Decisions belong to the owner.** If the outline does not say, ask. Do
+  not fill a gap with whatever is usual, and do not record anything as
+  decided that the owner has not said.
+- **Nothing by convention.** The owner is building xOS to be free of
+  things done out of habit. When the conventional choice is the right one,
+  say why it earns its place and let the owner decide.
+- **Every path is approved before it exists.** The owner is particular
+  about hierarchies. Propose a layout, in a code block, and wait for
+  approval before creating or recording it. This covers xOS's own
+  directory hierarchy and the layout of this repository alike.
+- **The documents move with the code.** A change that settles or alters a
+  decision updates the outline in the same change. Keep the architecture
+  document true to the outline.
+- **A stage is finished when its "Done when" has been seen to happen**,
+  not when the code is written. Say plainly what was tested and what was
+  not.
+- **Encryption is never written by hand.** Use established, examined code
+  for encrypting, signing and checking signatures.
+
+## How to work with the owner
+
+- Ask a few questions at a time, as plain either/or choices, each with a
+  recommendation and the reason for it.
+- Use plain language. Explain a technical term the first time it is used.
+- When a decision collides with an earlier one, or has a cost the owner
+  may not have seen, say so once, clearly, and then follow the owner's
+  call.
+- When asked for an opinion or an objection, give a real one.
+
+## How the documents are written
+
+- Plain statements, one decision to a bullet, in the present tense.
+- A decision is written as the owner stated it, without added detail.
+- Things still to be settled within an area go under "Open:" in that
+  area. Areas not yet discussed go under "Not yet decided" at the end of
+  the outline.
+- Layouts of folders are shown in code blocks.
+
+## Names
+
+- Pascal case wherever a name is xOS's to choose: `/System`, `/Programs`,
+  `Text Editor`, `Outline.md`. Names may contain spaces.
+- Inside the code, Rust's own convention: Pascal case for types, lower
+  case with underscores for functions and variables.
+- A terminal command is an action followed by the thing it acts on, and is
+  written in documents as `List Files`.
+- `README.md`, `LICENSE` and this file keep their capitals because the
+  tools that look for them expect those names.
+
+## License
+
+xOS is licensed under the GNU General Public License, version 3 only. Any
+code brought in from elsewhere has to be compatible with that, and the
+owner decides whether xOS uses other people's code at all (build plan,
+stage 0).
+
+## Commits
+
+One plain sentence saying what changed, such as "Record the scheduler's
+levels" or "Add the SATA drive driver".

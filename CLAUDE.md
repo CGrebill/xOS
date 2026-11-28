@@ -31,16 +31,20 @@ first.
 
 ## Where things stand
 
-The design is done. Two stages of the build plan are finished:
+The design is done. Three stages of the build plan are finished, each seen
+in QEMU and, from stage 1 on, seen by the owner on the real desktop,
+started from a USB drive:
 
 - Stage 0, the workshop.
 - Stage 1, first light. Starter loads the kernel, and the kernel writes
-  its line on the screen. This has been seen in QEMU, and the owner has
-  seen it on the real desktop, started from a USB drive.
+  its line on the screen.
+- Stage 2, the kernel's core. The kernel takes charge of memory, every
+  core counts the seconds on the screen, and a fault caused on purpose
+  gives the last-resort message.
 
-The work continues at stage 2. From stage 1 on, a stage is not finished
-until the owner has seen it work on the real desktop as well as in QEMU.
-Until the owner reports that, do not call a stage finished.
+The work continues at stage 3. A stage is not finished until the owner has
+seen it work on the real desktop as well as in QEMU. Until the owner
+reports that, do not call a stage finished.
 
 Each stage lists what the owner has to decide before it starts; ask those
 questions first. A stage with no such list still has decisions in it: ask
@@ -59,7 +63,14 @@ cargo prepare-usb    builds xOS, then puts it on the USB drive that is
 ```
 
 `cargo prepare-usb` can erase a USB drive, after the person running it
-types a word to confirm. Leave that word for the owner to type.
+types a word to confirm. Leave that word for the owner to type. `cargo
+prepare-usb fault` puts a test file on the drive as well, which has the
+kernel count for five seconds and then cause a fault on purpose.
+
+In QEMU run with no window, the firmware only gets as far as starting xOS
+while something is looking at the screen. `cargo test-xos` looks ten times
+a second, so it is not held up. A run of QEMU that nothing looks at will
+seem to hang, and that is not xOS failing.
 
 These need Rust, installed with rustup, and QEMU with its UEFI firmware,
 which on Ubuntu are the packages `qemu-system-x86` and `ovmf`. The version

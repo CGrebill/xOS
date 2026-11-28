@@ -12,6 +12,10 @@
 //!                      plugged in, to start a real computer from
 //! ```
 //!
+//! `cargo prepare-usb` can be followed by the name of a test, as in `cargo
+//! prepare-usb fault`. The drive then tells the kernel to make that test of
+//! itself.
+//!
 //! QEMU is a program that stands in for a whole computer. UEFI is the
 //! firmware a modern computer starts with, and OVMF is the UEFI firmware
 //! made for QEMU.
@@ -23,7 +27,7 @@ use std::env;
 use std::fs;
 use std::io;
 use std::path::Path;
-use std::process::{Command, ExitCode};
+use std::process::{Child, Command, ExitCode};
 use std::thread;
 use std::time::{Duration, Instant};
 
@@ -38,10 +42,16 @@ const STARTER: Part = Part { package: "starter", target: "x86_64-unknown-uefi", 
 /// USB drive, start xOS on a real computer.
 const DRIVE: &str = "Build/Drive";
 
-/// Where on the drive each part goes. UEFI dictates the name and place of
-/// the starting piece. The starting piece looks for the kernel at the other.
+/// Where on the drive each thing goes. UEFI dictates the name and place of
+/// the starting piece. The starting piece looks for the kernel at the
+/// second, and for the test file, which need not be there, at the third.
 const STARTER_ON_DRIVE: &str = "EFI/BOOT/BOOTX64.EFI";
 const KERNEL_ON_DRIVE: &str = "xOS/Kernel";
+const TEST_ON_DRIVE: &str = "xOS/Test";
+
+/// The test the kernel can be told to make of itself, as the test file
+/// names it: count for five seconds, then cause a fault on purpose.
+const FAULT: &str = "Fault";
 
 const QEMU: &str = "qemu-system-x86_64";
 
@@ -65,21 +75,35 @@ const PROCESSOR: &str = "qemu64,\
     +cx16,+lahf-lm,+popcnt,+pni,+ssse3,+sse4.1,+sse4.2,\
     +avx,+avx2,+bmi1,+bmi2,+f16c,+fma,+abm,+movbe,+xsave";
 
-/// How much memory the computer in QEMU has.
+/// How much memory the computer in QEMU has, and how many cores.
 const MEMORY: &str = "2G";
+const CORES: usize = 4;
 
 /// The screen of the computer in QEMU, in dots across and down. Its height
 /// is not a whole number of lines of letters, so that the strip left over
 /// at the foot of a screen is tested too.
 const SCREEN: &str = "VGA,xres=1920,yres=1080";
 
-/// What the screen has to show for the test to pass: this one line, written
-/// by the kernel, and nothing else.
-const EXPECTED: &str = "The xOS kernel has started.";
+/// The first line the kernel writes.
+const FIRST_LINE: &str = "The xOS kernel has started.";
 
-/// How long a test may wait to see what it expects, and how often it looks.
-const TIME_LIMIT: Duration = Duration::from_secs(60);
-const LOOK_EVERY: Duration = Duration::from_millis(250);
+/// What the kernel writes when it stops, and what it says of the fault it
+/// causes on purpose.
+const STOPPED: &str = "The xOS kernel has stopped.";
+const WHAT_HAPPENED: &str =
+    "What happened: The kernel reached for memory that is not there (page fault).";
+
+/// How long a test may take, and how often it looks at the screen.
+const TIME_LIMIT: Duration = Duration::from_secs(40);
+const LOOK_EVERY: Duration = Duration::from_millis(100);
+
+/// How many seconds a test watches the cores count for, and how far the
+/// count may be from the workshop's own clock over that time.
+const SECONDS_WATCHED: u64 = 5;
+const SLACK: Duration = Duration::from_millis(500);
+
+/// How long the kernel is given to write its message once it has failed.
+const TIME_TO_WRITE: Duration = Duration::from_secs(3);
 
 const USAGE: &str = "\
 The workshop is run through one of these:
@@ -89,16 +113,25 @@ The workshop is run through one of these:
     cargo test-xos       builds xOS, then starts it in QEMU with no window
                          and reads what is reported
     cargo prepare-usb    builds xOS, then puts it on the USB drive that is
-                         plugged in, to start a real computer from";
+                         plugged in, to start a real computer from
+
+To have the kernel on the USB drive make a test of itself, name the test:
+
+    cargo prepare-usb fault    the cores count for five seconds, then the
+                               kernel causes a fault on purpose";
 
 fn main() -> ExitCode {
-    let command = env::args().nth(1);
-    let result = in_repository().and_then(|()| match command.as_deref() {
-        Some("build") => build(),
-        Some("start") => build().and_then(|()| start()),
-        Some("test") => build().and_then(|()| test()),
-        Some("prepare-usb") => build()
-            .and_then(|()| usb_drive::prepare(DRIVE, &[STARTER_ON_DRIVE, KERNEL_ON_DRIVE])),
+    let mut words = env::args().skip(1);
+    let command = words.next();
+    let more = words.next();
+    let result = in_repository().and_then(|()| match (command.as_deref(), more.as_deref()) {
+        (Some("build"), None) => build(),
+        (Some("start"), None) => build().and_then(|()| start()),
+        (Some("test"), None) => build().and_then(|()| test()),
+        (Some("prepare-usb"), None) => build().and_then(|()| prepare_usb(None)),
+        (Some("prepare-usb"), Some(test)) if test.eq_ignore_ascii_case(FAULT) => {
+            build().and_then(|()| prepare_usb(Some(FAULT)))
+        }
         _ => Err(USAGE.to_string()),
     });
     match result {
@@ -155,86 +188,284 @@ impl Part {
     }
 }
 
-/// Builds every part of xOS and lays the drive out.
+/// Builds every part of xOS and lays the drive out, with no test file.
 fn build() -> Result<(), String> {
     KERNEL.build()?;
     STARTER.build()?;
     STARTER.put_on_drive(STARTER_ON_DRIVE)?;
     KERNEL.put_on_drive(KERNEL_ON_DRIVE)?;
+    put_test_on_drive(None)
+}
+
+/// Puts the test file on the drive, naming a test, or takes it off.
+fn put_test_on_drive(test: Option<&str>) -> Result<(), String> {
+    let place = Path::new(DRIVE).join(TEST_ON_DRIVE);
+    let done = match test {
+        Some(test) => fs::write(&place, test),
+        None if place.exists() => fs::remove_file(&place),
+        None => Ok(()),
+    };
+    done.map_err(|error| format!("{} could not be changed: {error}", place.display()))
+}
+
+/// Puts xOS on the USB drive that is plugged in, with or without a test.
+fn prepare_usb(test: Option<&str>) -> Result<(), String> {
+    put_test_on_drive(test)?;
+    let result = match test {
+        Some(_) => usb_drive::prepare(DRIVE, &[STARTER_ON_DRIVE, KERNEL_ON_DRIVE, TEST_ON_DRIVE], &[]),
+        None => usb_drive::prepare(DRIVE, &[STARTER_ON_DRIVE, KERNEL_ON_DRIVE], &[TEST_ON_DRIVE]),
+    };
+    put_test_on_drive(None)?;
+    result?;
+    match test {
+        Some(test) => println!("The drive tells the kernel to make this test of itself: {test}."),
+        None => println!("The drive asks the kernel for no test."),
+    }
     Ok(())
 }
 
 /// Starts xOS in QEMU, in a window, and waits until the window is closed.
 fn start() -> Result<(), String> {
-    let status = qemu()?.status().map_err(qemu_did_not_run)?;
+    let status = qemu(CORES)?.status().map_err(qemu_did_not_run)?;
     if !status.success() {
         return Err("QEMU stopped with an error.".to_string());
     }
     Ok(())
 }
 
-/// Starts xOS in QEMU with no window, and looks at the screen until it
-/// shows what is expected or time runs out.
+/// Runs every test.
 fn test() -> Result<(), String> {
-    let _ = fs::remove_file(MONITOR);
-    let mut qemu = qemu()?
-        .args(["-display", "none"])
-        .args(["-monitor", &format!("unix:{},server=on,wait=off", in_option(MONITOR))])
-        .spawn()
-        .map_err(qemu_did_not_run)?;
+    counting(CORES)?;
+    counting(1)?;
+    fault(CORES)?;
+    println!("\nEvery test passed. The last picture of the screen is at {PICTURE}");
+    Ok(())
+}
 
-    let deadline = Instant::now() + TIME_LIMIT;
-    let mut seen;
-    let passed = loop {
-        thread::sleep(LOOK_EVERY);
-        let picture = screen::take_picture(Path::new(MONITOR), Path::new(PICTURE));
-        let edges_are_black = picture.as_ref().is_ok_and(|picture| picture.edges_are_black());
-        seen = picture.map(|picture| picture.read());
-        if edges_are_black && seen.as_ref().is_ok_and(|lines| shows_what_is_expected(lines)) {
-            break true;
-        }
-        // Stop when time runs out, or when QEMU has stopped by itself.
-        if Instant::now() >= deadline || !matches!(qemu.try_wait(), Ok(None)) {
-            break false;
-        }
+/// Tests that the kernel starts, and that every core counts the seconds on
+/// the screen at the right speed.
+fn counting(cores: usize) -> Result<(), String> {
+    println!("\nTest: the kernel starts and counts seconds on {}.", how_many(cores));
+    put_test_on_drive(None)?;
+    let mut qemu = Running::start(cores)?;
+    let failed = |seen: &[String]| {
+        format!(
+            "Test failed. The screen in QEMU should show \"{FIRST_LINE}\", then a line for each \
+             of {} counting seconds in step with the clock, and nothing else. It showed:\n\n{}",
+            how_many(cores),
+            indented(seen)
+        )
     };
 
-    let _ = qemu.kill();
-    let _ = qemu.wait();
-    let _ = fs::remove_file(MONITOR);
-
-    let seen = match seen {
-        Ok(lines) => indented(&lines),
-        Err(problem) => format!("    Nothing, because: {problem}\n"),
-    };
-    if passed {
-        println!(
-            "Test passed. The screen in QEMU shows this and nothing else:\n\n{seen}\n\
-             The picture of the screen is at {PICTURE}"
-        );
-        Ok(())
-    } else {
-        Err(format!(
-            "Test failed. The screen in QEMU did not come to show \"{EXPECTED}\" and nothing else \
-             within {} seconds. It showed:\n\n{seen}\n\
-             The picture of the screen is at {PICTURE}",
-            TIME_LIMIT.as_secs()
-        ))
+    // The moment at which the first core was seen to reach some number of
+    // seconds, and that number.
+    let mut first_seen: Option<(Instant, u64)> = None;
+    let mut seconds_before = None;
+    loop {
+        let seen = qemu.look()?;
+        match seconds_counted(&seen, cores) {
+            Some(seconds) => {
+                // The cores start within a moment of each other, so their
+                // counts never differ by more than one.
+                if seconds.iter().max().unwrap() - seconds.iter().min().unwrap() > 1 {
+                    return Err(failed(&seen));
+                }
+                let now = seconds[0];
+                // Only a look that catches the count changing says when it
+                // changed.
+                if seconds_before.is_some_and(|before| before != now) {
+                    match first_seen {
+                        None => first_seen = Some((Instant::now(), now)),
+                        Some((then, first)) if now >= first + SECONDS_WATCHED => {
+                            let by_the_clock = then.elapsed();
+                            let counted = Duration::from_secs(now - first);
+                            if by_the_clock.abs_diff(counted) > SLACK {
+                                return Err(format!(
+                                    "Test failed. The kernel counted {} seconds while {:.1} seconds \
+                                     passed by the workshop's clock.",
+                                    counted.as_secs(),
+                                    by_the_clock.as_secs_f64()
+                                ));
+                            }
+                            println!(
+                                "Passed. The screen showed this and nothing else, and the count \
+                                 kept step with the clock:\n\n{}",
+                                indented(&seen)
+                            );
+                            return Ok(());
+                        }
+                        Some(_) => {}
+                    }
+                }
+                seconds_before = Some(now);
+            }
+            // Before the kernel has written anything the screen holds the
+            // firmware's writing. Once counting has been seen, anything
+            // else is a failure.
+            None if seconds_before.is_some() => return Err(failed(&seen)),
+            None => {}
+        }
+        if qemu.out_of_time() {
+            return Err(failed(&seen));
+        }
     }
 }
 
-/// Whether the first line on the screen is the expected one and every other
-/// line is empty.
-fn shows_what_is_expected(lines: &[String]) -> bool {
-    match lines.split_first() {
-        Some((first, others)) => first == EXPECTED && others.iter().all(String::is_empty),
-        None => false,
+/// Tests that a fault caused on purpose stops the kernel with a message that
+/// stands alone and says what happened and where.
+fn fault(cores: usize) -> Result<(), String> {
+    println!("\nTest: the cores count, then the kernel causes a fault on purpose.");
+    // QEMU reads the drive's folder a moment after it starts, so the test
+    // file stays there until the test is over.
+    put_test_on_drive(Some(FAULT))?;
+    let result = Running::start(cores).and_then(|qemu| watch_fault(qemu, cores));
+    put_test_on_drive(None)?;
+    result
+}
+
+fn watch_fault(mut qemu: Running, cores: usize) -> Result<(), String> {
+    let failed = |seen: &[String]| {
+        format!(
+            "Test failed. The cores should count, and then the screen in QEMU should show \
+             \"{STOPPED}\", what happened and where, and nothing else. It showed:\n\n{}",
+            indented(seen)
+        )
+    };
+
+    let mut counting_was_seen = false;
+    // When the screen was first seen to show neither the counting nor the
+    // whole message. That is how it looks while the message is being
+    // written, which takes a moment.
+    let mut in_between_since: Option<Instant> = None;
+    loop {
+        let seen = qemu.look()?;
+        if seconds_counted(&seen, cores).is_some() {
+            counting_was_seen = true;
+        } else if says_what_happened(&seen, cores) {
+            if !counting_was_seen {
+                return Err(failed(&seen));
+            }
+            // The message has to stay. Cores that were still counting would
+            // write over it within a second.
+            thread::sleep(Duration::from_millis(1500));
+            let later = qemu.look()?;
+            if later != seen {
+                return Err(failed(&later));
+            }
+            println!("Passed. The cores counted, and then the screen showed this and nothing else:\n\n{}", indented(&seen));
+            return Ok(());
+        } else if counting_was_seen {
+            let since = *in_between_since.get_or_insert_with(Instant::now);
+            if since.elapsed() > TIME_TO_WRITE {
+                return Err(failed(&seen));
+            }
+        }
+        if qemu.out_of_time() {
+            return Err(failed(&seen));
+        }
     }
 }
 
-/// QEMU, set up as a UEFI computer with an x86-64-v3 processor and the
-/// drive that xOS starts from.
-fn qemu() -> Result<Command, String> {
+/// If the screen shows the kernel's first line, then one line for each core
+/// counting seconds, and nothing else, this gives each core's count.
+fn seconds_counted(lines: &[String], cores: usize) -> Option<Vec<u64>> {
+    let (first, rest) = lines.split_first()?;
+    if first != FIRST_LINE || rest.len() < cores || !rest[cores..].iter().all(String::is_empty) {
+        return None;
+    }
+    rest[..cores]
+        .iter()
+        .enumerate()
+        .map(|(index, line)| {
+            let count = line.strip_prefix(&format!("Core {}: ", index + 1))?;
+            let (seconds, unit) = count.split_once(' ')?;
+            let seconds: u64 = seconds.parse().ok()?;
+            (unit == if seconds == 1 { "second" } else { "seconds" }).then_some(seconds)
+        })
+        .collect()
+}
+
+/// Whether the screen shows the kernel's message for the fault it causes on
+/// purpose, and nothing else. The last core causes it, by reaching for the
+/// address 8.
+fn says_what_happened(lines: &[String], cores: usize) -> bool {
+    let [stopped, blank, what, place, rest @ ..] = lines else {
+        return false;
+    };
+    let place_is_right = || {
+        let Some(place) = place.strip_prefix("Where: the instruction at ") else {
+            return false;
+        };
+        let Some((instruction, rest)) = place.split_at_checked(16) else {
+            return false;
+        };
+        instruction.chars().all(|digit| digit.is_ascii_hexdigit())
+            && rest == format!(", reaching for 0000000000000008, on core {cores}.")
+    };
+    stopped == STOPPED
+        && blank.is_empty()
+        && what == WHAT_HAPPENED
+        && place_is_right()
+        && rest.iter().all(String::is_empty)
+}
+
+fn how_many(cores: usize) -> String {
+    if cores == 1 { "one core".to_string() } else { format!("{cores} cores") }
+}
+
+/// xOS running in QEMU with no window. QEMU is stopped when this is let go.
+struct Running {
+    qemu: Child,
+    deadline: Instant,
+}
+
+impl Running {
+    fn start(cores: usize) -> Result<Self, String> {
+        let _ = fs::remove_file(MONITOR);
+        let qemu = qemu(cores)?
+            .args(["-display", "none"])
+            .args(["-monitor", &format!("unix:{},server=on,wait=off", in_option(MONITOR))])
+            .spawn()
+            .map_err(qemu_did_not_run)?;
+        Ok(Self { qemu, deadline: Instant::now() + TIME_LIMIT })
+    }
+
+    /// Waits a moment, then reads what the screen shows.
+    fn look(&mut self) -> Result<Vec<String>, String> {
+        loop {
+            thread::sleep(LOOK_EVERY);
+            match screen::take_picture(Path::new(MONITOR), Path::new(PICTURE)) {
+                // Anything in the strips at the edges of the screen, where
+                // no letter fits, shows the screen was not cleared.
+                Ok(picture) if !picture.edges_are_black() => {
+                    return Ok(vec!["(the edges of the screen are not black)".to_string()]);
+                }
+                Ok(picture) => return Ok(picture.read()),
+                // QEMU takes a moment to start listening.
+                Err(_) if matches!(self.qemu.try_wait(), Ok(None)) && !self.out_of_time() => {}
+                Err(problem) => {
+                    return Err(format!("Test failed. QEMU stopped by itself, or gave no picture: {problem}"));
+                }
+            }
+        }
+    }
+
+    fn out_of_time(&self) -> bool {
+        Instant::now() >= self.deadline
+    }
+}
+
+impl Drop for Running {
+    fn drop(&mut self) {
+        let _ = self.qemu.kill();
+        let _ = self.qemu.wait();
+        let _ = fs::remove_file(MONITOR);
+    }
+}
+
+/// QEMU, set up as a UEFI computer with an x86-64-v3 processor of the given
+/// number of cores and the drive that xOS starts from.
+fn qemu(cores: usize) -> Result<Command, String> {
     for file in [FIRMWARE, FIRMWARE_SETTINGS] {
         if !Path::new(file).exists() {
             return Err(format!(
@@ -261,6 +492,10 @@ fn qemu() -> Result<Command, String> {
         .args(["-accel", "kvm", "-accel", "tcg"])
         .args(["-cpu", PROCESSOR])
         .args(["-m", MEMORY])
+        .args(["-smp", &cores.to_string()])
+        // A computer that resets itself has failed too badly to say so.
+        // QEMU is told to stop then, so that a test fails at once.
+        .arg("-no-reboot")
         .args(["-vga", "none"])
         .args(["-device", SCREEN])
         // No network card. Without this the firmware spends a long time

@@ -2,14 +2,15 @@
 //!
 //! UEFI, the firmware a computer starts with, starts this program. It finds
 //! the screen, reads the kernel from the drive it was itself started from,
-//! puts the kernel in memory, tells UEFI that xOS is taking over, and hands
-//! the computer to the kernel.
+//! puts the kernel in memory, makes the kernel's first map of memory, tells
+//! UEFI that xOS is taking over, and hands the computer to the kernel.
 //!
 //! It reads the drive and never writes to it.
 
 #![no_std]
 #![no_main]
 
+mod first_map;
 #[path = "../../System/Kernel/Source/handover.rs"]
 mod handover;
 mod uefi;
@@ -21,20 +22,31 @@ use core::panic::PanicInfo;
 use core::ptr;
 use core::slice;
 
-use handover::{Handover, Screen};
-use uefi::{BootServices, Handle, PAGE, Status, SystemTable};
+use first_map::{FirstMap, for_kernel};
+use handover::{Handover, KERNEL, PAGE, Screen, Stretch};
+use uefi::{BootServices, Handle, Status, SystemTable};
 
 /// Where the kernel is on the drive, in the form UEFI takes a path: sixteen
 /// bits to a character, folders parted by backslashes, and a zero to end.
 static KERNEL_PATH: [u16; 12] = for_uefi("\\xOS\\Kernel");
 
+/// Where the test file is on the drive, when there is one. It names a test
+/// for the kernel to make of itself.
+static TEST_PATH: [u16; 10] = for_uefi("\\xOS\\Test");
+
 /// How much memory the kernel is given as its stack, the working space every
 /// running piece of code needs.
-const STACK_PAGES: usize = 16;
+const STACK_PAGES: u64 = 16;
+
+/// How much memory is set aside for the list of unused memory.
+const LIST_PAGES: u64 = 4;
 
 /// How long a message stays on the screen before the computer is given back
 /// to the firmware.
 const TIME_TO_READ: usize = 10_000_000; // microseconds
+
+const MEGABYTE: u64 = 1 << 20;
+const FOUR_GIGABYTES: u64 = 4 << 30;
 
 type Reason = &'static str;
 
@@ -50,7 +62,7 @@ pub extern "efiapi" fn efi_main(image: Handle, system_table: *const SystemTable)
     let system_table = unsafe { &*system_table };
     let services = unsafe { &*system_table.boot_services };
 
-    let Err(reason) = unsafe { start(image, services) };
+    let Err(reason) = unsafe { start(image, system_table, services) };
 
     say(system_table, "xOS cannot start. ");
     say(system_table, reason);
@@ -62,30 +74,85 @@ pub extern "efiapi" fn efi_main(image: Handle, system_table: *const SystemTable)
 
 /// Does everything, in order. When all goes well this never comes back,
 /// because the kernel has the computer.
-unsafe fn start(image: Handle, services: &BootServices) -> Result<Infallible, Reason> {
+unsafe fn start(
+    image: Handle,
+    system_table: &SystemTable,
+    services: &BootServices,
+) -> Result<Infallible, Reason> {
     unsafe {
         let screen = find_screen(services)?;
-        let file = read_kernel(image, services)?;
-        let kernel = place_kernel(services, file)?;
 
-        let stack = allocate(services, uefi::LOADER_DATA, STACK_PAGES)?;
-        let top_of_stack = stack + (STACK_PAGES * PAGE) as u64;
+        let drive = open_drive(image, services)?;
+        let kernel_file = read_file(services, drive, &KERNEL_PATH);
+        let test_file = read_file(services, drive, &TEST_PATH);
+        ((*drive).close)(drive);
+        let kernel_file = match kernel_file {
+            Read::All(file) => file,
+            Read::NotThere => {
+                return Err("The kernel was not found at \\xOS\\Kernel on the drive xOS was started from.");
+            }
+            Read::Failed => return Err("The kernel's file could not be read."),
+        };
 
-        let handover = allocate(services, uefi::LOADER_DATA, 1)? as *mut Handover;
-        handover.write(Handover { screen });
+        // The first map: all of memory, the screen, and the kernel.
+        let list = ListOfMemory::make_room(services)?;
+        let mut map = FirstMap::new(services)?;
+        map.show_memory(0, list.end_of_memory(services)?)?;
+        map.show_memory(
+            screen.address,
+            screen.address + screen.row_length as u64 * screen.height as u64 * 4,
+        )?;
+        let kernel = place_kernel(services, &mut map, kernel_file)?;
 
-        leave_uefi(image, services)?;
+        let stack = allocate(services, STACK_PAGES)?;
+        let top_of_stack = stack + STACK_PAGES * PAGE;
+        let free_memory = allocate(services, LIST_PAGES)? as *mut Stretch;
+        let handover = allocate(services, 1)? as *mut Handover;
 
-        // From here the computer is xOS's. Interrupts are turned away until
-        // the kernel is ready for them, the kernel is given its stack, and
-        // it begins. It never returns.
+        let mut test = [0; 32];
+        let mut test_length = 0;
+        if let Read::All(file) = test_file {
+            for &byte in file.trim_ascii().iter().take(test.len()) {
+                test[test_length] = byte;
+                test_length += 1;
+            }
+        }
+
+        let entries = leave_uefi(image, services, &list)?;
+
+        // From here the computer is xOS's, and no more memory can be asked
+        // for. What is left is to tell the kernel what it has been given.
+        let (free_memory_count, low_page) = list_free_memory(entries, free_memory);
+        handover.write(Handover {
+            screen,
+            free_memory: free_memory as u64,
+            free_memory_count,
+            low_page,
+            firmware_tables: find_firmware_tables(system_table),
+            test,
+            test_length: test_length as u64,
+        });
+
+        // Interrupts are turned away until the kernel is ready for them. The
+        // processor is told to honour what the map says may not be run and
+        // may not be changed. Then the map is switched, the kernel is given
+        // its stack, and it begins. It never returns.
         asm!(
             "cli",
-            "mov rsp, {stack}",
-            "call {kernel}",
-            stack = in(reg) top_of_stack,
-            kernel = in(reg) kernel,
-            in("rdi") handover,
+            "mov ecx, 0xC0000080",
+            "rdmsr",
+            "or eax, 0x800",
+            "wrmsr",
+            "mov rax, cr0",
+            "or rax, 0x10000",
+            "mov cr0, rax",
+            "mov cr3, r8",
+            "mov rsp, r9",
+            "call r10",
+            in("r8") map.address(),
+            in("r9") for_kernel(top_of_stack),
+            in("r10") kernel,
+            in("rdi") for_kernel(handover as u64),
             options(noreturn),
         )
     }
@@ -116,13 +183,24 @@ unsafe fn find_screen(services: &BootServices) -> Result<Screen, Reason> {
     }
 }
 
-/// Reads the whole of the kernel's file into memory.
-unsafe fn read_kernel(image: Handle, services: &BootServices) -> Result<&'static [u8], Reason> {
+/// Finds where the firmware's tables begin, or zero if it has none.
+fn find_firmware_tables(system_table: &SystemTable) -> u64 {
+    for index in 0..system_table.number_of_table_entries {
+        // Safety: the system table says how many of these there are.
+        let table = unsafe { &*system_table.configuration_table.add(index) };
+        if table.vendor_guid == uefi::ACPI_TABLES {
+            return table.vendor_table as u64;
+        }
+    }
+    0
+}
+
+/// Opens the top folder of the drive this program was started from. The
+/// caller closes it.
+unsafe fn open_drive(image: Handle, services: &BootServices) -> Result<*mut uefi::File, Reason> {
     const NO_DRIVE: Reason = "The drive xOS was started from could not be read.";
-    const NOT_READ: Reason = "The kernel's file could not be read.";
 
     unsafe {
-        // Which drive was this program started from?
         let mut found = ptr::null_mut();
         let status = (services.handle_protocol)(image, &uefi::LOADED_IMAGE, &mut found);
         if !status.worked() {
@@ -141,23 +219,31 @@ unsafe fn read_kernel(image: Handle, services: &BootServices) -> Result<&'static
         if !status.worked() {
             return Err(NO_DRIVE);
         }
+        Ok(top_folder)
+    }
+}
 
+/// What came of reading a file.
+enum Read {
+    All(&'static [u8]),
+    NotThere,
+    Failed,
+}
+
+/// Reads the whole of a file on the drive into memory.
+unsafe fn read_file(services: &BootServices, drive: *mut uefi::File, path: &[u16]) -> Read {
+    unsafe {
         let mut file = ptr::null_mut();
-        let status = ((*top_folder).open)(
-            top_folder,
-            &mut file,
-            KERNEL_PATH.as_ptr(),
-            uefi::FILE_MODE_READ,
-            0,
-        );
-        ((*top_folder).close)(top_folder);
+        let status = ((*drive).open)(drive, &mut file, path.as_ptr(), uefi::FILE_MODE_READ, 0);
         if !status.worked() {
-            return Err("The kernel was not found at \\xOS\\Kernel on the drive xOS was started from.");
+            return Read::NotThere;
         }
-
         let contents = read_all(services, file);
         ((*file).close)(file);
-        contents.ok_or(NOT_READ)
+        match contents {
+            Some(contents) => Read::All(contents),
+            None => Read::Failed,
+        }
     }
 }
 
@@ -170,29 +256,33 @@ unsafe fn read_all(services: &BootServices, file: *mut uefi::File) -> Option<&'s
         let worked = ((*file).set_position)(file, uefi::END_OF_FILE).worked()
             && ((*file).get_position)(file, &mut length).worked()
             && ((*file).set_position)(file, 0).worked();
-        let length = usize::try_from(length).ok()?;
         if !worked || length == 0 {
             return None;
         }
 
-        let memory = allocate(services, uefi::LOADER_DATA, length.div_ceil(PAGE)).ok()?;
-        let mut read = length;
+        let memory = allocate(services, length.div_ceil(PAGE)).ok()?;
+        let mut read = usize::try_from(length).ok()?;
         let status = ((*file).read)(file, &mut read, memory as *mut c_void);
-        if !status.worked() || read != length {
+        if !status.worked() || read as u64 != length {
             return None;
         }
-        Some(slice::from_raw_parts(memory as *const u8, length))
+        Some(slice::from_raw_parts(memory as *const u8, read))
     }
 }
 
-/// Puts the kernel in memory, ready to run, and says where it begins.
+/// Puts the kernel in memory and in the map, ready to run, and says where
+/// it begins.
 ///
 /// The kernel's file is in the form Rust's tools produce, called ELF. It
-/// lists the pieces of the kernel and where each sits relative to the
-/// others. The kernel is built to run wherever in memory it is put, so the
-/// file also lists the places inside it that hold an address, each of which
-/// has to be adjusted by where the kernel ended up.
-unsafe fn place_kernel(services: &BootServices, file: &[u8]) -> Result<u64, Reason> {
+/// lists the pieces of the kernel, where each sits relative to the others,
+/// and what each may be used for. The kernel is built to run wherever it is
+/// put, so the file also lists the places inside it that hold an address,
+/// each of which has to be adjusted by where the kernel ended up.
+unsafe fn place_kernel(
+    services: &BootServices,
+    map: &mut FirstMap,
+    file: &[u8],
+) -> Result<u64, Reason> {
     // The start of the file says what it is.
     const ELF: [u8; 4] = [0x7F, b'E', b'L', b'F'];
     const SIXTY_FOUR_BIT: u8 = 2;
@@ -203,6 +293,10 @@ unsafe fn place_kernel(services: &BootServices, file: &[u8]) -> Result<u64, Reas
     // The kinds of piece that matter.
     const TO_LOAD: u32 = 1;
     const NOTES_FOR_LOADING: u32 = 2;
+
+    // What a piece may be used for.
+    const MAY_BE_RUN: u32 = 1;
+    const MAY_BE_CHANGED: u32 = 2;
 
     if file.get(0..4) != Some(&ELF[..])
         || byte(file, 4)? != SIXTY_FOUR_BIT
@@ -227,6 +321,7 @@ unsafe fn place_kernel(services: &BootServices, file: &[u8]) -> Result<u64, Reas
             .ok_or(DAMAGED)?;
         Ok(Piece {
             kind: number::<4>(file, entry)? as u32,
+            uses: number::<4>(file, entry + 4)? as u32,
             place_in_file: number::<8>(file, entry + 8)?,
             address: number::<8>(file, entry + 16)?,
             size_in_file: number::<8>(file, entry + 32)?,
@@ -248,12 +343,16 @@ unsafe fn place_kernel(services: &BootServices, file: &[u8]) -> Result<u64, Reas
     if lowest >= highest {
         return Err(DAMAGED);
     }
-    let lowest = lowest - lowest % PAGE as u64;
-    let span = usize::try_from(highest - lowest).map_err(|_| NO_MEMORY)?;
+    let lowest = lowest - lowest % PAGE;
+    let span = highest - lowest;
+    // The kernel has the top two gigabytes of all addresses to sit in.
+    if span > 2 << 30 {
+        return Err(TOO_MUCH_ASKED);
+    }
 
     unsafe {
-        let memory = allocate(services, uefi::LOADER_CODE, span.div_ceil(PAGE))?;
-        ptr::write_bytes(memory as *mut u8, 0, span);
+        let memory = allocate(services, span.div_ceil(PAGE))?;
+        ptr::write_bytes(memory as *mut u8, 0, span as usize);
 
         // An address in the file, checked to lie wholly inside the kernel,
         // becomes a place in memory.
@@ -265,8 +364,8 @@ unsafe fn place_kernel(services: &BootServices, file: &[u8]) -> Result<u64, Reas
             Ok((memory + (address - lowest)) as *mut u8)
         };
         // What has to be added to an address in the file to get the address
-        // in memory.
-        let moved_by = memory.wrapping_sub(lowest);
+        // the kernel runs at.
+        let moved_by = KERNEL.wrapping_sub(lowest);
 
         let mut notes = None;
         for index in 0..count_of_pieces {
@@ -278,6 +377,19 @@ unsafe fn place_kernel(services: &BootServices, file: &[u8]) -> Result<u64, Reas
                 let from = part(file, piece.place_in_file, piece.size_in_file)?;
                 let to = place(piece.address, piece.size_in_file)?;
                 ptr::copy_nonoverlapping(from.as_ptr(), to, from.len());
+
+                // Each page the piece touches goes in the map, allowed what
+                // the piece is allowed.
+                let mut page = piece.address - piece.address % PAGE;
+                while page < piece.address + piece.size_in_memory {
+                    map.show_page(
+                        page.wrapping_add(moved_by),
+                        memory + (page - lowest),
+                        piece.uses & MAY_BE_CHANGED != 0,
+                        piece.uses & MAY_BE_RUN != 0,
+                    )?;
+                    page += PAGE;
+                }
             } else if piece.kind == NOTES_FOR_LOADING {
                 notes = Some(part(file, piece.place_in_file, piece.size_in_file)?);
             }
@@ -296,6 +408,7 @@ unsafe fn place_kernel(services: &BootServices, file: &[u8]) -> Result<u64, Reas
 /// One entry in the kernel file's list of pieces.
 struct Piece {
     kind: u32,
+    uses: u32,
     place_in_file: u64,
     address: u64,
     size_in_file: u64,
@@ -365,51 +478,123 @@ unsafe fn adjust_addresses(
     Ok(())
 }
 
-/// Tells UEFI that xOS is taking over. After this, UEFI's services are gone
-/// and all of the computer's memory is xOS's to manage.
-///
-/// UEFI asks to be shown that the caller knows the current state of memory,
-/// by a key that comes with its list of memory. Asking for the list can
-/// itself change memory, so the key may be stale on the first try.
-unsafe fn leave_uefi(image: Handle, services: &BootServices) -> Result<(), Reason> {
-    const REFUSED: Reason = "The firmware would not hand over the computer.";
+/// Room for UEFI's list of memory, which says what every stretch of the
+/// computer's memory is used for.
+struct ListOfMemory {
+    room: *mut u8,
+    size_of_room: usize,
+}
 
-    unsafe {
-        let mut size = 0;
-        let mut key = 0;
-        let mut size_of_entry = 0;
-        let mut version = 0;
+/// UEFI's list of memory as it stood when it was last asked for.
+struct Entries {
+    first: *const u8,
+    size_of_list: usize,
+    size_of_entry: usize,
+    /// UEFI asks to be shown this, to prove that the caller knows the
+    /// current state of memory.
+    key: usize,
+}
 
-        // Asked with no room at all, UEFI says how much room its list needs.
-        let status = (services.get_memory_map)(
-            &mut size,
-            ptr::null_mut(),
-            &mut key,
-            &mut size_of_entry,
-            &mut version,
-        );
-        if status != Status::BUFFER_TOO_SMALL {
-            return Err(REFUSED);
+impl Iterator for Entries {
+    type Item = &'static uefi::MemoryDescriptor;
+
+    fn next(&mut self) -> Option<Self::Item> {
+        if self.size_of_entry == 0 || self.size_of_list < self.size_of_entry {
+            return None;
         }
-        // Making room for the list makes the list longer, so make extra.
-        let pages = size.div_ceil(PAGE) + 2;
-        let list = allocate(services, uefi::LOADER_DATA, pages)? as *mut c_void;
+        // Safety: UEFI wrote this many entries of this size.
+        let entry = unsafe { &*(self.first as *const uefi::MemoryDescriptor) };
+        self.first = unsafe { self.first.add(self.size_of_entry) };
+        self.size_of_list -= self.size_of_entry;
+        Some(entry)
+    }
+}
 
-        for _ in 0..4 {
-            let mut size = pages * PAGE;
+impl ListOfMemory {
+    unsafe fn make_room(services: &BootServices) -> Result<Self, Reason> {
+        unsafe {
+            let mut size = 0;
+            let mut key = 0;
+            let mut size_of_entry = 0;
+            let mut version = 0;
+            // Asked with no room at all, UEFI says how much room its list
+            // needs.
             let status = (services.get_memory_map)(
                 &mut size,
-                list,
+                ptr::null_mut(),
                 &mut key,
                 &mut size_of_entry,
                 &mut version,
             );
-            if !status.worked() {
+            if status != Status::BUFFER_TOO_SMALL {
                 return Err(REFUSED);
             }
-            let status = (services.exit_boot_services)(image, key);
+            // Everything the starting piece asks for after this makes the
+            // list longer, so there is room to spare.
+            let pages = (size as u64).div_ceil(PAGE) + 4;
+            Ok(Self {
+                room: allocate(services, pages)? as *mut u8,
+                size_of_room: (pages * PAGE) as usize,
+            })
+        }
+    }
+
+    unsafe fn read(&self, services: &BootServices) -> Result<Entries, Reason> {
+        let mut size_of_list = self.size_of_room;
+        let mut key = 0;
+        let mut size_of_entry = 0;
+        let mut version = 0;
+        let status = unsafe {
+            (services.get_memory_map)(
+                &mut size_of_list,
+                self.room as *mut c_void,
+                &mut key,
+                &mut size_of_entry,
+                &mut version,
+            )
+        };
+        if !status.worked() {
+            return Err(REFUSED);
+        }
+        Ok(Entries { first: self.room, size_of_list, size_of_entry, key })
+    }
+
+    /// Where the computer's memory ends. Stretches that are not memory at
+    /// all, but other hardware reached by address, are left out; the first
+    /// four gigabytes always count, because the hardware the kernel needs
+    /// first is reached there.
+    unsafe fn end_of_memory(&self, services: &BootServices) -> Result<u64, Reason> {
+        const NOT_MEMORY: [u32; 5] = [0, 8, 11, 12, 13];
+
+        let mut end = FOUR_GIGABYTES;
+        for entry in unsafe { self.read(services)? } {
+            if !NOT_MEMORY.contains(&entry.kind) {
+                end = end.max(entry.physical_start + entry.number_of_pages * PAGE);
+            }
+        }
+        Ok(end)
+    }
+}
+
+const REFUSED: Reason = "The firmware would not hand over the computer.";
+
+/// Tells UEFI that xOS is taking over. After this, UEFI's services are gone
+/// and all of the computer's memory is xOS's to manage. Gives back UEFI's
+/// list of memory as it stood at that moment.
+///
+/// Asking for the list can itself change memory, so the key may be stale on
+/// the first try.
+unsafe fn leave_uefi(
+    image: Handle,
+    services: &BootServices,
+    list: &ListOfMemory,
+) -> Result<Entries, Reason> {
+    unsafe {
+        for _ in 0..4 {
+            let entries = list.read(services)?;
+            let status = (services.exit_boot_services)(image, entries.key);
             if status.worked() {
-                return Ok(());
+                return Ok(entries);
             }
             if status != Status::INVALID_PARAMETER {
                 break;
@@ -419,11 +604,50 @@ unsafe fn leave_uefi(image: Handle, services: &BootServices) -> Result<(), Reaso
     }
 }
 
+/// Writes the kernel's list of unused memory, and picks a page of memory
+/// below the first megabyte for starting cores in. Says how long the list
+/// is and where the page is, or zero for the page if there is none.
+///
+/// Only memory that UEFI itself never used goes on the list. The first
+/// megabyte is left off it: old hardware has claims on parts of it.
+unsafe fn list_free_memory(entries: Entries, list: *mut Stretch) -> (u64, u64) {
+    let room = LIST_PAGES * PAGE / size_of::<Stretch>() as u64;
+    let mut count = 0;
+    // The page for starting cores: unused memory for preference, and
+    // otherwise memory that UEFI's own services used and no longer need.
+    let mut low_page = 0;
+    let mut low_page_was_unused = false;
+
+    for entry in entries {
+        let start = entry.physical_start;
+        let end = start + entry.number_of_pages * PAGE;
+        let unused = entry.kind == uefi::UNUSED;
+        let was_uefi = entry.kind == uefi::BOOT_SERVICES_CODE || entry.kind == uefi::BOOT_SERVICES_DATA;
+
+        if unused && end > MEGABYTE && count < room {
+            let start = start.max(MEGABYTE);
+            unsafe { list.add(count as usize).write(Stretch { start, pages: (end - start) / PAGE }) };
+            count += 1;
+        }
+
+        // The page at address zero is never used, so that an address of
+        // zero can always mean "nothing".
+        let page = start.max(PAGE);
+        if (unused || was_uefi) && page + PAGE <= end.min(MEGABYTE) && (low_page == 0 || unused && !low_page_was_unused) {
+            low_page = page;
+            low_page_was_unused = unused;
+        }
+    }
+    (count, low_page)
+}
+
 /// Asks UEFI for memory, by the page, and says where it is.
-unsafe fn allocate(services: &BootServices, kind: u32, pages: usize) -> Result<u64, Reason> {
+unsafe fn allocate(services: &BootServices, pages: u64) -> Result<u64, Reason> {
     let mut address = 0;
     // Safety: a service of UEFI, called as the specification lays down.
-    let status = unsafe { (services.allocate_pages)(uefi::ANY_PAGES, kind, pages, &mut address) };
+    let status = unsafe {
+        (services.allocate_pages)(uefi::ANY_PAGES, uefi::LOADER_DATA, pages as usize, &mut address)
+    };
     if status.worked() { Ok(address) } else { Err(NO_MEMORY) }
 }
 

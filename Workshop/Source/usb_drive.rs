@@ -121,11 +121,16 @@ if ($Answer) { Set-Content -LiteralPath $Answer -Value $report -Encoding UTF8 } 
 "#;
 
 /// Copies xOS's files onto the drive, then reads each one back from the
-/// drive and compares it with what was sent.
+/// drive and compares it with what was sent. Files of xOS's that are not
+/// wanted this time are taken off the drive.
 const COPY: &str = r#"
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 try {
+    foreach ($file in $NotWanted) {
+        $place = Join-Path $To $file
+        if (Test-Path -LiteralPath $place) { Remove-Item -LiteralPath $place -Force }
+    }
     foreach ($file in $Files) {
         $source = Join-Path $From $file
         $place = Join-Path $To $file
@@ -144,8 +149,9 @@ try {
 const LARGEST: &str = "256GB";
 
 /// Puts the files in `folder`, each named by its place inside the folder,
-/// on the USB drive that is plugged in.
-pub fn prepare(folder: &str, files: &[&str]) -> Result<(), String> {
+/// on the USB drive that is plugged in, and takes the files that are not
+/// wanted off it.
+pub fn prepare(folder: &str, files: &[&str], not_wanted: &[&str]) -> Result<(), String> {
     let found = powershell(&format!("$Largest = {LARGEST}; $Erase = $false; $Answer = $null\n{LOOK_AND_ERASE}"))?;
 
     match found.get("count").map(String::as_str) {
@@ -197,12 +203,16 @@ pub fn prepare(folder: &str, files: &[&str]) -> Result<(), String> {
     };
 
     let from = windows_path(folder)?;
-    let files: Vec<String> = files.iter().map(|file| quoted(&file.replace('/', "\\"))).collect();
+    let list = |files: &[&str]| -> String {
+        let files: Vec<String> = files.iter().map(|file| quoted(&file.replace('/', "\\"))).collect();
+        files.join(", ")
+    };
     let copied = powershell(&format!(
-        "$From = {}; $To = {}; $Files = @({})\n{COPY}",
+        "$From = {}; $To = {}; $Files = @({}); $NotWanted = @({})\n{COPY}",
         quoted(&from),
         quoted(&format!("{letter}:\\")),
-        files.join(", "),
+        list(files),
+        list(not_wanted),
     ))?;
     if copied.get("copied").is_none() {
         return Err(failure(&copied));

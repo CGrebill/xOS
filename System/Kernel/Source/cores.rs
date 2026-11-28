@@ -1,0 +1,553 @@
+//! Finds the processor's cores and starts each one.
+//!
+//! xOS calls each thing that can run code at one moment a core. A processor
+//! whose cores each run two things at once has, as xOS counts them, twice as
+//! many cores as its maker says.
+//!
+//! The firmware starts the computer on one core and leaves the rest
+//! waiting. This file keeps what each core has for itself, wakes the
+//! waiting ones, and holds the lock that keeps cores from tripping over one
+//! another.
+
+use core::arch::{asm, global_asm};
+use core::cell::UnsafeCell;
+use core::ops::{Deref, DerefMut};
+use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU8, AtomicU64, AtomicUsize, Ordering};
+
+use crate::acpi::{MOST_CORES, Tables};
+use crate::handover::{Handover, PAGE};
+use crate::interrupts::{self, CANNOT_BE_TURNED_AWAY_SIGNAL, RESET, START_AT};
+use crate::{last_resort, memory, time};
+
+/// How large a stack each core is given, and how large a stack it is given
+/// for the faults that cannot trust the stack in use.
+const STACK_PAGES: u64 = 16;
+const STACK_PAGES_FOR_FAULTS: u64 = 4;
+
+/// How long a core is given to start, in microseconds.
+const TIME_TO_START: u64 = 1_000_000;
+
+/// What each core has for itself.
+#[repr(C)]
+pub struct Core {
+    /// Where this is in memory. It comes first, which lets a core find its
+    /// own in one step: see `this`.
+    this: *const Core,
+    /// The core's number as a person would count: the first core is 1.
+    pub number: usize,
+    /// The processor's own name for the core.
+    name: u32,
+    /// What the clock stood at when the core last looked at it, how far the
+    /// clock has counted in all since the core's timer was started, and how
+    /// many whole seconds that comes to.
+    pub clock_before: AtomicU64,
+    pub counted: AtomicU64,
+    pub seconds: AtomicU64,
+    /// The core's tables for faults and interrupts.
+    tables: interrupts::Tables,
+    /// Set by the core itself once it is running in the kernel.
+    has_arrived: AtomicBool,
+}
+
+impl Core {
+    const fn new() -> Self {
+        Self {
+            this: core::ptr::null(),
+            number: 0,
+            name: 0,
+            clock_before: AtomicU64::new(0),
+            counted: AtomicU64::new(0),
+            seconds: AtomicU64::new(0),
+            tables: interrupts::Tables::new(),
+            has_arrived: AtomicBool::new(false),
+        }
+    }
+}
+
+/// The first core's own things, and its stack for faults. The first core
+/// needs them before there is any memory to hand out.
+static mut FIRST: Core = Core::new();
+static mut FIRST_STACK_FOR_FAULTS: [u8; (STACK_PAGES_FOR_FAULTS * PAGE) as usize] =
+    [0; (STACK_PAGES_FOR_FAULTS * PAGE) as usize];
+
+/// Every core that is running, in order of its number, and how many there
+/// are.
+static CORES: [AtomicPtr<Core>; MOST_CORES] = [const { AtomicPtr::new(core::ptr::null_mut()) }; MOST_CORES];
+static COUNT: AtomicUsize = AtomicUsize::new(0);
+
+/// Set once every core is running and the map of memory has its final
+/// form. The other cores wait for it.
+static ALL_STARTED: AtomicBool = AtomicBool::new(false);
+
+/// The tests the kernel can be told to make of itself.
+const NO_TEST: u8 = 0;
+const FAULT: u8 = 1;
+static TEST: AtomicU8 = AtomicU8::new(NO_TEST);
+
+/// How many seconds the cores count before the test of a fault causes one.
+const SECONDS_BEFORE_FAULT: u64 = 5;
+
+/// Gives the first core its own things, so that from here on the kernel can
+/// deal with a fault and say which core it happened on.
+///
+/// # Safety
+///
+/// This has to be the first thing the kernel does, and done once.
+pub unsafe fn begin_first() {
+    unsafe {
+        let first = &raw mut FIRST;
+        (*first).this = first;
+        (*first).number = 1;
+        interrupts::begin();
+        let stack_for_faults = (&raw const FIRST_STACK_FOR_FAULTS).add(1) as u64;
+        become_core(first, stack_for_faults);
+        CORES[0].store(first, Ordering::Release);
+        COUNT.store(1, Ordering::Release);
+    }
+}
+
+/// Makes the core this code is running on the one described.
+unsafe fn become_core(core: *mut Core, stack_for_faults: u64) {
+    unsafe {
+        interrupts::begin_on_this_core(&raw mut (*core).tables, stack_for_faults);
+        interrupts::set_own(core as u64);
+    }
+}
+
+/// Gives the core this code is running on a stack of the kernel's making,
+/// and carries on from the given place on that stack.
+pub fn carry_on_with_own_stack(
+    next: extern "sysv64" fn(&'static Handover) -> !,
+    handover: &'static Handover,
+) -> ! {
+    let stack = memory::make_stack(STACK_PAGES);
+    // Safety: nothing on the old stack is needed again, because this never
+    // returns.
+    unsafe {
+        asm!(
+            "mov rsp, {stack}",
+            "call {next}",
+            stack = in(reg) stack,
+            next = in(reg) next,
+            in("rdi") handover,
+            options(noreturn),
+        )
+    }
+}
+
+/// The own things of the core this code is running on.
+pub fn this() -> &'static Core {
+    let core: *const Core;
+    // Safety: each core's own things begin with their own address, and the
+    // processor keeps that address for the core where `gs` finds it.
+    unsafe {
+        asm!("mov {}, gs:[0]", out(reg) core, options(nostack, readonly));
+        &*core
+    }
+}
+
+/// The number of the core this code is running on. Unlike `this`, it can be
+/// asked at any moment, which a kernel that has failed needs: before the
+/// first core has its own things, it is the only core there is.
+pub fn number_of_this_core() -> usize {
+    match interrupts::own() {
+        0 => 1,
+        // Safety: once set, the address is that of the core's own things.
+        core => unsafe { (*(core as *const Core)).number },
+    }
+}
+
+/// Notes which test, if any, the test file on the drive asked for.
+pub fn choose_test(name: &[u8]) {
+    let test = match name {
+        b"" => NO_TEST,
+        b"Fault" => FAULT,
+        _ => panic!("The test file on the drive names a test the kernel does not know."),
+    };
+    TEST.store(test, Ordering::Relaxed);
+}
+
+/// Starts every core but the first, and gives the map of memory its final
+/// form.
+pub fn start_the_others(tables: &Tables, low_page: u64) {
+    interrupts::switch_on_controller();
+    let own_name = interrupts::name_of_this_core();
+    // Safety: no other core is running yet.
+    unsafe { (*(&raw mut FIRST)).name = own_name };
+
+    let others = tables.cores[..tables.core_count].iter().filter(|name| **name != own_name);
+    if others.clone().next().is_some() {
+        if low_page == 0 {
+            panic!("There is no memory in the first megabyte to start the processor's other cores in.");
+        }
+        let start = Start::prepare(low_page);
+        for &name in others {
+            start.one(name);
+        }
+    }
+
+    memory::close_bottom_half();
+    memory::read_map_afresh();
+    ALL_STARTED.store(true, Ordering::Release);
+}
+
+/// The code a core begins in, copied to a page in the first megabyte.
+struct Start {
+    page: u64,
+}
+
+impl Start {
+    fn prepare(page: u64) -> Self {
+        // Safety: the page is unused memory handed over for this, and the
+        // code is described at the foot of this file.
+        unsafe {
+            let code = &raw const core_start as *const u8;
+            let length = &raw const core_start_end as usize - code as usize;
+            memory::at::<u8>(page).copy_from_nonoverlapping(code, length);
+        }
+        let start = Self { page };
+        // The code needs four addresses that depend on where it was put and
+        // on where the kernel is.
+        let top_table: u64;
+        // Safety: reads a register and touches no memory.
+        unsafe { asm!("mov {}, cr3", out(reg) top_table, options(nomem, nostack)) };
+        // Safety: the places are inside the code just copied.
+        unsafe {
+            start.place::<u32>(&raw const core_start_segments_at).byte_add(2).write_unaligned(
+                (page + (&raw const core_start_segments as u64 - &raw const core_start as u64)) as u32,
+            );
+            start.place::<u32>(&raw const core_start_to_32).write_unaligned(
+                (page + (&raw const core_start_32 as u64 - &raw const core_start as u64)) as u32,
+            );
+            start.place::<u32>(&raw const core_start_to_64).write_unaligned(
+                (page + (&raw const core_start_64 as u64 - &raw const core_start as u64)) as u32,
+            );
+            start.place::<u64>(&raw const core_start_map).write_unaligned(top_table);
+            start.place::<u64>(&raw const core_start_kernel).write_unaligned(begin_other as *const () as u64);
+        }
+        start
+    }
+
+    /// Where something in the code is, in the copy.
+    fn place<T>(&self, original: *const u8) -> *mut T {
+        memory::at(self.page + (original as u64 - &raw const core_start as u64))
+    }
+
+    /// Starts one core, by the processor's name for it, and waits until it
+    /// is running in the kernel.
+    fn one(&self, name: u32) {
+        let number = COUNT.load(Ordering::Acquire) + 1;
+        // The core's own things go in a page of their own.
+        let core: *mut Core = memory::at(memory::take_page());
+        // Safety: the page is this core's alone until the core is listed.
+        unsafe {
+            core.write(Core::new());
+            (*core).this = core;
+            (*core).number = number;
+            (*core).name = name;
+            self.place::<u64>(&raw const core_start_stack).write_unaligned(memory::make_stack(STACK_PAGES));
+            self.place::<u64>(&raw const core_start_core).write_unaligned(core as u64);
+        }
+
+        // A waiting core is woken by being reset and then told, twice over,
+        // which page to begin at. The waits between are the ones the
+        // processor's makers lay down.
+        interrupts::signal(name, RESET);
+        time::wait(10_000);
+        for _ in 0..2 {
+            interrupts::signal(name, START_AT | (self.page / PAGE) as u32);
+            time::wait(200);
+        }
+
+        let mut waited = 0;
+        // Safety: the core's own things stay where they are for good.
+        while !unsafe { (*core).has_arrived.load(Ordering::Acquire) } {
+            if waited >= TIME_TO_START {
+                panic!("Core {number} of the processor did not start.");
+            }
+            time::wait(100);
+            waited += 100;
+        }
+        CORES[number - 1].store(core, Ordering::Release);
+        COUNT.store(number, Ordering::Release);
+    }
+}
+
+/// Where a core other than the first begins in the kernel, arriving from
+/// the code at the foot of this file on the stack made for it.
+extern "sysv64" fn begin_other(core: *mut Core) -> ! {
+    // Safety: the first core made these for this core and no other.
+    unsafe {
+        become_core(core, memory::make_stack(STACK_PAGES_FOR_FAULTS));
+        interrupts::switch_on_controller();
+        (*core).has_arrived.store(true, Ordering::Release);
+    }
+    // The map of memory changes once every core is running. This core waits
+    // for that, and then reads the map afresh.
+    while !ALL_STARTED.load(Ordering::Acquire) {
+        core::hint::spin_loop();
+    }
+    memory::read_map_afresh();
+    run()
+}
+
+/// What every core does once the kernel has started: it counts the seconds
+/// on the screen.
+pub fn run() -> ! {
+    show(this(), 0);
+    time::start_timer_on_this_core();
+    interrupts::let_in();
+    loop {
+        interrupts::rest();
+    }
+}
+
+/// Called on a core each time another second has passed on it.
+pub fn a_second_has_passed(core: &Core, seconds: u64) {
+    show(core, seconds);
+
+    // The test of a fault: the last core causes one, while it has the
+    // screen to itself. A kernel that waited for the screen before saying
+    // what happened would then wait for ever.
+    let is_last = core.number == COUNT.load(Ordering::Acquire);
+    if TEST.load(Ordering::Relaxed) == FAULT && is_last && seconds >= SECONDS_BEFORE_FAULT {
+        let _screen = last_resort::hold();
+        // Safety: there is none. Nothing is at this address, which is the
+        // point.
+        unsafe { (8 as *mut u8).write_volatile(0) };
+    }
+}
+
+/// Writes a core's line on the screen. The top line is the kernel's first
+/// words, and each core has the line below that matches its number.
+fn show(core: &Core, seconds: u64) {
+    let lines = last_resort::lines();
+    let count = COUNT.load(Ordering::Acquire);
+    // When there are more cores than lines, the last line says how many
+    // cores are not shown.
+    let shown = if count < lines { count } else { lines.saturating_sub(2) };
+    if core.number <= shown {
+        let unit = if seconds == 1 { "second" } else { "seconds" };
+        last_resort::write_line(core.number, format_args!("Core {}: {seconds} {unit}", core.number));
+    } else if core.number == shown + 1 {
+        let more = count - shown;
+        let unit = if more == 1 { "core" } else { "cores" };
+        last_resort::write_line(lines - 1, format_args!("And {more} more {unit}."));
+    }
+}
+
+/// Stops every other core for good. For a kernel that has failed.
+pub fn stop_the_others() {
+    if !interrupts::controller_is_known() {
+        // Nothing has been started yet.
+        return;
+    }
+    let own = interrupts::own() as *const Core;
+    for core in &CORES[..COUNT.load(Ordering::Acquire)] {
+        let core = core.load(Ordering::Acquire) as *const Core;
+        if !core.is_null() && core != own {
+            // Each core rests when this arrives; see `interrupts::arrive`.
+            // Safety: a listed core's own things stay where they are.
+            interrupts::signal(unsafe { (*core).name }, CANNOT_BE_TURNED_AWAY_SIGNAL);
+        }
+    }
+    // The others stop within a few millionths of a second. This gives them
+    // far longer, without relying on a clock that may be what failed.
+    for _ in 0..1_000_000 {
+        core::hint::spin_loop();
+    }
+}
+
+/// Keeps cores from tripping over one another: only one core at a time can
+/// hold what is inside. A core that wants it while another holds it waits,
+/// doing nothing else. Interrupts are turned away from a core for as long
+/// as it holds a lock, so that nothing arriving on that core can want the
+/// same lock and wait for ever.
+pub struct Lock<T> {
+    held: AtomicBool,
+    inside: UnsafeCell<T>,
+}
+
+// Safety: the lock lets one core at a time reach what is inside.
+unsafe impl<T: Send> Sync for Lock<T> {}
+
+impl<T> Lock<T> {
+    pub const fn new(inside: T) -> Self {
+        Self { held: AtomicBool::new(false), inside: UnsafeCell::new(inside) }
+    }
+
+    pub fn hold(&self) -> Held<'_, T> {
+        let interrupts_were_let_in = interrupts::turn_away();
+        while self.held.compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed).is_err() {
+            core::hint::spin_loop();
+        }
+        Held { lock: self, interrupts_were_let_in }
+    }
+}
+
+/// What is inside a lock, for as long as this is kept.
+pub struct Held<'a, T> {
+    lock: &'a Lock<T>,
+    interrupts_were_let_in: bool,
+}
+
+impl<T> Deref for Held<'_, T> {
+    type Target = T;
+
+    fn deref(&self) -> &T {
+        // Safety: this core holds the lock.
+        unsafe { &*self.lock.inside.get() }
+    }
+}
+
+impl<T> DerefMut for Held<'_, T> {
+    fn deref_mut(&mut self) -> &mut T {
+        // Safety: this core holds the lock.
+        unsafe { &mut *self.lock.inside.get() }
+    }
+}
+
+impl<T> Drop for Held<'_, T> {
+    fn drop(&mut self) {
+        self.lock.held.store(false, Ordering::Release);
+        if self.interrupts_were_let_in {
+            interrupts::let_in();
+        }
+    }
+}
+
+unsafe extern "C" {
+    static core_start: u8;
+    static core_start_32: u8;
+    static core_start_64: u8;
+    static core_start_segments: u8;
+    static core_start_segments_at: u8;
+    static core_start_to_32: u8;
+    static core_start_to_64: u8;
+    static core_start_map: u8;
+    static core_start_stack: u8;
+    static core_start_core: u8;
+    static core_start_kernel: u8;
+    static core_start_end: u8;
+}
+
+// The code a core begins in when it is started.
+//
+// A core wakes as a processor of forty years ago would: running 16-bit
+// code, able to reach only the first megabyte of memory, with no map. This
+// code takes it, in three steps, to where the first core already is: 32-bit
+// code, then 64-bit code with the kernel's map, then the kernel itself.
+//
+// It is copied to a page in the first megabyte before it is used, and it
+// finds its own data by where it was copied to, which the core has in `cs`
+// when it wakes. The places marked "filled in" are written by `Start`.
+global_asm!(
+    r#"
+.section .rodata.core_start, "a"
+.balign 16
+.global core_start, core_start_32, core_start_64, core_start_segments
+.global core_start_segments_at, core_start_to_32, core_start_to_64
+.global core_start_map, core_start_stack, core_start_core
+.global core_start_kernel, core_start_end
+
+.code16
+core_start:
+    cli
+    cld
+    # Keep where this code was copied to, in a form that lasts: in %ebx.
+    movw %cs, %ax
+    movw %ax, %ds
+    xorl %ebx, %ebx
+    movw %cs, %bx
+    shll $4, %ebx
+    # Step one: a table of segments, and 32-bit code.
+    lgdtl core_start_segments_at - core_start
+    movl %cr0, %eax
+    orl $1, %eax
+    movl %eax, %cr0
+    ljmpl *(core_start_to_32 - core_start)
+
+.code32
+core_start_32:
+    movw $0x10, %ax
+    movw %ax, %ds
+    movw %ax, %es
+    movw %ax, %ss
+    # Step two: the kernel's map, and 64-bit code. Bit 5 of cr4 allows the
+    # kind of map 64-bit code uses.
+    movl %cr4, %eax
+    orl $0x20, %eax
+    movl %eax, %cr4
+    movl (core_start_map - core_start)(%ebx), %eax
+    movl %eax, %cr3
+    # In register 0xC0000080, bit 8 asks for 64-bit code and bit 11 lets the
+    # map say what may not be run.
+    movl $0xC0000080, %ecx
+    rdmsr
+    orl $0x900, %eax
+    wrmsr
+    # In cr0, bit 31 switches the map on, and bit 16 holds the kernel
+    # itself to what the map says may not be changed. Bits 29 and 30 are
+    # cleared: a core wakes with them set, which keeps it from using its
+    # fast memory and makes it many times slower.
+    movl %cr0, %eax
+    andl $0x9FFFFFFF, %eax
+    orl $0x80010000, %eax
+    movl %eax, %cr0
+    ljmpl *(core_start_to_64 - core_start)(%ebx)
+
+.code64
+core_start_64:
+    # Step three: the stack made for this core, and the kernel.
+    movl %ebx, %ebx
+    movq (core_start_stack - core_start)(%rbx), %rsp
+    movq (core_start_core - core_start)(%rbx), %rdi
+    movq (core_start_kernel - core_start)(%rbx), %rax
+    callq *%rax
+1:  hlt
+    jmp 1b
+
+.balign 8
+# The table of segments for the steps above: none, 32-bit code, data, and
+# 64-bit code.
+core_start_segments:
+    .quad 0
+    .quad 0x00CF9A000000FFFF
+    .quad 0x00CF92000000FFFF
+    .quad 0x00AF9A000000FFFF
+# The size of that table, less one, and its address (filled in).
+core_start_segments_at:
+    .word 31
+    .long 0
+.balign 4
+# Where step one goes to: the address of core_start_32 (filled in), in the
+# segment for 32-bit code.
+core_start_to_32:
+    .long 0
+    .word 0x08
+.balign 4
+# Where step two goes to: the address of core_start_64 (filled in), in the
+# segment for 64-bit code.
+core_start_to_64:
+    .long 0
+    .word 0x18
+.balign 8
+# The real address of the kernel's map (filled in).
+core_start_map:
+    .quad 0
+# The top of this core's stack (filled in for each core).
+core_start_stack:
+    .quad 0
+# This core's own things (filled in for each core).
+core_start_core:
+    .quad 0
+# Where the kernel takes over: `begin_other` (filled in).
+core_start_kernel:
+    .quad 0
+core_start_end:
+
+.code64
+.text
+"#,
+    options(att_syntax),
+);

@@ -162,18 +162,71 @@ Open:
   not write to a serial port.
 - When the kernel has started, it writes this line: "The xOS kernel has
   started."
+- When the screen is full, the last-resort writer clears it and starts again
+  from the top.
+- xOS calls each thing that can run code at one moment a core. A processor
+  whose cores each run two things at once has, as xOS counts them, twice as
+  many cores as its maker says.
+- Cores are numbered from 1.
+- The kernel's definitions of the firmware's tables, called ACPI, are
+  written new, from the ACPI specification. They are not taken from a
+  library.
+- Until the kernel has programs to run, every core counts the seconds on
+  the screen, one line for each core under the kernel's first line:
+
+  ```
+  The xOS kernel has started.
+  Core 1: 5 seconds
+  Core 2: 5 seconds
+  ```
+
+- A core whose line the screen has no room for is not shown. The last line
+  then says how many are not.
+- When the kernel fails, every core stops, the screen is cleared so that the
+  message stands alone, and the last-resort writer says what happened and
+  where. What happened is said in plain words, with the processor's own
+  name for a fault in brackets. Where is the place in the kernel, and the
+  core:
+
+  ```
+  The xOS kernel has stopped.
+
+  What happened: The kernel reached for memory that is not there (page
+  fault).
+  Where: the instruction at FFFFFFFF80003E40, reaching for
+  0000000000000008, on core 3.
+  ```
+
+  A failure the kernel notices for itself is reported the same way, with
+  the file and the line of the kernel's code as the place.
+- The kernel can be told, as it starts, to make a test of itself. The one
+  test so far is named Fault: the cores count for five seconds, and then
+  the kernel causes a fault on purpose.
 
 Open:
 
-- What the last-resort writer does when the screen is full. As first built
-  it clears the screen and starts again from the top.
+- The wording of what the kernel says for each kind of fault other than the
+  one shown above, and for each failure it notices for itself.
+- The wording of the line that says how many cores are not shown. As first
+  built it is "And 9 more cores."
+- Whether the kernel uses again the memory that UEFI's own services used.
+  As first built it leaves that memory alone.
+- What the kernel does when one of the processor's cores does not start.
+  As first built it stops and says so.
+- Which clocks the kernel can tell the time by. As first built it reads one
+  kind, the one called HPET, and stops with a message on a computer that
+  has none.
+- How many cores the kernel can start. As first built it is 255, and it
+  stops with a message on a computer whose firmware has set the interrupt
+  controller up for more.
 - Where the notices of other people's work, such as Spleen's, are shown in
   xOS itself.
 
 ## Starter
 
 - The starting piece of xOS is named Starter. UEFI starts it. It finds the
-  screen, puts the kernel in memory, and hands the computer to the kernel.
+  screen, puts the kernel in memory, makes the kernel's first map of
+  memory, and hands the computer to the kernel.
 - Starter's definitions of UEFI's tables are written new, from the UEFI
   specification. They are not taken from a library.
 - Until xOS has its own filesystem, the kernel is a file of its own on the
@@ -186,7 +239,11 @@ Open:
           BOOTX64.EFI    Starter; UEFI dictates this name and place
   xOS/
       Kernel             the kernel
+      Test               need not be there; names a test for the kernel to
+                         make of itself
   ```
+
+- Starter hands the kernel what the test file says.
 
 Open:
 
@@ -814,6 +871,10 @@ Open:
   and only when exactly one USB drive is plugged in.
 - `cargo prepare-usb` has Windows do its work, so it runs only where the
   Workshop is inside WSL on Windows.
+- `cargo prepare-usb` can be followed by the name of a test, as in `cargo
+  prepare-usb fault`. The USB drive then holds the test file, and the kernel
+  started from it makes that test of itself. Without a name, the test file
+  is taken off the drive.
 
 - An automatic test learns what xOS said by looking at the screen. The
   Workshop takes pictures of QEMU's screen and reads the letters off them.

@@ -44,8 +44,9 @@ impl Status {
     }
 }
 
-/// The number by which UEFI knows each kind of service.
+/// The number by which UEFI knows each kind of service or table.
 #[repr(C)]
+#[derive(PartialEq, Eq)]
 pub struct Guid(pub u32, pub u16, pub u16, pub [u8; 8]);
 
 /// The start of every table. (Section 4.2.)
@@ -73,8 +74,25 @@ pub struct SystemTable {
     pub runtime_services: *mut c_void,
     pub boot_services: *mut BootServices,
     pub number_of_table_entries: usize,
-    pub configuration_table: *mut c_void,
+    pub configuration_table: *const ConfigurationTable,
 }
+
+/// One of the tables the firmware leaves for the operating system, known by
+/// its number. (Section 4.6.)
+#[repr(C)]
+pub struct ConfigurationTable {
+    pub vendor_guid: Guid,
+    pub vendor_table: *mut c_void,
+}
+
+/// The number of the tables that list the processor's cores and the
+/// computer's clocks, called ACPI. (Section 4.6, `EFI_ACPI_TABLE_GUID`.)
+pub const ACPI_TABLES: Guid = Guid(
+    0x8868E871,
+    0xE4F1,
+    0x11D3,
+    [0xBC, 0x22, 0x00, 0x80, 0xC7, 0x3C, 0x88, 0x81],
+);
 
 /// The services UEFI offers until the operating system takes over.
 /// (Section 4.4, with each function described in chapter 7.)
@@ -168,15 +186,40 @@ pub struct BootServices {
     pub create_event_ex: Unused,
 }
 
-/// For `allocate_pages`: let UEFI choose where the memory is.
-/// (Section 7.2.1, `AllocateAnyPages`.)
+/// For `allocate_pages`: let UEFI choose where the memory is, or have it
+/// choose somewhere below the address it is given.
+/// (Section 7.2.1, `AllocateAnyPages` and `AllocateMaxAddress`.)
 pub const ANY_PAGES: u32 = 0;
+pub const BELOW_AN_ADDRESS: u32 = 1;
 
 /// For `allocate_pages`: what the memory is for. Memory marked as code may
 /// be run; some firmware refuses to run anything else.
 /// (Section 7.2.1, `EfiLoaderCode` and `EfiLoaderData`.)
 pub const LOADER_CODE: u32 = 1;
 pub const LOADER_DATA: u32 = 2;
+
+/// One entry in UEFI's list of memory: a stretch of memory and what it is
+/// used for. (Section 7.2.3.)
+///
+/// UEFI says how large an entry is when it gives the list, and that may be
+/// larger than this, so the entries are found by that size and not by this
+/// one.
+#[repr(C)]
+pub struct MemoryDescriptor {
+    pub kind: u32,
+    pub physical_start: u64,
+    pub virtual_start: u64,
+    pub number_of_pages: u64,
+    pub attribute: u64,
+}
+
+/// What a stretch of memory is used for. Memory UEFI's own services used is
+/// no longer needed once UEFI has been left, and unused memory never was.
+/// (Section 7.2.1, `EfiBootServicesCode`, `EfiBootServicesData` and
+/// `EfiConventionalMemory`.)
+pub const BOOT_SERVICES_CODE: u32 = 3;
+pub const BOOT_SERVICES_DATA: u32 = 4;
+pub const UNUSED: u32 = 7;
 
 /// UEFI's own way of writing text on the screen. (Section 12.4.)
 #[repr(C)]

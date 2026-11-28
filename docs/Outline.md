@@ -39,6 +39,8 @@ chips newer than that lack AVX2 and are not supported.
 ## Kernel
 
 - xOS is a microkernel.
+- The kernel may take on more than the bare minimum, but only functions
+  that belong at that low a level.
 
 Open:
 
@@ -66,10 +68,14 @@ Open:
   programs are always doing something.
 - Exceptions can be set in the system's settings.
 - Parking exists so that the computer stays usable and no data is lost.
+- A parked application looks as though it has closed. A notification tells
+  the person it was parked and offers two choices: save and close the
+  application, or reopen it.
+- The person can close other programs to free memory before reopening it.
 
 Open:
 
-- What brings a parked application back.
+- How a parked application is saved and closed.
 
 ## Filesystem
 
@@ -107,12 +113,26 @@ Open:
   `/Programs/example-program/Settings/User-1/`
 - A person's folder in `/Users` starts with a set of standard folders. They
   are created automatically and are ordinary folders in every way. The
-  person can delete them.
+  person can delete them. They are:
+
+  ```
+  /Users/User-1/
+      Desktop/
+      Documents/
+      Downloads/
+      Music/
+      Pictures/
+      Videos/
+  ```
+
+- Inside `/System`, the system's own files are grouped by function in a
+  data folder, with a folder for the kernel and one for each other function
+  that is needed. The set is kept minimal. There are no catch-all folders
+  kept out of convention.
 
 Open:
 
-- The layout inside `/System`.
-- Which standard folders a person's folder starts with.
+- The full layout inside `/System`.
 
 ### File metadata
 
@@ -127,6 +147,14 @@ Open:
 Open:
 
 - What a file type is and who defines the set of types.
+
+## Interface
+
+### Notifications
+
+- A notification dismisses itself into the notification pane after a short
+  while.
+- No notification has to be dealt with by hand.
 
 ## Access control and message passing
 

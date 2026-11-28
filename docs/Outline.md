@@ -211,6 +211,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Each person's folder in `/Users` has its own lock on top of that. It is
   encrypted with that person's password and stays locked until they sign
   in, even while someone else is using the computer.
+- The same lock covers everything else that is that person's: their folder
+  inside each program's `Settings`, which holds their settings, saves and
+  frozen copies, and their folder inside `/System/Settings`.
 - Administrators hold a key to every person's folder.
 - There is one exception to everything being encrypted. UEFI can only start
   a file from a small part of the drive that is not encrypted and is in a
@@ -430,6 +433,16 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Only xOS gives a program a capability, and only when a person acts.
   Programs never pass capabilities to each other. If a program holds
   something, a person gave it.
+- The built-in programs need more than the four to do their jobs: the file
+  manager has to see a person's files, the settings application has to
+  change settings, the conversion program has to read drives in other
+  formats, and the terminal has to reach everything. They ship with those
+  capabilities already given. Each lists them in its `Info` folder, like
+  any other program.
+- A driver or a service lists the capabilities it needs in its `Info`
+  folder. Supervisor gives it exactly those when starting it. No person
+  acts. Because drivers and services live in `/System`, only an
+  administrator or an update to xOS can change what they are given.
 - One service gives out every capability. A program asks it for what it
   wants, such as the window for picking a file, or the camera. That service
   decides, asks the person where that is called for, and keeps the record
@@ -508,9 +521,6 @@ People:
 
 Programs:
 
-- What the built-in programs hold beyond the four capabilities every
-  program starts with.
-- How drivers and services are given their capabilities.
 - Whether two programs can talk to each other at all.
 - Copying and pasting, and dragging, between programs.
 - Programs that run in the background, or start when a person signs in.

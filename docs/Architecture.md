@@ -47,7 +47,15 @@ A program begins with four connections and no others:
 | Asking for anything more           | Access       |
 
 Every other connection a program ever holds was made by Access, because a
-person acted.
+person acted. There are two exceptions, and both are fixed by what is in
+`/System` or ships with xOS, not by anything a program can ask for:
+
+- The built-in programs ship with the extra capabilities their jobs need.
+  Files can see the person's files, Settings can change settings,
+  Converter can read drives in other formats, and Terminal can reach
+  everything.
+- A driver or a service is given what its `Info` folder lists, by
+  Supervisor, when it is started.
 
 ## What each service does
 
@@ -57,8 +65,9 @@ person acted.
   shows. Revoking or expiring a capability is done here.
 - **Filesystem** keeps the files and their metadata. It is copy on write,
   which is what makes snapshots, file versions and instant copies
-  possible. It encrypts everything, with a separate lock on each person's
-  folder.
+  possible. It encrypts everything, with a separate lock on everything
+  that is one person's: their folder in `/Users`, their folder inside each
+  program's `Settings`, and their folder inside `/System/Settings`.
 - **Display** draws. A program sends a description of its interface, as
   data, and Display draws it in the design language and in the person's
   mode. A program that draws for itself is given a blank area. Display

@@ -369,4 +369,34 @@ Open:
 - What a person may do with a file is controlled by the permissions in the
   file's metadata.
 
-The rest is deferred by the owner, to be designed later.
+### Capabilities
+
+- A capability is a key. A program can use only the things it holds a
+  capability for. A program does not get to do something merely because the
+  person running it could.
+- A program starts with three capabilities and nothing else:
+  - to read its own `Data` and `Info`;
+  - to read and write the current person's folder inside its own
+    `Settings`;
+  - to show its interface.
+- A program gets one of a person's files by the person picking it. The
+  program asks xOS to show the window for opening or saving. xOS shows that
+  window itself, and the person's pick hands the program a capability for
+  that one file. No question is asked.
+- A program lists the larger things it may want, such as the network, the
+  camera and the microphone, in its `Info` folder. It can never use one it
+  has not listed.
+- The first time a program reaches for one of those, xOS asks the person,
+  and remembers the answer.
+- The settings show each capability a program has been given. There the
+  person can keep it or revoke it, and choose whether it expires on its own
+  and when.
+
+Open:
+
+- How long a capability for a file lasts.
+- Whether a program can pass a capability on to another program.
+
+### Message passing
+
+To be designed.

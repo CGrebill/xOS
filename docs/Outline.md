@@ -82,6 +82,12 @@ chips newer than that lack AVX2 and are not supported.
 - This behaviour can be changed in the settings, for drivers and for
   services.
 
+## Updating xOS
+
+- xOS is updated the same way as a program: by a single file, downloaded
+  from wherever xOS is published.
+- A snapshot of the system is taken first, as described under Snapshots.
+
 ## Built-in programs
 
 xOS ships with these programs. They live in `/Programs` like any other:
@@ -120,6 +126,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   never touches `Settings`, so a person's settings, saves and frozen copy
   survive an update.
 - Before a program is updated, a snapshot of that program is taken.
+- When a program a person is using crashes, a notification says so and
+  offers to reopen it. The program is not restarted automatically.
 - Program files are expected to come as downloads from wherever each program
   is published. xOS has no repository of programs, and may never have one.
 - What a program writes for a person that is not one of that person's own

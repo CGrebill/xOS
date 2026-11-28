@@ -15,6 +15,7 @@ Areas that have not been discussed at all are listed at the end, under
 - [Hardware](#hardware)
 - [Language](#language)
 - [Kernel](#kernel)
+- [Starter](#starter)
 - [Drivers and services](#drivers-and-services)
 - [Access control and message passing](#access-control-and-message-passing)
 - [Memory](#memory)
@@ -151,6 +152,47 @@ Open:
 - Everything else runs outside the kernel as ordinary programs: drivers, the
   filesystem, networking, and the rest of parking, which is choosing what to
   park and writing it to storage.
+- The last-resort writer draws white letters on a black screen. It clears
+  the screen first, then writes from the top left.
+- Its letters are Spleen, at 16 dots by 32: letters drawn as dots, every
+  one the same width, made by Frederic Cambus. Spleen is not xOS's own
+  work. It is used under its own licence, the BSD 2-Clause licence, and its
+  copyright notice is kept with the letters.
+- The kernel reports by writing on the screen and in no other way. It does
+  not write to a serial port.
+- When the kernel has started, it writes this line: "The xOS kernel has
+  started."
+
+Open:
+
+- What the last-resort writer does when the screen is full. As first built
+  it clears the screen and starts again from the top.
+- Where the notices of other people's work, such as Spleen's, are shown in
+  xOS itself.
+
+## Starter
+
+- The starting piece of xOS is named Starter. UEFI starts it. It finds the
+  screen, puts the kernel in memory, and hands the computer to the kernel.
+- Starter's definitions of UEFI's tables are written new, from the UEFI
+  specification. They are not taken from a library.
+- Until xOS has its own filesystem, the kernel is a file of its own on the
+  drive xOS is started from, and Starter reads it through UEFI's file
+  services. That drive is laid out as:
+
+  ```
+  EFI/
+      BOOT/
+          BOOTX64.EFI    Starter; UEFI dictates this name and place
+  xOS/
+      Kernel             the kernel
+  ```
+
+Open:
+
+- What Starter does on a computer whose processor is not x86-64-v3. As
+  first built it does not check.
+- The wording of what Starter says when it cannot start xOS.
 
 ## Drivers and services
 
@@ -716,6 +758,7 @@ Open:
   ```
   xOS/
       Docs/            the documents
+      Starter/         the starting piece
       System/
           Kernel/      the kernel
           Drivers/     one folder per driver
@@ -726,6 +769,8 @@ Open:
       Local/           what stays on the owner's computer; not kept in git
   ```
 
+- Starter sits at the top, outside `System`, because in xOS it lives
+  outside `/System`, on the part of the drive that UEFI reads.
 - A folder is created when a stage first uses it.
 - Each part is laid out as:
 
@@ -747,20 +792,34 @@ Open:
   `.gitignore`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and
   `.cargo/config.toml`.
 - xOS is built with stable Rust, pinned to one exact version.
-- The Workshop is one program, written in Rust. It is run through three
+- The Workshop is one program, written in Rust. It is run through four
   commands, each an action followed by the thing, with a hyphen where the
   space would be:
 
   ```
-  cargo build-xos    builds xOS
-  cargo start-xos    builds xOS, then starts it in QEMU, in a window
-  cargo test-xos     builds xOS, then starts it in QEMU with no window and
-                     reads what is reported
+  cargo build-xos      builds xOS
+  cargo start-xos      builds xOS, then starts it in QEMU, in a window
+  cargo test-xos       builds xOS, then starts it in QEMU with no window
+                       and reads what is reported
+  cargo prepare-usb    builds xOS, then puts it on the USB drive that is
+                       plugged in, to start a real computer from
   ```
+
+- `cargo prepare-usb` lays a USB drive out with its list of partitions in
+  the form called GPT, holding one partition in the format FAT32. The
+  owner's desktop offers to start from a drive laid out this way. It did
+  not offer to start from one whose list was in the older form, MBR.
+- `cargo prepare-usb` erases the USB drive when it is not already laid out
+  that way. It does so only after the person has typed a word to confirm,
+  and only when exactly one USB drive is plugged in.
+- `cargo prepare-usb` has Windows do its work, so it runs only where the
+  Workshop is inside WSL on Windows.
+
+- An automatic test learns what xOS said by looking at the screen. The
+  Workshop takes pictures of QEMU's screen and reads the letters off them.
 
 Open:
 
-- Where the starting piece sits in the repository.
 - Where the library that programs are written with sits in the repository.
 
 ## Not yet decided

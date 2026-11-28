@@ -2,7 +2,7 @@
 
 [workspace]
 resolver = "3"
-members = ["System/Kernel", "Workshop"]
+members = ["Starter", "System/Kernel", "Workshop"]
 
 # The parts of xOS are built by the workshop, each for the processor it
 # runs on. Only the workshop itself is built for this computer.

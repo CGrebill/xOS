@@ -31,19 +31,35 @@ first.
 
 ## Where things stand
 
-The design is done. Stage 0 of the build plan, the workshop, is built: the
-repository has its layout, and there is an empty kernel that proves the
-toolchain. The work continues at stage 1. Each stage lists what the owner
-has to decide before it starts; ask those questions first.
+The design is done. Two stages of the build plan are finished:
+
+- Stage 0, the workshop.
+- Stage 1, first light. Starter loads the kernel, and the kernel writes
+  its line on the screen. This has been seen in QEMU, and the owner has
+  seen it on the real desktop, started from a USB drive.
+
+The work continues at stage 2. From stage 1 on, a stage is not finished
+until the owner has seen it work on the real desktop as well as in QEMU.
+Until the owner reports that, do not call a stage finished.
+
+Each stage lists what the owner has to decide before it starts; ask those
+questions first. A stage with no such list still has decisions in it: ask
+about every name, every path, every word a person sees and everything
+added to the kernel.
 
 ## Building, starting and testing
 
 ```
-cargo build-xos    builds xOS
-cargo start-xos    builds xOS, then starts it in QEMU, in a window
-cargo test-xos     builds xOS, then starts it in QEMU with no window and
-                   reads what is reported
+cargo build-xos      builds xOS
+cargo start-xos      builds xOS, then starts it in QEMU, in a window
+cargo test-xos       builds xOS, then starts it in QEMU with no window
+                     and reads what is reported
+cargo prepare-usb    builds xOS, then puts it on the USB drive that is
+                     plugged in, to start a real computer from
 ```
+
+`cargo prepare-usb` can erase a USB drive, after the person running it
+types a word to confirm. Leave that word for the owner to type.
 
 These need Rust, installed with rustup, and QEMU with its UEFI firmware,
 which on Ubuntu are the packages `qemu-system-x86` and `ovmf`. The version

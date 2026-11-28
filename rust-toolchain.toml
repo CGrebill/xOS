@@ -8,4 +8,7 @@ profile = "minimal"
 
 # x86_64-unknown-none is Rust's name for an x86-64 processor with no
 # operating system underneath. The kernel is built for it.
-targets = ["x86_64-unknown-none"]
+#
+# x86_64-unknown-uefi is Rust's name for a program that UEFI starts. The
+# starting piece is built for it.
+targets = ["x86_64-unknown-none", "x86_64-unknown-uefi"]

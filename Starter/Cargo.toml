@@ -1,0 +1,11 @@
+[package]
+name = "starter"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "starter"
+path = "Source/main.rs"
+test = false
+bench = false

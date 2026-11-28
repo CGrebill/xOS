@@ -129,6 +129,12 @@ What that means for xOS:
   before.
 - This behaviour can be changed in the settings, for drivers and for
   services.
+- A driver that does not ship with xOS comes as a single signed file, as a
+  program does. Only an administrator can install one, because it goes into
+  `/System`.
+- A driver installed this way is like any other driver: an ordinary program
+  outside the kernel, holding only the capabilities its `Info` folder
+  lists. Nothing installed is ever added to the kernel.
 - Some hardware does not work until a file from its maker is loaded onto
   it. xOS ships those files where a device needs one. They are not open
   source, and they are not part of xOS's code.
@@ -140,6 +146,10 @@ What that means for xOS:
 - It takes only the drive that is picked. The installer writes nothing to
   any other drive in the computer, so a system on another drive is left
   exactly as it was.
+- The installer starts from a USB drive.
+- The installer asks for two things and nothing else: which drive to
+  install on, and a name and a password for the first person. That first
+  person is an administrator.
 
 ## Updating xOS
 
@@ -503,6 +513,26 @@ the drives and so on.
   each program's `Info` folder. There is no separate set of shortcuts or
   launcher entries to keep in step with what is installed.
 
+### Search
+
+- xOS has one search that covers the whole system: programs, files and
+  settings.
+- It opens with the Meta key and Space, and is drawn over whatever is on
+  the screen, with the screen showing through it.
+- Searching files uses their metadata, so a search for all pictures is a
+  question about type, not about how a name ends.
+- A person finds only what they are allowed to see.
+
+Open:
+
+- Which service does the searching.
+
+### Power menu
+
+- The power menu has four choices: Sleep, Hibernate, Restart and Shut Down.
+- Sleep keeps everything in memory on low power, and wakes at once.
+- Hibernate parks every open program and then powers off.
+
 ### Notifications
 
 - A notification dismisses itself into the notification pane after a short
@@ -640,23 +670,20 @@ Formats:
 Hardware:
 
 - Graphics cards other than the one in the first real computer.
-- How a driver that does not ship with xOS is installed.
-- Sleep, battery and the rest of power management.
+- Battery and the rest of power management.
 - More than one screen.
 
 System:
 
-- The installer itself: what it is started from and what it asks.
 - The date and time, and the region.
 - Accessibility.
-- Searching for files and programs.
 - Fonts.
 
 Interface:
 
 - The detailed look and layout of the desktop, the launcher, the
   notification pane and the sign-in screen.
-- Keyboard shortcuts.
+- Keyboard shortcuts, other than the one for search.
 
 Network:
 

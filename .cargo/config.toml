@@ -1,0 +1,15 @@
+# Settings for cargo, Rust's build tool.
+
+# What building produces goes in Build, in place of cargo's usual "target".
+[build]
+target-dir = "Build"
+
+# The three commands. Each runs the workshop, in Workshop/.
+[alias]
+build-xos = "run --quiet --package workshop -- build"
+start-xos = "run --quiet --package workshop -- start"
+test-xos = "run --quiet --package workshop -- test"
+
+# The kernel is built for x86-64-v3 processors.
+[target.x86_64-unknown-none]
+rustflags = ["-C", "target-cpu=x86-64-v3"]

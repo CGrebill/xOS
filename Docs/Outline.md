@@ -27,6 +27,7 @@ Areas that have not been discussed at all are listed at the end, under
 - [Interface](#interface)
 - [Installing xOS](#installing-xos)
 - [Updating xOS](#updating-xos)
+- [Building xOS](#building-xos)
 - [Not yet decided](#not-yet-decided)
 
 ## Purpose
@@ -103,6 +104,13 @@ What that means for xOS:
 - The network service itself is built and tested in QEMU first, on QEMU's
   virtual network card.
 
+Open:
+
+- Whether the kernel's own code uses the vector instructions of x86-64-v3:
+  every level of SSE, AVX, AVX2, FMA and F16C. As first built it uses none
+  of them. It uses the instructions of x86-64-v3 that work on ordinary
+  registers.
+
 ## Language
 
 - xOS is written in Rust.
@@ -112,6 +120,10 @@ What that means for xOS:
   wrapping that same library.
 - The code follows Rust's own naming convention: Pascal case for the names
   of types, and lower case with underscores for functions and variables.
+- xOS may use Rust libraries written by other people, beyond the core
+  library that comes with the Rust compiler, where a library is small, well
+  kept and does one job. Each one is put to the owner by name, with what it
+  does and its licence, and is approved before it is added.
 
 ## Kernel
 
@@ -693,6 +705,62 @@ Open:
 - xOS is updated the same way as a program: by a single file, downloaded
   from wherever xOS is published.
 - A snapshot of the system is taken first, as described under Snapshots.
+
+## Building xOS
+
+- The repository mirrors xOS's own hierarchy. The source of a thing sits
+  where the thing will sit in xOS. The repository leaves out the `Data`
+  level, because it has no `Settings` or `Info` beside it to tell apart.
+- The layout is:
+
+  ```
+  xOS/
+      Docs/            the documents
+      System/
+          Kernel/      the kernel
+          Drivers/     one folder per driver
+          Services/    one folder per service
+      Programs/        one folder per built-in program
+      Workshop/        what builds, starts and tests xOS; never part of xOS
+      Build/           what building produces; not kept in git
+  ```
+
+- A folder is created when a stage first uses it.
+- Each part is laid out as:
+
+  ```
+  System/Kernel/
+      Cargo.toml       what the part is, for Rust's build tool
+      Source/          the part's code
+  ```
+
+- The code of a part is in `Source`, and what building produces goes in
+  `Build`. These take the place of `src` and `target`, the names Rust's
+  tools use unless told otherwise.
+- A file inside `Source` keeps Rust's lower-case name, such as `main.rs`,
+  because a file's name there is a name in the code.
+- A part's package name, which Rust's tools and the code use to refer to
+  it, follows Rust's convention: lower case with underscores, as in
+  `kernel`, `workshop` and `text_editor`.
+- These files keep the names that git and Rust's tools dictate:
+  `.gitignore`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and
+  `.cargo/config.toml`.
+- xOS is built with stable Rust, pinned to one exact version.
+- The Workshop is one program, written in Rust. It is run through three
+  commands, each an action followed by the thing, with a hyphen where the
+  space would be:
+
+  ```
+  cargo build-xos    builds xOS
+  cargo start-xos    builds xOS, then starts it in QEMU, in a window
+  cargo test-xos     builds xOS, then starts it in QEMU with no window and
+                     reads what is reported
+  ```
+
+Open:
+
+- Where the starting piece sits in the repository.
+- Where the library that programs are written with sits in the repository.
 
 ## Not yet decided
 

@@ -1,0 +1,14 @@
+# The parts that make up xOS, and the workshop that builds them.
+
+[workspace]
+resolver = "3"
+members = ["System/Kernel", "Workshop"]
+
+# The parts of xOS are built by the workshop, each for the processor it
+# runs on. Only the workshop itself is built for this computer.
+default-members = ["Workshop"]
+
+[workspace.package]
+edition = "2024"
+license = "GPL-3.0-only"
+publish = false

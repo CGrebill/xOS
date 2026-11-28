@@ -10,18 +10,32 @@ in the documents.
 Read all three in full before doing anything else. They are the whole
 design, and they are short enough to read.
 
-1. [docs/Outline.md](docs/Outline.md) records every design decision, area
+1. [Docs/Outline.md](Docs/Outline.md) records every design decision, area
    by area, with what is still open.
-2. [docs/Architecture.md](docs/Architecture.md) shows how the parts fit
+2. [Docs/Architecture.md](Docs/Architecture.md) shows how the parts fit
    together. It adds no decisions of its own.
-3. [docs/BuildPlan.md](docs/BuildPlan.md) sets out the stages xOS is built
+3. [Docs/BuildPlan.md](Docs/BuildPlan.md) sets out the stages xOS is built
    in, and the rules for the work.
 
 ## Where things stand
 
-The design is done and nothing has been built. The work begins at stage 0
-of the build plan. Each stage lists what the owner has to decide before it
-starts; ask those questions first.
+The design is done. Stage 0 of the build plan, the workshop, is built: the
+repository has its layout, and there is an empty kernel that proves the
+toolchain. The work continues at stage 1. Each stage lists what the owner
+has to decide before it starts; ask those questions first.
+
+## Building, starting and testing
+
+```
+cargo build-xos    builds xOS
+cargo start-xos    builds xOS, then starts it in QEMU, in a window
+cargo test-xos     builds xOS, then starts it in QEMU with no window and
+                   reads what is reported
+```
+
+These need Rust, installed with rustup, and QEMU with its UEFI firmware,
+which on Ubuntu are the packages `qemu-system-x86` and `ovmf`. The version
+of Rust is pinned in `rust-toolchain.toml`.
 
 ## The rules
 
@@ -71,7 +85,9 @@ most:
 - Pascal case wherever a name is xOS's to choose: `/System`, `/Programs`,
   `Text Editor`, `Outline.md`. Names may contain spaces.
 - Inside the code, Rust's own convention: Pascal case for types, lower
-  case with underscores for functions and variables.
+  case with underscores for functions and variables. The files inside a
+  part's `Source` folder and the part's package name count as inside the
+  code: `main.rs`, `text_editor`.
 - A terminal command is an action followed by the thing it acts on, and is
   written in documents as `List Files`.
 - `README.md`, `LICENSE` and this file keep their capitals because the
@@ -80,9 +96,9 @@ most:
 ## License
 
 xOS is licensed under the GNU General Public License, version 3 only. Any
-code brought in from elsewhere has to be compatible with that, and the
-owner decides whether xOS uses other people's code at all (build plan,
-stage 0).
+code brought in from elsewhere has to be compatible with that. A Rust
+library written by someone else is put to the owner by name, with what it
+does and its licence, and is approved before it is added.
 
 ## Commits
 

@@ -72,20 +72,22 @@ What that means for xOS:
   1. the basic picture, through UEFI;
   2. the SATA drive;
   3. USB keyboard and mouse;
-  4. the wired network port;
+  4. Wi-Fi;
   5. sound;
   6. the graphics card proper;
-  7. Wi-Fi;
-  8. Bluetooth.
-
-Open:
-
-- What takes the place of the wired network port in that order, since it
-  cannot be tested.
+  7. Bluetooth.
+- No driver is written for this computer's wired network port for now,
+  because it could not be tested.
+- The network service itself is built and tested in QEMU first, on QEMU's
+  virtual network card.
 
 ## Language
 
 - xOS is written in Rust.
+- Programs for xOS are written in Rust to begin with. xOS provides one
+  library that a program uses to describe its interface, ask for
+  capabilities and exchange messages. Other languages can be added later by
+  wrapping that same library.
 - The code follows Rust's own naming convention: Pascal case for the names
   of types, and lower case with underscores for functions and variables.
 
@@ -406,6 +408,18 @@ the drives and so on.
 - A person's system settings, such as their mode and their default
   programs, are kept in their own folder inside the system's settings. For
   example: `/System/Settings/User1/`
+- Each driver and each service has its own folder, laid out as:
+
+  ```
+  /System/Data/Services/Network/
+      Data/    the service itself and the files it ships with
+      Info/    what it is and the capabilities it needs
+  ```
+
+  A driver's folder is the same. A file from the hardware's maker, where
+  one is needed, sits in the driver's `Data`. There is no `Settings` folder
+  here, because the settings of drivers and services live in
+  `/System/Settings`.
 - The services are:
 
   ```
@@ -632,7 +646,6 @@ Hardware:
 
 Programs:
 
-- What a developer uses to write a program for xOS.
 
 System:
 

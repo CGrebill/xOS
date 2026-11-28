@@ -150,9 +150,20 @@ person acted.
    every person's settings for it and every capability it was given go
    with the folder.
 
+### Waking after a restart
+
+1. The computer was hibernated, or was restarted while a program was
+   parked. Every connection the program had is gone.
+2. The program's capabilities are not gone. They are kept with the
+   person's settings for the program.
+3. Before the program is woken, a connection is made again for each
+   capability it holds.
+4. The program is read back from its frozen copy and woken. It is sent a
+   notice that the computer restarted while it was parked.
+5. Anything that was halfway through, such as a download, comes back as a
+   failure. The program handles it like any other error.
+
 ## Gaps
 
-These are things the walk-throughs need that no decision covers yet.
-
-- **How a program copes with being woken after a restart**, when every
-  connection it had is gone.
+None at present. Every step in the walk-throughs follows from a recorded
+decision.

@@ -27,7 +27,9 @@ xOS is a modern operating system for a modern computer.
 
 ## License
 
-- xOS is licensed under the GNU General Public License, version 3.
+- xOS is licensed under the GNU General Public License, version 3 only. It
+  is not offered under any later version. Whether xOS ever moves to another
+  version is for the owner to decide.
 
 ## Hardware
 
@@ -106,6 +108,15 @@ xOS ships with these programs. They live in `/Programs` like any other:
     Text Editor/    a plain text editor
 ```
 
+## Web browser
+
+- xOS has a web browser.
+
+Open:
+
+- Whether the browser is built on an existing browser engine or written
+  new.
+
 ## Users
 
 - Every account belongs to a real person. There is no account for something
@@ -163,11 +174,12 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Beside shutting down there is a separate choice, Hibernate, that parks
   every open program first, so that starting up brings everything back as
   it was. Shutting down itself does not do this.
-
-Open:
-
-- How a program copes with being woken after a restart, when everything it
-  was talking to is gone.
+- When a program is woken after a restart, everything it was talking to
+  has gone. Its capabilities have not, because they are kept with its
+  settings. xOS rebuilds all of the program's connections before waking it,
+  then sends it a notice that the computer restarted while it was parked.
+  Anything that was halfway through comes back as a failure, which the
+  program handles like any other error.
 
 ## Filesystem
 
@@ -210,10 +222,7 @@ Open:
 - Older versions of a file are kept automatically as the file is changed.
 - The settings hold a limit on how many versions of a file are kept. The
   limit can also be set to keep versions forever, or to keep none.
-
-Open:
-
-- The limit a new installation starts with.
+- A new installation keeps three versions of a file.
 
 ### Directory hierarchy
 

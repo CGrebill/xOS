@@ -62,6 +62,12 @@ chips newer than that lack AVX2 and are not supported.
   program is deleting that folder. Nothing is left behind.
 - A program arrives as a single file, in a format of xOS's own. xOS unpacks
   it into `/Programs`. There is no store.
+- A program's `Info` folder says where its updates come from. xOS fetches
+  the newer program file and replaces the program's `Data` and `Info`. It
+  never touches `Settings`, so a person's settings, saves and frozen copy
+  survive an update.
+- Program files are expected to come as downloads from wherever each program
+  is published. xOS has no repository of programs, and may never have one.
 - What a program writes for a person that is not one of that person's own
   files, such as a browser's cache or a game's saves, is kept with that
   person's settings for the program.
@@ -95,7 +101,11 @@ Open:
 
 ## Filesystem
 
-- The filesystem is copy on write.
+- The filesystem is copy on write, for everything that makes convenient on
+  a desktop a person relies on every day:
+  - snapshots of the system that can be rolled back to;
+  - older versions of a file that can be got back;
+  - instant copies of large files.
 - Hardware is not shown as files.
 
 ### Directory hierarchy
@@ -170,6 +180,9 @@ Open:
 - A file name does not carry the file's type as an extension.
 - A file's type, its permissions and everything else about it are stored as
   metadata.
+- A file's permissions say which people can see it, change it and so on.
+  They are about people. What a program may do is a separate matter, decided
+  by capabilities.
 - Files that cross between xOS and other systems are handled by a conversion
   program, which turns an extension into a type and back. It converts only
   the files the user chooses. It may be possible to set it to convert
@@ -215,11 +228,8 @@ Open:
 
 ## Access control and message passing
 
-- Access is controlled by capabilities, not by permissions tied to users.
+- What a program may do is controlled by capabilities.
+- What a person may do with a file is controlled by the permissions in the
+  file's metadata.
 
 The rest is deferred by the owner, to be designed later.
-
-Open:
-
-- What becomes of the permissions recorded in a file's metadata, now that
-  access is by capability.

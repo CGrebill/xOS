@@ -4,6 +4,9 @@ This is the map of xOS: each area of the design, what has been decided in
 it, and what is still open. Decisions are recorded as the owner states them.
 Nothing here is decided by convention or by default.
 
+Areas that have not been discussed at all are listed at the end, under
+[Not yet decided](#not-yet-decided), so that nothing is missing silently.
+
 ## Purpose
 
 xOS is a modern operating system for a modern computer.
@@ -106,6 +109,7 @@ xOS ships with these programs. They live in `/Programs` like any other:
     Terminal/       the terminal
     Converter/      the conversion program
     Text Editor/    a plain text editor
+    Browser/        the web browser
 ```
 
 ## Web browser
@@ -155,6 +159,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - The compatibility layer for Windows programs is built on Wine itself,
   brought over to xOS, in the same way the browser is built on an existing
   engine.
+- The Wine-based layer is a separate project, to be done later. It is not
+  part of the core of xOS and does not ship with it.
 
 ## Memory
 
@@ -440,6 +446,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   has not listed.
 - The first time a program reaches for one of those, xOS asks the person,
   and remembers the answer.
+- Access to the network can be narrower than all or nothing. A program can
+  list in its `Info` folder the sites it talks to, and is then able to
+  reach those and no others.
 - The settings show each capability a program has been given. There the
   person can keep it or revoke it, and choose whether it expires on its own
   and when.
@@ -469,3 +478,61 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - The kernel sets up that shared memory when a capability is given, and
   takes it away when the capability is revoked. That is how a capability is
   enforced: where there is no capability, there is nothing to send through.
+
+## Not yet decided
+
+These areas have not been discussed. Nothing is assumed about any of them.
+
+Formats:
+
+- The format of a program file.
+- What a program's `Info` folder contains and how it is written.
+- How a program describes its interface as data.
+- How the filesystem is laid out on the drive.
+- The list of names for the common file types.
+
+Hardware:
+
+- Which real hardware is supported first, after QEMU.
+- Graphics cards.
+- How a driver that does not ship with xOS is installed.
+- Sleep, battery and the rest of power management.
+- More than one screen.
+
+People:
+
+- Adding and removing a person, and what becomes of their folders inside
+  each program.
+- How a person shares a file with another person.
+- What happens when a person forgets their password.
+
+Programs:
+
+- What the built-in programs hold beyond the four capabilities every
+  program starts with.
+- How drivers and services are given their capabilities.
+- Whether two programs can talk to each other at all.
+- Copying and pasting, and dragging, between programs.
+- Programs that run in the background, or start when a person signs in.
+- How xOS knows a program file is the one its author published.
+- What a developer uses to write a program for xOS.
+
+System:
+
+- Installing xOS on a computer.
+- The date and time, the language and the region.
+- Accessibility.
+- Searching for files and programs.
+- Backups.
+- How long snapshots are kept.
+- Fonts.
+
+Interface:
+
+- The detailed look and layout of the desktop, the launcher, the
+  notification pane and the sign-in screen.
+- Keyboard shortcuts.
+
+Network:
+
+- Wired and wireless connections, and how they are set up.

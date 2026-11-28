@@ -9,7 +9,7 @@ listed at the end and nothing is assumed in its place.
 
 ```
   Programs    Files, Settings, Terminal, Converter, Text Editor,
-              and whatever else is installed in /Programs
+              Browser, and whatever else is installed in /Programs
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Parking   Network
               Sound   Supervisor   Accounts   Updates
@@ -67,7 +67,8 @@ person acted.
   the person has gone longest without using, asks the kernel to freeze it,
   and writes the frozen copy into that program's own folder.
 - **Network** is the network. A program reaches it only if it holds the
-  capability.
+  capability, and where the program has listed the sites it talks to, it
+  reaches only those.
 - **Sound** plays and records sound. Recording needs the capability for
   the microphone.
 - **Supervisor** starts the drivers, the services and the programs. It

@@ -391,11 +391,24 @@ Open:
 - The settings show each capability a program has been given. There the
   person can keep it or revoke it, and choose whether it expires on its own
   and when.
+- A capability for a file lasts until the person revokes it or it expires.
+  The program keeps it with that person's settings, so a list of recent
+  files works. It shows in the settings like any other capability.
+- A capability is also what lets a program talk to something at all. A
+  program cannot send a message to a service unless it holds the capability
+  for that service. Having access to the network and being able to message
+  the network service are the same fact. The kernel checks it, in one
+  place, so a service cannot forget to.
 
 Open:
 
-- How long a capability for a file lasts.
 - Whether a program can pass a capability on to another program.
+
+### Printing
+
+- Printing is done by a separate program. The person opens it and picks the
+  file to print there, with the same window for picking a file as anywhere
+  else. Other programs do not print.
 
 ### Message passing
 

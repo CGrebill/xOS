@@ -66,10 +66,22 @@ What that means for xOS:
   using what UEFI provides. Anything smooth needs a real driver for the
   card.
 - The motherboard also has a wired network port and built-in sound.
+- This computer's wired port cannot be tested. On this computer the
+  network means Wi-Fi.
+- Drivers for this computer are written in this order:
+  1. the basic picture, through UEFI;
+  2. the SATA drive;
+  3. USB keyboard and mouse;
+  4. the wired network port;
+  5. sound;
+  6. the graphics card proper;
+  7. Wi-Fi;
+  8. Bluetooth.
 
 Open:
 
-- The order in which drivers for this computer are written.
+- What takes the place of the wired network port in that order, since it
+  cannot be tested.
 
 ## Language
 
@@ -115,6 +127,9 @@ Open:
   before.
 - This behaviour can be changed in the settings, for drivers and for
   services.
+- Some hardware does not work until a file from its maker is loaded onto
+  it. xOS ships those files where a device needs one. They are not open
+  source, and they are not part of xOS's code.
 
 ## Installing xOS
 
@@ -143,6 +158,7 @@ xOS ships with these programs. They live in `/Programs` like any other:
     Text Editor/    a plain text editor
     Browser/        the web browser
     Activity/       what is running, and how much each device is being used
+    Backup/         backs up to another drive
 ```
 
 Activity has one tab that shows what is running, and marks which programs
@@ -162,12 +178,8 @@ the drives and so on.
 ## Backups
 
 - xOS has backups built in.
-- Backing up is done by a program of its own.
+- Backing up is done by a program of its own, `/Programs/Backup/`.
 - A backup goes to a drive in xOS's own format, in `/Volumes`.
-
-Open:
-
-- The name of the backup program.
 
 ## Language of the interface
 

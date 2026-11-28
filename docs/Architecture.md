@@ -9,7 +9,8 @@ listed at the end and nothing is assumed in its place.
 
 ```
   Programs    Files, Settings, Terminal, Converter, Text Editor,
-              Browser, and whatever else is installed in /Programs
+              Browser, Activity, Backup, and whatever else is installed
+              in /Programs
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Parking   Network
               Sound   Supervisor   Accounts   Updates

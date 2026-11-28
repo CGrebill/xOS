@@ -1,0 +1,495 @@
+# xOS build plan
+
+This is the order in which xOS is built. It turns the decisions in
+[Outline.md](Outline.md) and the structure in
+[Architecture.md](Architecture.md) into stages, each small enough to finish
+and each ending in something that can be seen working.
+
+It is a plan, not a set of decisions. Where a stage needs something the
+outline has not settled, the stage says so under "Decide first", and the
+owner decides it before that stage begins.
+
+## Contents
+
+- [Rules for the work](#rules-for-the-work)
+- [How big this is](#how-big-this-is)
+- [Milestones](#milestones)
+- [The stages](#the-stages)
+- [What comes after](#what-comes-after)
+
+## Rules for the work
+
+These hold in every stage.
+
+1. **Decisions belong to the owner.** If the outline does not say, ask. Do
+   not fill a gap with whatever is usual.
+2. **Nothing by convention.** When something conventional is the right
+   choice, say why it earns its place, and let the owner decide.
+3. **Every path is approved before it exists.** This covers the directory
+   hierarchy of xOS and the layout of this repository alike. The owner is
+   particular about both.
+4. **The documents move with the code.** A change that settles or alters a
+   decision updates the outline in the same change. The architecture
+   document is kept true to the outline.
+5. **Every stage ends with a test that runs by itself.** The tests of
+   earlier stages keep passing. A stage is not finished until its "Done
+   when" has been seen to happen.
+6. **Try the real computer early and often.** From stage 1 on, each
+   finished stage is also started on the owner's desktop from a USB drive.
+   Starting from a USB drive touches none of the computer's own drives.
+7. **Encryption is never written by hand.** Where xOS encrypts, signs or
+   checks a signature, it uses established, examined code. Everything
+   around it is xOS's own.
+8. **Names follow the outline.** Pascal case where a name is xOS's to
+   choose, Rust's own convention inside the code, commands as an action
+   followed by a thing.
+
+## How big this is
+
+xOS is a very large project for one person, and this plan does not pretend
+otherwise. The stages are sized against each other, not in weeks:
+
+| Size   | Meaning                                                  |
+| ------ | -------------------------------------------------------- |
+| Small  | One sitting to a few.                                    |
+| Medium | A solid piece of work with a clear end.                  |
+| Large  | Many pieces that have to be designed together.           |
+| Huge   | On the scale of everything that came before it combined. |
+
+Three stages are huge: Wi-Fi, the graphics card and the browser. The plan
+puts them late on purpose, so that xOS is a working system on the owner's
+desktop before any of them begins.
+
+## Milestones
+
+| After stage | What exists                                                    |
+| ----------- | -------------------------------------------------------------- |
+| 1           | xOS starts in QEMU and on the real desktop and writes a line.  |
+| 5           | Programs, drivers and messages work. Keys typed on the real desktop reach xOS. |
+| 9           | A desktop in QEMU: sign in, open programs, edit a file, install and remove a program. |
+| 12          | xOS is installed on the SATA SSD of the real desktop, encrypted. |
+| 13          | The real desktop is on the network.                            |
+| 16          | xOS has a browser. Daily use becomes possible.                 |
+
+## The stages
+
+### Stage 0: the workshop
+
+**Goal.** One command builds xOS, and one command starts it in QEMU.
+
+**Builds.**
+
+- The layout of this repository.
+- The Rust toolchain, set to build for x86-64-v3 with no operating system
+  underneath.
+- A script that starts QEMU as a UEFI computer with an x86-64-v3 processor.
+- The means to run tests in QEMU without a window, reading what xOS
+  reports.
+
+**Decide first.**
+
+- The layout of the repository.
+- Whether xOS may use code written by others, in the form of Rust
+  libraries, and for what. The recommendation is yes for narrow, well-kept
+  libraries, and always for encryption, as rule 7 says.
+
+**Done when.** A fresh copy of the repository builds with one command, and
+QEMU starts with another.
+
+**Size.** Small.
+
+### Stage 1: first light
+
+**Goal.** xOS starts and writes one line on the screen.
+
+**Builds.**
+
+- The starting piece: a small UEFI program that loads the kernel into
+  memory and hands over to it.
+- The beginning of the kernel.
+- The last-resort screen writer, drawing text onto the basic picture that
+  UEFI provides. It needs no driver, so it works on any graphics card.
+
+**Done when.** The line appears in QEMU, and again on the real desktop
+started from a USB drive.
+
+**Size.** Small.
+
+### Stage 2: the kernel's core
+
+**Goal.** The kernel controls memory, time and every core of the processor.
+
+**Builds.**
+
+- Handing out memory: which memory is free, and which memory each part
+  sees.
+- Interrupts and timers.
+- Starting all of the processor's cores.
+- Failing well: when the kernel itself fails, the last-resort writer says
+  what happened and where.
+
+**Done when.** A timer counts on the screen on every core, and a fault
+caused on purpose produces a readable last-resort message.
+
+**Size.** Medium.
+
+### Stage 3: programs outside the kernel
+
+**Goal.** Programs run outside the kernel, each walled off from the others.
+
+**Builds.**
+
+- Running a program with none of the kernel's power.
+- Loading a program into memory of its own.
+- The scheduler, as decided: three levels, with the share counted for each
+  program and not for each thread.
+- The calls a program can make to the kernel. The set is kept as small as
+  the kernel's six jobs.
+
+**Decide first.**
+
+- The form of a program's executable file.
+- Where the first programs come from before there is a filesystem. The
+  recommendation is a bundle that the starting piece loads into memory
+  beside the kernel.
+
+**Done when.** Two programs take turns, one that starts a hundred threads
+gets no more than its share, and one that crashes leaves the other
+running.
+
+**Size.** Medium.
+
+### Stage 4: connections
+
+**Goal.** Programs talk, and only where a capability says they may.
+
+**Builds.**
+
+- Capabilities in the kernel.
+- Connections: memory shared by two sides, made when a capability is given
+  and removed when it is revoked.
+- Waking whoever a message is for.
+- The start of the library that programs are written with: sending,
+  receiving, and waiting for an answer without stopping.
+
+**Decide first.**
+
+- The shape of a message.
+
+**Done when.** Two programs exchange messages once given a capability, a
+third without one cannot reach either, and revoking the capability cuts
+the connection at once.
+
+**Size.** Large.
+
+### Stage 5: Supervisor and the first drivers
+
+**Goal.** xOS looks after its own parts, and reaches a drive and a
+keyboard.
+
+**Builds.**
+
+- Supervisor: starts drivers and services, gives each the capabilities its
+  `Info` lists, notices a crash, and restarts with a growing wait.
+- Routing hardware interrupts from the kernel to a driver.
+- The SATA drive driver.
+- The USB driver, with keyboard and mouse.
+
+QEMU can stand in for a SATA drive and for USB of the same kind the real
+desktop has, so these drivers are written once and serve both.
+
+**Decide first.**
+
+- What a driver's or a service's `Info` contains and how it is written.
+
+**Done when.** Keys typed reach a test program, a block of the drive can be
+read and written, and a driver stopped on purpose comes back by itself.
+All of it is repeated on the real desktop.
+
+**Size.** Large. USB is the larger half.
+
+### Stage 6: Filesystem
+
+**Goal.** xOS keeps files, in its own hierarchy, on its own filesystem.
+
+**Builds.**
+
+- The Filesystem service, copy on write.
+- Metadata: type, permissions and the rest. No extensions.
+- Names in which capital letters do not matter but are kept.
+- The hierarchy: `/System`, `/Programs`, `/Users`, `/Volumes`.
+- Snapshots, file versions kept to a limit, and instant copies.
+- Starting xOS from the files in `/System` on the drive, in place of the
+  bundle from stage 3.
+
+**Decide first.**
+
+- How the filesystem is laid out on the drive. The layout has to leave
+  room for encryption from the first day, although encryption is switched
+  on in stage 12.
+- The list of names for the common file types.
+
+**Done when.** xOS starts from its own drive, a snapshot can be taken and
+rolled back to, a changed file keeps three older versions, and a large
+file copies instantly.
+
+**Size.** Large.
+
+### Stage 7: Display and the interface
+
+**Goal.** A program describes its interface as data and the system draws
+it.
+
+**Builds.**
+
+- The Display service, drawing onto the basic picture. No graphics driver
+  is needed yet; the processor does the drawing.
+- The way a program describes an interface as data.
+- The parts interfaces are made of, in the WinUI 3 design language, with
+  Inter and the Fluent icons.
+- Windows, and passing the mouse and keyboard to the right one.
+- Light and dark, and the accent colour.
+- The blank area for a program that draws for itself.
+
+**Decide first.**
+
+- How a program describes its interface as data.
+- The detailed look of windows and of the parts interfaces are made of.
+
+**Done when.** A test program describes a window with text, a button and a
+list. The window appears, responds, and changes with everything else when
+light is switched to dark.
+
+**Size.** Large.
+
+### Stage 8: people, Access and the desktop
+
+**Goal.** A person signs in to a desktop and starts programs from it.
+
+**Builds.**
+
+- Accounts: people, passwords, administrators. Signing in happens after
+  xOS has started for now. It moves in front of startup in stage 12.
+- Access: giving out capabilities, the window for picking a file, asking
+  the first time, and the record of what was given.
+- The desktop in both modes, switchable without signing out.
+- The launcher, finding programs by scanning `/Programs`.
+- Notifications that dismiss themselves into the notification pane.
+- Permissions for people on files, private by default, with sharing in
+  place.
+
+**Decide first.**
+
+- What a program's `Info` folder contains and how it is written.
+- The detailed look and layout of the desktop, the launcher, the
+  notification pane and the sign-in screen.
+
+**Done when.** A person signs in, starts a program from the launcher,
+switches mode without signing out, and the program can open a file only
+after it has been picked. A second person cannot see the first one's
+files.
+
+**Size.** Large.
+
+### Stage 9: programs
+
+**Goal.** Programs can be installed, used, updated and removed.
+
+**Builds.**
+
+- The format of a program file, with its author's signature.
+- Updates: unpacking a program file into `/Programs`, checking the
+  signature, taking a snapshot first, and replacing `Data` and `Info`
+  while leaving `Settings` alone.
+- Updating xOS itself the same way, with the choice at startup to roll
+  back.
+- The first built-in programs: Files, Settings, Text Editor, Terminal and
+  Activity.
+- The terminal's commands, each an action followed by a thing.
+- Default programs for each file type, and asking where there is none.
+- What happens when a program crashes.
+
+**Decide first.**
+
+- The format of a program file.
+- The first set of terminal commands.
+
+**Done when.** A text file is written, saved and reopened. A program is
+installed from a program file, updated, and removed by deleting its
+folder, leaving nothing behind. An update with the wrong signature is
+refused. A bad update to xOS is rolled back at startup.
+
+**Size.** Large.
+
+### Stage 10: parking
+
+**Goal.** Running out of memory costs nothing but a notification.
+
+**Builds.**
+
+- The kernel freezing a program and capturing it whole.
+- The Parking service: choosing the program the person has gone longest
+  without using, and writing the frozen copy into the program's folder.
+- The notification, with its two choices.
+- Waking a program, including after a restart: connections rebuilt first,
+  then the notice.
+- Hibernate. Sleep is added on the real desktop, since it depends on the
+  hardware.
+
+**Done when.** With QEMU given little memory, opening one program too many
+parks the least recently used one, and it reopens exactly where it was. A
+program parked before a restart wakes correctly after it. Hibernate brings
+back everything that was open.
+
+**Size.** Large.
+
+### Stage 11: Search, Converter and Backup
+
+**Goal.** The remaining built-in programs.
+
+**Builds.**
+
+- Search: opened with Meta and Space, drawn over the screen, covering
+  programs, settings, and files by name, metadata and content.
+- Converter: reading drives in other systems' formats, and giving files
+  their type on the way in and an extension on the way out.
+- Backup: backing up to another xOS drive in `/Volumes`, sending only what
+  has changed.
+
+**Decide first.**
+
+- Which service does the searching, and how search reads inside a file
+  whose format belongs to one program.
+- Which other systems' formats Converter reads first.
+
+**Done when.** A file is found by a word inside it. A picture is brought
+in from a drive in another system's format and arrives with the right
+type. A backup is made, changed files are added to it, and a file is
+brought back from it.
+
+**Size.** Medium.
+
+### Stage 12: locks and the installer
+
+**Goal.** xOS is installed on a real drive, and everything on it is
+encrypted.
+
+**Builds.**
+
+- Encryption of the whole drive.
+- Signing in before xOS starts: the starting piece shows the sign-in
+  screen and unlocks the drive, with the security chip taking part.
+- A separate lock for everything that is one person's, with administrators
+  holding a key to each.
+- `/System` closed to anyone who is not an administrator.
+- The recovery key: kept until moved, carried on a USB drive in the format
+  UEFI reads, usable only from the starting piece and only on this
+  computer.
+- The installer: started from a USB drive, asking for the drive and the
+  first person.
+
+QEMU can stand in for the security chip, so all of this is built and
+tested there first.
+
+**Done when.** xOS is installed from a USB drive onto an empty drive in
+QEMU. The drive cannot be read without signing in. Moving the drive to a
+different virtual computer does not open it. Recovery from the key works.
+Then the same installation is done on the SATA SSD of the real desktop,
+and the computer's other drive is found exactly as it was.
+
+**Size.** Large.
+
+### Stage 13: the network and Wi-Fi
+
+**Goal.** The real desktop is on the network.
+
+**Builds.**
+
+- The Network service, built and tested in QEMU on its virtual network
+  card.
+- Network access as a capability, with the list of sites a program may
+  reach.
+- Wi-Fi on the desktop's wireless card, with the file from its maker that
+  the card needs.
+- Joining a protected wireless network.
+
+**Decide first.**
+
+- How wired and wireless connections are set up by the person.
+
+**Done when.** In QEMU, a program with the capability fetches a page and a
+program without it cannot. On the real desktop, xOS joins the owner's
+wireless network and does the same.
+
+**Size.** Huge. The network service is large. The Wi-Fi driver is the
+huge part, and it is the first driver that cannot be tried in QEMU.
+
+### Stage 14: sound
+
+**Goal.** xOS plays and records sound.
+
+**Builds.**
+
+- The Sound service.
+- The driver for the motherboard's built-in sound. QEMU can stand in for
+  sound hardware of the same kind.
+- The microphone as a capability.
+
+**Done when.** A program plays a sound in QEMU and on the real desktop,
+and a program without the capability cannot record.
+
+**Size.** Medium.
+
+### Stage 15: the graphics card
+
+**Goal.** The desktop's graphics card draws, in place of the processor.
+
+**Builds.**
+
+- The driver for the card, with the file from its maker that the card
+  needs.
+- Display moved onto it: smooth movement, the screen's full resolution and
+  refresh rate.
+- The means for a program that draws for itself to use the card.
+- More than one screen.
+
+**Decide first.**
+
+- How more than one screen behaves.
+
+**Done when.** The desktop on the real computer is drawn by the card, and
+a program that draws for itself does so through the card.
+
+**Size.** Huge. The maker's driver for Linux is open source and shows how
+the card works, which makes this possible. It does not make it small.
+
+### Stage 16: the browser
+
+**Goal.** xOS has a web browser.
+
+**Builds.**
+
+- Blink, brought over to xOS. Blink expects a conventional system
+  underneath it, so the layer it stands on is written for xOS and lives
+  inside the Browser program. xOS itself is not bent to fit.
+- The browser's own window, tabs and address bar, as a proper xOS
+  interface, with pages drawn in the blank area.
+- Blocking advertisements.
+- Downloading videos.
+
+**Done when.** The browser opens ordinary sites on the real desktop, with
+advertisements blocked.
+
+**Size.** Huge.
+
+## What comes after
+
+These are decided, or wanted, but nothing above waits on them:
+
+- Bluetooth, the last driver in the order for the real desktop.
+- Sleep, battery and the rest of power management.
+- The screen reader, larger text and high contrast.
+- Languages other than English.
+- The date and time, and the region.
+- Graphics cards other than the one in the real desktop.
+- The compatibility layer built on Wine. It is a separate project.

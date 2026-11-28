@@ -54,6 +54,13 @@ chips newer than that lack AVX2 and are not supported.
   filesystem, networking, and the rest of parking, which is choosing what to
   park and writing it to storage.
 
+## Users
+
+- Every account belongs to a real person. There is no account for something
+  that is not a person, and no all-powerful account.
+- A person can be marked as an administrator. Changes that affect the whole
+  computer are made by administrators, and xOS asks them to confirm.
+
 ## Programs
 
 - A program is fully self-contained. Everything that belongs to a program
@@ -66,6 +73,7 @@ chips newer than that lack AVX2 and are not supported.
   the newer program file and replaces the program's `Data` and `Info`. It
   never touches `Settings`, so a person's settings, saves and frozen copy
   survive an update.
+- Before a program is updated, a snapshot of that program is taken.
 - Program files are expected to come as downloads from wherever each program
   is published. xOS has no repository of programs, and may never have one.
 - What a program writes for a person that is not one of that person's own
@@ -106,6 +114,23 @@ Open:
   - snapshots of the system that can be rolled back to;
   - older versions of a file that can be got back;
   - instant copies of large files.
+
+### Snapshots
+
+- A snapshot of the system is taken automatically before every update to
+  xOS.
+- At startup there is a choice to roll back to a snapshot, for when an
+  update has gone badly.
+
+### File versions
+
+- Older versions of a file are kept automatically as the file is changed.
+- The settings hold a limit on how many versions of a file are kept. The
+  limit can also be set to keep versions forever, or to keep none.
+
+Open:
+
+- The limit a new installation starts with.
 - Hardware is not shown as files.
 
 ### Directory hierarchy

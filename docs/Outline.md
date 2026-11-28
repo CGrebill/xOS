@@ -92,6 +92,14 @@ chips newer than that lack AVX2 and are not supported.
 - This behaviour can be changed in the settings, for drivers and for
   services.
 
+## Installing xOS
+
+- xOS takes the whole of the drive it is installed on. It does not share a
+  drive with another system.
+- It takes only the drive that is picked. The installer writes nothing to
+  any other drive in the computer, so a system on another drive is left
+  exactly as it was.
+
 ## Updating xOS
 
 - xOS is updated the same way as a program: by a single file, downloaded
@@ -159,12 +167,16 @@ the drives and so on.
   blanks every password.
 - Recovery is possible only from the piece of xOS that runs before the
   drive is unlocked. It cannot be done from inside a running xOS.
-- A recovery key works only on the computer it was made for.
+- A recovery key works only on the computer it was made for. If that
+  computer fails, the key cannot open its drive in another one. This cost
+  is accepted. Backups are the answer to a failed computer.
+- Once an administrator has moved the key, xOS deletes its own copy.
+- At the sign-in screen the key is given on a USB drive, and in no other
+  way. It is not typed in. This lets the key be as long as it needs to be.
 
 Open:
 
-- Whether xOS deletes its own copy of the key once it has been moved.
-- How the key is given at the sign-in screen.
+- The format of the USB drive that carries the key.
 
 ## Programs
 
@@ -267,6 +279,9 @@ Open:
   xOS.
 - At startup there is a choice to roll back to a snapshot, for when an
   update has gone badly.
+- Snapshots follow the same rule as file versions. A new installation keeps
+  three. The settings can change the limit, or set it to keep them forever,
+  or to keep none.
 
 ### File versions
 
@@ -571,12 +586,11 @@ Programs:
 
 System:
 
-- Installing xOS on a computer.
+- The installer itself: what it is started from and what it asks.
 - The date and time, the language and the region.
 - Accessibility.
 - Searching for files and programs.
 - Backups.
-- How long snapshots are kept.
 - Fonts.
 
 Interface:

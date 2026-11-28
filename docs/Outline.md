@@ -47,6 +47,10 @@ chips newer than that lack AVX2 and are not supported.
 ## Kernel
 
 - xOS is a microkernel.
+- The kernel shares out processor time fairly, by priority:
+  - the parts of xOS itself, meaning the desktop and the other essentials,
+    always get time, so that the system always responds;
+  - the program the person is using goes ahead of work in the background.
 - The kernel may take on more than the bare minimum, but only functions
   that belong at that low a level.
 - The kernel does these things and nothing else:
@@ -126,6 +130,9 @@ chips newer than that lack AVX2 and are not supported.
 - The frozen copy is kept in the program's own folder, with that person's
   settings for the program.
 - A frozen copy survives a restart of the computer.
+- Beside shutting down there is a separate choice that parks every open
+  program first, so that starting up brings everything back as it was.
+  Shutting down itself does not do this.
 
 Open:
 
@@ -194,7 +201,7 @@ Open:
 - A program's folder is laid out as:
 
   ```
-  /Programs/ExampleProgram/
+  /Programs/Example Program/
       Data/        the program itself: the executable and the files it ships with
       Settings/    one folder per person: their settings and whatever else
                    the program keeps for them
@@ -204,7 +211,7 @@ Open:
 
 - A program's settings are kept apart for each person, inside the program's
   own folder. For example:
-  `/Programs/ExampleProgram/Settings/User1/`
+  `/Programs/Example Program/Settings/User1/`
 - A person's folder in `/Users` starts with a set of standard folders. They
   are created automatically and are ordinary folders in every way. The
   person can delete them. They are:
@@ -249,8 +256,7 @@ Open:
 
 - Capital letters do not make two names different. `Report` and `report`
   are the same file. xOS keeps the name the way it was typed.
-- A name may contain spaces, on the condition that typing a path with
-  spaces into the terminal simply works.
+- A name may contain spaces.
 
 ### File metadata
 
@@ -324,11 +330,7 @@ Open:
 - Capital letters do not matter in a command. `list files`, `List Files`
   and `LIST FILES` are the same command. Documentation writes commands in
   Pascal case with the words apart: `List Files`.
-
-Open:
-
-- How the terminal takes a path that has spaces in it, without the person
-  having to do anything special.
+- A path that has spaces in it is typed inside quotes.
 
 ## Access control and message passing
 

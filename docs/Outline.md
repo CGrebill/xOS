@@ -60,6 +60,9 @@ chips newer than that lack AVX2 and are not supported.
   that is not a person, and no all-powerful account.
 - A person can be marked as an administrator. Changes that affect the whole
   computer are made by administrators, and xOS asks them to confirm.
+- A person's files are private by default. Other people on the computer
+  cannot see them unless the person shares them.
+- An administrator can see every person's files.
 
 ## Programs
 
@@ -67,6 +70,7 @@ chips newer than that lack AVX2 and are not supported.
   lives in that program's own folder.
 - Installing a program is putting its folder in `/Programs`. Removing a
   program is deleting that folder. Nothing is left behind.
+- Only an administrator can install or remove a program.
 - A program arrives as a single file, in a format of xOS's own. xOS unpacks
   it into `/Programs`. There is no store.
 - A program's `Info` folder says where its updates come from. xOS fetches
@@ -250,6 +254,19 @@ Open:
 - A notification dismisses itself into the notification pane after a short
   while.
 - No notification has to be dealt with by hand.
+
+### Terminal
+
+- xOS has a terminal.
+- The terminal reaches as deep into the system as possible, and gives
+  whoever uses it all the power there is.
+- Only administrators can use the terminal.
+- A command is named after what it does, wherever that is possible. Nobody
+  should have to look up what a command's name means.
+
+Open:
+
+- The shape of a command.
 
 ## Access control and message passing
 

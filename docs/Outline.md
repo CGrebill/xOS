@@ -111,11 +111,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
 ## Web browser
 
 - xOS has a web browser.
-
-Open:
-
-- Whether the browser is built on an existing browser engine or written
-  new.
+- The browser is built on an existing engine, not written new. The engine
+  is Blink, the one in Chromium, because it is what nearly all of the web
+  is made to work with.
+- The browser blocks advertisements. This is a requirement.
+- The browser should also be able to download videos.
 
 ## Users
 
@@ -152,6 +152,9 @@ Open:
 - Running software written for other systems is the job of a compatibility
   layer. The compatibility layer is an ordinary program, as Wine is on
   Linux. It is not part of xOS itself.
+- The compatibility layer for Windows programs is built on Wine itself,
+  brought over to xOS, in the same way the browser is built on an existing
+  engine.
 
 ## Memory
 
@@ -298,6 +301,7 @@ Open:
       Display/       draws every program's interface and the desktop
       Parking/       chooses what to park and writes it to storage
       Network/       the network
+      Sound/         plays and records sound
       Supervisor/    starts drivers, services and programs, and restarts
                      the ones that crash
       Accounts/      the people: passwords, who is signed in and who is an

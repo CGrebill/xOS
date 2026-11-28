@@ -12,7 +12,7 @@ listed at the end and nothing is assumed in its place.
               and whatever else is installed in /Programs
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Parking   Network
-              Supervisor   Accounts   Updates
+              Sound   Supervisor   Accounts   Updates
   Drivers     one program for each piece of hardware
  ------------------------------------------------------------------
   Kernel      processor time, memory, connections between programs,
@@ -68,6 +68,8 @@ person acted.
   and writes the frozen copy into that program's own folder.
 - **Network** is the network. A program reaches it only if it holds the
   capability.
+- **Sound** plays and records sound. Recording needs the capability for
+  the microphone.
 - **Supervisor** starts the drivers, the services and the programs. It
   notices when one crashes. A driver or a service it restarts, waiting a
   little longer each time. A program it does not restart.

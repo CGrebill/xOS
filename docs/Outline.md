@@ -60,6 +60,8 @@ chips newer than that lack AVX2 and are not supported.
   lives in that program's own folder.
 - Installing a program is putting its folder in `/Programs`. Removing a
   program is deleting that folder. Nothing is left behind.
+- A program arrives as a single file, in a format of xOS's own. xOS unpacks
+  it into `/Programs`. There is no store.
 - What a program writes for a person that is not one of that person's own
   files, such as a browser's cache or a game's saves, is kept with that
   person's settings for the program.
@@ -151,10 +153,14 @@ Open:
           Drivers/     the programs that run the hardware
           Services/    the programs that provide the rest of xOS:
                        the filesystem, networking and so on
-      Settings/        system-wide settings
+      Settings/        settings for the whole computer, and one folder
+                       per person for that person's system settings
       Info/            information about this installation
   ```
 
+- A person's system settings, such as their mode and their default
+  programs, are kept in their own folder inside the system's settings. For
+  example: `/System/Settings/User-1/`
 - `/System` holds only what the computer cannot run without. The built-in
   applications a person sees, such as the file manager and the settings
   application, live in `/Programs` like every other program.
@@ -174,10 +180,10 @@ Open:
 - When several programs understand a type, the person picks which one opens
   it by default. The choice is kept in their settings. Where there is no
   default, xOS asks which program to use.
-
-Open:
-
-- How programs agree on the name of a type they share.
+- xOS ships one list of names for the common file types. Every program uses
+  those names, so that two programs that understand the same kind of file
+  mean the same type. A program names a new type only for a format of its
+  own.
 
 ## Interface
 
@@ -209,4 +215,11 @@ Open:
 
 ## Access control and message passing
 
-Deferred by the owner. To be designed later.
+- Access is controlled by capabilities, not by permissions tied to users.
+
+The rest is deferred by the owner, to be designed later.
+
+Open:
+
+- What becomes of the permissions recorded in a file's metadata, now that
+  access is by capability.

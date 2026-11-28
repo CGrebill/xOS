@@ -80,17 +80,32 @@ Open:
   recorded here.
 - A path stays unsplit for as long as possible.
 - Everything is placed with what it belongs to.
-- `/System` holds the system's files.
-- `/Programs` holds the programs. Each program has its own folder there,
-  and inside it a folder for the program's settings and a folder for
-  information about the program. For example:
-  `/Programs/example-program/Data/example-program-the-executable`
-- There is a Volumes folder.
+- The top level is:
+
+  ```
+  /System      xOS itself
+  /Programs    one folder per program
+  /Users       one folder per person
+  /Volumes     other storage: extra drives and removable storage
+  ```
+
+- A program's folder is laid out as:
+
+  ```
+  /Programs/example-program/
+      Data/        the program itself: the executable and the files it ships with
+      Settings/    how the program is configured, one folder per person
+      Info/        information about the program
+  ```
+
+- A program's settings are kept apart for each person, inside the program's
+  own folder. For example:
+  `/Programs/example-program/Settings/User-1/`
 
 Open:
 
-- The rest of the top level.
-- The exact folders inside a program's folder.
+- The layout inside `/System`.
+- The layout inside a person's folder in `/Users`.
 
 ### File metadata
 

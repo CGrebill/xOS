@@ -644,9 +644,6 @@ Hardware:
 - Sleep, battery and the rest of power management.
 - More than one screen.
 
-Programs:
-
-
 System:
 
 - The installer itself: what it is started from and what it asks.

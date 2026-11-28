@@ -48,24 +48,27 @@ Open:
 
 - A program is fully self-contained. Everything that belongs to a program
   lives in that program's own folder.
+- Installing a program is putting its folder in `/Programs`. Removing a
+  program is deleting that folder. Nothing is left behind.
+- What a program writes for a person that is not one of that person's own
+  files, such as a browser's cache or a game's saves, is kept with that
+  person's settings for the program.
 - Running software written for other systems is the job of a compatibility
   layer. The compatibility layer is an ordinary program, as Wine is on
   Linux. It is not part of xOS itself.
 
-Open:
-
-- Where a program keeps what it writes.
-
 ## Memory
 
 - There is no swap.
-- When memory runs out, the application that has gone longest without being
-  touched is parked: it is frozen whole and written to storage.
+- When memory runs out, the application the person has gone longest without
+  interacting with is parked: it is frozen whole and written to storage.
+- What an application is doing on its own does not count, because most
+  programs are always doing something.
+- Exceptions can be set in the system's settings.
 - Parking exists so that the computer stays usable and no data is lost.
 
 Open:
 
-- What counts as touching an application.
 - What brings a parked application back.
 
 ## Filesystem
@@ -94,18 +97,22 @@ Open:
   ```
   /Programs/example-program/
       Data/        the program itself: the executable and the files it ships with
-      Settings/    how the program is configured, one folder per person
+      Settings/    one folder per person: their settings and whatever else
+                   the program keeps for them
       Info/        information about the program
   ```
 
 - A program's settings are kept apart for each person, inside the program's
   own folder. For example:
   `/Programs/example-program/Settings/User-1/`
+- A person's folder in `/Users` starts with a set of standard folders. They
+  are created automatically and are ordinary folders in every way. The
+  person can delete them.
 
 Open:
 
 - The layout inside `/System`.
-- The layout inside a person's folder in `/Users`.
+- Which standard folders a person's folder starts with.
 
 ### File metadata
 

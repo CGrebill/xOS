@@ -7,6 +7,28 @@ Nothing here is decided by convention or by default.
 Areas that have not been discussed at all are listed at the end, under
 [Not yet decided](#not-yet-decided), so that nothing is missing silently.
 
+## Contents
+
+- [Purpose](#purpose)
+- [Principles](#principles)
+- [License](#license)
+- [Hardware](#hardware)
+- [Language](#language)
+- [Kernel](#kernel)
+- [Drivers and services](#drivers-and-services)
+- [Access control and message passing](#access-control-and-message-passing)
+- [Memory](#memory)
+- [Filesystem](#filesystem)
+- [Users](#users)
+- [Programs](#programs)
+- [Built-in programs](#built-in-programs)
+- [Web browser](#web-browser)
+- [Backups](#backups)
+- [Interface](#interface)
+- [Installing xOS](#installing-xos)
+- [Updating xOS](#updating-xos)
+- [Not yet decided](#not-yet-decided)
+
 ## Purpose
 
 xOS is a modern operating system for a modern computer.
@@ -139,142 +161,91 @@ What that means for xOS:
   it. xOS ships those files where a device needs one. They are not open
   source, and they are not part of xOS's code.
 
-## Installing xOS
+## Access control and message passing
 
-- xOS takes the whole of the drive it is installed on. It does not share a
-  drive with another system.
-- It takes only the drive that is picked. The installer writes nothing to
-  any other drive in the computer, so a system on another drive is left
-  exactly as it was.
-- The installer starts from a USB drive.
-- The installer asks for two things and nothing else: which drive to
-  install on, and a name and a password for the first person. That first
-  person is an administrator.
+- What a program may do is controlled by capabilities.
+- What a person may do with a file is controlled by the permissions in the
+  file's metadata.
 
-## Updating xOS
+### Capabilities
 
-- xOS is updated the same way as a program: by a single file, downloaded
-  from wherever xOS is published.
-- A snapshot of the system is taken first, as described under Snapshots.
+- A capability is a key. A program can use only the things it holds a
+  capability for. A program does not get to do something merely because the
+  person running it could.
+- A program starts with four capabilities and nothing else:
+  - to read its own `Data` and `Info`;
+  - to read and write the current person's folder inside its own
+    `Settings`;
+  - to show its interface;
+  - to talk to the one service that gives out capabilities.
+- Only xOS gives a program a capability, and only when a person acts.
+  Programs never pass capabilities to each other. If a program holds
+  something, a person gave it.
+- The built-in programs need more than the four to do their jobs: the file
+  manager has to see a person's files, the settings application has to
+  change settings, the conversion program has to read drives in other
+  formats, and the terminal has to reach everything. They ship with those
+  capabilities already given. Each lists them in its `Info` folder, like
+  any other program.
+- A driver or a service lists the capabilities it needs in its `Info`
+  folder. Supervisor gives it exactly those when starting it. No person
+  acts. Because drivers and services live in `/System`, only an
+  administrator or an update to xOS can change what they are given.
+- One service gives out every capability. A program asks it for what it
+  wants, such as the window for picking a file, or the camera. That service
+  decides, asks the person where that is called for, and keeps the record
+  that the settings show.
+- A program gets one of a person's files by the person picking it. The
+  program asks xOS to show the window for opening or saving. xOS shows that
+  window itself, and the person's pick hands the program a capability for
+  that one file. No question is asked.
+- Opening a file from the file manager counts as the person picking it, and
+  so does dragging a file onto a program's window. In both cases xOS hands
+  the program the capability.
+- A program lists the larger things it may want, such as the network, the
+  camera and the microphone, in its `Info` folder. It can never use one it
+  has not listed.
+- The first time a program reaches for one of those, xOS asks the person,
+  and remembers the answer.
+- Running with no window open, and starting when a person signs in, are
+  treated the same way. The program lists them in its `Info` folder, xOS
+  asks the person the first time, and the settings show them, where they
+  can be switched off. What matters is that they are always visible
+  somewhere.
+- Access to the network can be narrower than all or nothing. A program can
+  list in its `Info` folder the sites it talks to, and is then able to
+  reach those and no others.
+- The settings show each capability a program has been given. There the
+  person can keep it or revoke it, and choose whether it expires on its own
+  and when.
+- A capability for a file lasts until the person revokes it or it expires.
+  The program keeps it with that person's settings, so a list of recent
+  files works. It shows in the settings like any other capability.
+- A capability is also what lets a program talk to something at all. A
+  program cannot send a message to a service unless it holds the capability
+  for that service. Having access to the network and being able to message
+  the network service are the same fact. The kernel enforces it, in one
+  place, so a service cannot forget to.
 
-## Built-in programs
+### Between programs
 
-xOS ships with these programs. They live in `/Programs` like any other:
+- There is no direct line between two programs. They cannot talk to each
+  other.
+- What a person needs to move between programs goes through xOS. Copying
+  hands the thing to xOS. A program receives it only at the moment the
+  person pastes into it, so no program can quietly read what was copied.
+  Dragging from one window to another works the same way.
 
-```
-/Programs/
-    Files/          the file manager
-    Settings/       the settings application
-    Terminal/       the terminal
-    Converter/      the conversion program
-    Text Editor/    a plain text editor
-    Browser/        the web browser
-    Activity/       what is running, and how much each device is being used
-    Backup/         backs up to another drive
-```
+### Message passing
 
-Activity has one tab that shows what is running, and marks which programs
-are in the background and which are parked. Its other tabs show how much
-each device is being used: the processor, the graphics card, the memory,
-the drives and so on.
-
-## Web browser
-
-- xOS has a web browser.
-- The browser is built on an existing engine, not written new. The engine
-  is Blink, the one in Chromium, because it is what nearly all of the web
-  is made to work with.
-- The browser blocks advertisements. This is a requirement.
-- The browser should also be able to download videos.
-
-## Backups
-
-- xOS has backups built in.
-- Backing up is done by a program of its own, `/Programs/Backup/`.
-- A backup goes to a drive in xOS's own format, in `/Volumes`.
-
-## Language of the interface
-
-- xOS is in English first.
-- The groundwork for other languages is laid from the start. The words a
-  person sees are kept apart from a program's code, so that another
-  language can be added later without changing the program.
-
-## Users
-
-- Every account belongs to a real person. There is no account for something
-  that is not a person, and no all-powerful account.
-- Each person signs in with their own password, at a sign-in screen.
-- A person can be marked as an administrator. Changes that affect the whole
-  computer are made by administrators, and xOS asks them to confirm.
-- Only an administrator can add a person.
-- A person's files are private by default. Other people on the computer
-  cannot see them unless the person shares them.
-- Sharing is done in place. A person marks a file or a folder as shared,
-  with one person or with everyone. It stays where it is, in its owner's
-  folder, and the others can see that item and nothing else there. There is
-  no separate shared folder.
-- An administrator can see every person's files.
-- Removing a person removes everything of theirs in one go: their folder in
-  `/Users`, their folder in `/System/Settings`, and their folder inside
-  every program's `Settings`. Nothing is left behind.
-
-### Forgotten passwords
-
-- When a person forgets their password, an administrator sets a new one for
-  them. Nothing is lost, because administrators hold a key to every
-  person's folder.
-- For the case where no administrator can sign in, there is a recovery key.
-- The recovery key is never shown on the screen. xOS keeps it securely on
-  the system until an administrator moves it somewhere safe, such as a USB
-  drive or cloud storage.
-- The sign-in screen offers a choice to recover from the key. Recovering
-  blanks every password.
-- Recovery is possible only from the piece of xOS that runs before the
-  drive is unlocked. It cannot be done from inside a running xOS.
-- A recovery key works only on the computer it was made for. If that
-  computer fails, the key cannot open its drive in another one. This cost
-  is accepted. Backups are the answer to a failed computer.
-- Once an administrator has moved the key, xOS deletes its own copy.
-- At the sign-in screen the key is given on a USB drive, and in no other
-  way. It is not typed in. This lets the key be as long as it needs to be.
-- The USB drive that carries the key is in the format UEFI reads, so that
-  any computer can prepare one from a copy of the key.
-
-## Programs
-
-- A program is fully self-contained. Everything that belongs to a program
-  lives in that program's own folder.
-- Installing a program is putting its folder in `/Programs`. Removing a
-  program is deleting that folder. Nothing is left behind.
-- Only an administrator can install or remove a program.
-- A program arrives as a single file, in a format of xOS's own. xOS unpacks
-  it into `/Programs`. There is no store.
-- Every program file is signed by its author. The first time a program is
-  installed, trusting it is the administrator's judgment. After that, xOS
-  refuses an update whose signature does not match the installed program's.
-- An administrator can override that refusal, after being told of the
-  mismatch.
-- A program's `Info` folder says where its updates come from. xOS fetches
-  the newer program file and replaces the program's `Data` and `Info`. It
-  never touches `Settings`, so a person's settings, saves and frozen copy
-  survive an update.
-- Before a program is updated, a snapshot of that program is taken.
-- When a program a person is using crashes, a notification says so and
-  offers to reopen it. The program is not restarted automatically.
-- Program files are expected to come as downloads from wherever each program
-  is published. xOS has no repository of programs, and may never have one.
-- What a program writes for a person that is not one of that person's own
-  files, such as a browser's cache or a game's saves, is kept with that
-  person's settings for the program.
-- Running software written for other systems is the job of a compatibility
-  layer. The compatibility layer is an ordinary program, as Wine is on
-  Linux. It is not part of xOS itself.
-- The compatibility layer for Windows programs is built on Wine itself,
-  brought over to xOS, in the same way the browser is built on an existing
-  engine.
-- The Wine-based layer is a separate project, to be done later. It is not
-  part of the core of xOS and does not ship with it.
+- Every message is asynchronous. A program sends a message and carries on.
+  It does not stop and wait. An answer is simply another message that
+  arrives later.
+- Messages travel through memory that the two sides share. They are not
+  copied from one side to the other by the kernel.
+- The kernel sets up that shared memory when a capability is given, and
+  takes it away when the capability is revoked. That is how a capability is
+  enforced: where there is no capability, there is nothing to send through.
 
 ## Memory
 
@@ -486,6 +457,125 @@ the drives and so on.
   mean the same type. A program names a new type only for a format of its
   own.
 
+## Users
+
+- Every account belongs to a real person. There is no account for something
+  that is not a person, and no all-powerful account.
+- Each person signs in with their own password, at a sign-in screen.
+- A person can be marked as an administrator. Changes that affect the whole
+  computer are made by administrators, and xOS asks them to confirm.
+- Only an administrator can add a person.
+- A person's files are private by default. Other people on the computer
+  cannot see them unless the person shares them.
+- Sharing is done in place. A person marks a file or a folder as shared,
+  with one person or with everyone. It stays where it is, in its owner's
+  folder, and the others can see that item and nothing else there. There is
+  no separate shared folder.
+- An administrator can see every person's files.
+- Removing a person removes everything of theirs in one go: their folder in
+  `/Users`, their folder in `/System/Settings`, and their folder inside
+  every program's `Settings`. Nothing is left behind.
+
+### Forgotten passwords
+
+- When a person forgets their password, an administrator sets a new one for
+  them. Nothing is lost, because administrators hold a key to every
+  person's folder.
+- For the case where no administrator can sign in, there is a recovery key.
+- The recovery key is never shown on the screen. xOS keeps it securely on
+  the system until an administrator moves it somewhere safe, such as a USB
+  drive or cloud storage.
+- The sign-in screen offers a choice to recover from the key. Recovering
+  blanks every password.
+- Recovery is possible only from the piece of xOS that runs before the
+  drive is unlocked. It cannot be done from inside a running xOS.
+- A recovery key works only on the computer it was made for. If that
+  computer fails, the key cannot open its drive in another one. This cost
+  is accepted. Backups are the answer to a failed computer.
+- Once an administrator has moved the key, xOS deletes its own copy.
+- At the sign-in screen the key is given on a USB drive, and in no other
+  way. It is not typed in. This lets the key be as long as it needs to be.
+- The USB drive that carries the key is in the format UEFI reads, so that
+  any computer can prepare one from a copy of the key.
+
+## Programs
+
+- A program is fully self-contained. Everything that belongs to a program
+  lives in that program's own folder.
+- Installing a program is putting its folder in `/Programs`. Removing a
+  program is deleting that folder. Nothing is left behind.
+- Only an administrator can install or remove a program.
+- A program arrives as a single file, in a format of xOS's own. xOS unpacks
+  it into `/Programs`. There is no store.
+- Every program file is signed by its author. The first time a program is
+  installed, trusting it is the administrator's judgment. After that, xOS
+  refuses an update whose signature does not match the installed program's.
+- An administrator can override that refusal, after being told of the
+  mismatch.
+- A program's `Info` folder says where its updates come from. xOS fetches
+  the newer program file and replaces the program's `Data` and `Info`. It
+  never touches `Settings`, so a person's settings, saves and frozen copy
+  survive an update.
+- Before a program is updated, a snapshot of that program is taken.
+- When a program a person is using crashes, a notification says so and
+  offers to reopen it. The program is not restarted automatically.
+- Program files are expected to come as downloads from wherever each program
+  is published. xOS has no repository of programs, and may never have one.
+- What a program writes for a person that is not one of that person's own
+  files, such as a browser's cache or a game's saves, is kept with that
+  person's settings for the program.
+- Running software written for other systems is the job of a compatibility
+  layer. The compatibility layer is an ordinary program, as Wine is on
+  Linux. It is not part of xOS itself.
+- The compatibility layer for Windows programs is built on Wine itself,
+  brought over to xOS, in the same way the browser is built on an existing
+  engine.
+- The Wine-based layer is a separate project, to be done later. It is not
+  part of the core of xOS and does not ship with it.
+
+### Printing
+
+- Printing is done by a separate program. The person opens it and picks the
+  file to print there, with the same window for picking a file as anywhere
+  else. Other programs do not print.
+- xOS does not ship with a printing program.
+
+## Built-in programs
+
+xOS ships with these programs. They live in `/Programs` like any other:
+
+```
+/Programs/
+    Files/          the file manager
+    Settings/       the settings application
+    Terminal/       the terminal
+    Converter/      the conversion program
+    Text Editor/    a plain text editor
+    Browser/        the web browser
+    Activity/       what is running, and how much each device is being used
+    Backup/         backs up to another drive
+```
+
+Activity has one tab that shows what is running, and marks which programs
+are in the background and which are parked. Its other tabs show how much
+each device is being used: the processor, the graphics card, the memory,
+the drives and so on.
+
+## Web browser
+
+- xOS has a web browser.
+- The browser is built on an existing engine, not written new. The engine
+  is Blink, the one in Chromium, because it is what nearly all of the web
+  is made to work with.
+- The browser blocks advertisements. This is a requirement.
+- The browser should also be able to download videos.
+
+## Backups
+
+- xOS has backups built in.
+- Backing up is done by a program of its own, `/Programs/Backup/`.
+- A backup goes to a drive in xOS's own format, in `/Volumes`.
+
 ## Interface
 
 ### Presentation
@@ -506,6 +596,13 @@ the drives and so on.
 - The mode is each person's own setting. It can be switched without logging
   out.
 - The design language is that of WinUI 3.
+- The typeface is Inter: simple, clean, minimal and modern, and free to
+  ship. The typeface WinUI 3 itself uses belongs to Microsoft and cannot be
+  shipped with xOS.
+- The icons are Microsoft's Fluent icon set, which is published as open
+  source.
+- Each person chooses light or dark, and an accent colour. Because the
+  system draws every interface, the change reaches every program at once.
 
 ### Launcher
 
@@ -519,13 +616,15 @@ the drives and so on.
   settings.
 - It opens with the Meta key and Space, and is drawn over whatever is on
   the screen, with the screen showing through it.
-- Searching files uses their metadata, so a search for all pictures is a
-  question about type, not about how a name ends.
+- Searching files looks at their names, their metadata and what is inside
+  them. Because type is metadata, a search for all pictures is a question
+  about type, not about how a name ends.
 - A person finds only what they are allowed to see.
 
 Open:
 
 - Which service does the searching.
+- How search reads inside a file whose format belongs to one program.
 
 ### Power menu
 
@@ -562,98 +661,38 @@ Open:
   Copy "/Programs/This Program/" To "/Programs/Over Here/"
   ```
 
-## Access control and message passing
+### Interface language
 
-- What a program may do is controlled by capabilities.
-- What a person may do with a file is controlled by the permissions in the
-  file's metadata.
+- xOS is in English first.
+- The groundwork for other languages is laid from the start. The words a
+  person sees are kept apart from a program's code, so that another
+  language can be added later without changing the program.
 
-### Capabilities
+### Accessibility
 
-- A capability is a key. A program can use only the things it holds a
-  capability for. A program does not get to do something merely because the
-  person running it could.
-- A program starts with four capabilities and nothing else:
-  - to read its own `Data` and `Info`;
-  - to read and write the current person's folder inside its own
-    `Settings`;
-  - to show its interface;
-  - to talk to the one service that gives out capabilities.
-- Only xOS gives a program a capability, and only when a person acts.
-  Programs never pass capabilities to each other. If a program holds
-  something, a person gave it.
-- The built-in programs need more than the four to do their jobs: the file
-  manager has to see a person's files, the settings application has to
-  change settings, the conversion program has to read drives in other
-  formats, and the terminal has to reach everything. They ship with those
-  capabilities already given. Each lists them in its `Info` folder, like
-  any other program.
-- A driver or a service lists the capabilities it needs in its `Info`
-  folder. Supervisor gives it exactly those when starting it. No person
-  acts. Because drivers and services live in `/System`, only an
-  administrator or an update to xOS can change what they are given.
-- One service gives out every capability. A program asks it for what it
-  wants, such as the window for picking a file, or the camera. That service
-  decides, asks the person where that is called for, and keeps the record
-  that the settings show.
-- A program gets one of a person's files by the person picking it. The
-  program asks xOS to show the window for opening or saving. xOS shows that
-  window itself, and the person's pick hands the program a capability for
-  that one file. No question is asked.
-- Opening a file from the file manager counts as the person picking it, and
-  so does dragging a file onto a program's window. In both cases xOS hands
-  the program the capability.
-- A program lists the larger things it may want, such as the network, the
-  camera and the microphone, in its `Info` folder. It can never use one it
-  has not listed.
-- The first time a program reaches for one of those, xOS asks the person,
-  and remembers the answer.
-- Running with no window open, and starting when a person signs in, are
-  treated the same way. The program lists them in its `Info` folder, xOS
-  asks the person the first time, and the settings show them, where they
-  can be switched off. What matters is that they are always visible
-  somewhere.
-- Access to the network can be narrower than all or nothing. A program can
-  list in its `Info` folder the sites it talks to, and is then able to
-  reach those and no others.
-- The settings show each capability a program has been given. There the
-  person can keep it or revoke it, and choose whether it expires on its own
-  and when.
-- A capability for a file lasts until the person revokes it or it expires.
-  The program keeps it with that person's settings, so a list of recent
-  files works. It shows in the settings like any other capability.
-- A capability is also what lets a program talk to something at all. A
-  program cannot send a message to a service unless it holds the capability
-  for that service. Having access to the network and being able to message
-  the network service are the same fact. The kernel enforces it, in one
-  place, so a service cannot forget to.
+- Accessibility is built in at the level of the system. Because programs
+  describe their interfaces as data, the system knows every button and
+  label in every program.
+- A screen reader, larger text and high contrast therefore work across all
+  programs, without each program having to do anything.
 
-### Between programs
+## Installing xOS
 
-- There is no direct line between two programs. They cannot talk to each
-  other.
-- What a person needs to move between programs goes through xOS. Copying
-  hands the thing to xOS. A program receives it only at the moment the
-  person pastes into it, so no program can quietly read what was copied.
-  Dragging from one window to another works the same way.
+- xOS takes the whole of the drive it is installed on. It does not share a
+  drive with another system.
+- It takes only the drive that is picked. The installer writes nothing to
+  any other drive in the computer, so a system on another drive is left
+  exactly as it was.
+- The installer starts from a USB drive.
+- The installer asks for two things and nothing else: which drive to
+  install on, and a name and a password for the first person. That first
+  person is an administrator.
 
-### Printing
+## Updating xOS
 
-- Printing is done by a separate program. The person opens it and picks the
-  file to print there, with the same window for picking a file as anywhere
-  else. Other programs do not print.
-- xOS does not ship with a printing program.
-
-### Message passing
-
-- Every message is asynchronous. A program sends a message and carries on.
-  It does not stop and wait. An answer is simply another message that
-  arrives later.
-- Messages travel through memory that the two sides share. They are not
-  copied from one side to the other by the kernel.
-- The kernel sets up that shared memory when a capability is given, and
-  takes it away when the capability is revoked. That is how a capability is
-  enforced: where there is no capability, there is nothing to send through.
+- xOS is updated the same way as a program: by a single file, downloaded
+  from wherever xOS is published.
+- A snapshot of the system is taken first, as described under Snapshots.
 
 ## Not yet decided
 
@@ -676,8 +715,6 @@ Hardware:
 System:
 
 - The date and time, and the region.
-- Accessibility.
-- Fonts.
 
 Interface:
 

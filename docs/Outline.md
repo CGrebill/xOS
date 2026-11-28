@@ -112,6 +112,14 @@ xOS ships with these programs. They live in `/Programs` like any other:
     Browser/        the web browser
 ```
 
+xOS also ships with a program in the manner of a task manager. One tab
+shows what is running. The other tabs show how much each device is being
+used: the processor, the graphics card, the memory, the drives and so on.
+
+Open:
+
+- The name of that program.
+
 ## Web browser
 
 - xOS has a web browser.
@@ -131,6 +139,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - A person's files are private by default. Other people on the computer
   cannot see them unless the person shares them.
 - An administrator can see every person's files.
+- Removing a person removes everything of theirs in one go: their folder in
+  `/Users`, their folder in `/System/Settings`, and their folder inside
+  every program's `Settings`. Nothing is left behind.
 
 ## Programs
 
@@ -141,6 +152,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Only an administrator can install or remove a program.
 - A program arrives as a single file, in a format of xOS's own. xOS unpacks
   it into `/Programs`. There is no store.
+- Every program file is signed by its author. The first time a program is
+  installed, trusting it is the administrator's judgment. After that, xOS
+  refuses an update whose signature does not match the installed program's.
+- An administrator can override that refusal, after being told of the
+  mismatch.
 - A program's `Info` folder says where its updates come from. xOS fetches
   the newer program file and replaces the program's `Data` and `Info`. It
   never touches `Settings`, so a person's settings, saves and frozen copy
@@ -459,6 +475,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
   has not listed.
 - The first time a program reaches for one of those, xOS asks the person,
   and remembers the answer.
+- Running with no window open, and starting when a person signs in, are
+  treated the same way. The program lists them in its `Info` folder, xOS
+  asks the person the first time, and the settings show them, where they
+  can be switched off. What matters is that they are always visible
+  somewhere.
 - Access to the network can be narrower than all or nothing. A program can
   list in its `Info` folder the sites it talks to, and is then able to
   reach those and no others.
@@ -473,6 +494,15 @@ xOS ships with these programs. They live in `/Programs` like any other:
   for that service. Having access to the network and being able to message
   the network service are the same fact. The kernel enforces it, in one
   place, so a service cannot forget to.
+
+### Between programs
+
+- There is no direct line between two programs. They cannot talk to each
+  other.
+- What a person needs to move between programs goes through xOS. Copying
+  hands the thing to xOS. A program receives it only at the moment the
+  person pastes into it, so no program can quietly read what was copied.
+  Dragging from one window to another works the same way.
 
 ### Printing
 
@@ -514,17 +544,12 @@ Hardware:
 
 People:
 
-- Adding and removing a person, and what becomes of their folders inside
-  each program.
+- Who can add a person.
 - How a person shares a file with another person.
 - What happens when a person forgets their password.
 
 Programs:
 
-- Whether two programs can talk to each other at all.
-- Copying and pasting, and dragging, between programs.
-- Programs that run in the background, or start when a person signs in.
-- How xOS knows a program file is the one its author published.
 - What a developer uses to write a program for xOS.
 
 System:

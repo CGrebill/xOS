@@ -82,11 +82,14 @@ chips newer than that lack AVX2 and are not supported.
 - Save and close keeps the frozen copy on storage, so the application can be
   reopened later exactly where it was. The application is not woken to save.
 - The person can close other programs to free memory before reopening it.
+- The frozen copy is kept in the program's own folder, with that person's
+  settings for the program.
+- A frozen copy survives a restart of the computer.
 
 Open:
 
-- Where the frozen copy is kept.
-- Whether a frozen copy survives a restart of the computer.
+- How a program copes with being woken after a restart, when everything it
+  was talking to is gone.
 
 ## Filesystem
 
@@ -116,7 +119,8 @@ Open:
       Data/        the program itself: the executable and the files it ships with
       Settings/    one folder per person: their settings and whatever else
                    the program keeps for them
-      Info/        information about the program
+      Info/        information about the program, including the file
+                   types it understands
   ```
 
 - A program's settings are kept apart for each person, inside the program's
@@ -164,12 +168,34 @@ Open:
   program, which turns an extension into a type and back. It converts only
   the files the user chooses. It may be possible to set it to convert
   automatically.
+- Each program declares the file types it understands in its `Info` folder.
+  Installing a program teaches the system its types. Deleting the program's
+  folder removes them.
 
 Open:
 
-- What a file type is and who defines the set of types.
+- How programs agree on the name of a type they share.
+- Which program opens a type that several programs understand.
 
 ## Interface
+
+### Presentation
+
+- A program's interface is represented as data, so that the system decides
+  how to present it.
+- xOS has two modes: one that works like Windows, and one that works like
+  macOS, with a single menu bar shared by all programs.
+- The design language is that of WinUI 3.
+
+Open:
+
+- How much of a program's interface is described as data.
+
+### Launcher
+
+- The launcher lists the installed programs by scanning `/Programs` for
+  each program's `Info` folder. There is no separate set of shortcuts or
+  launcher entries to keep in step with what is installed.
 
 ### Notifications
 

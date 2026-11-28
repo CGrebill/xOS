@@ -60,7 +60,8 @@ chips newer than that lack AVX2 and are not supported.
 - The kernel does these things and nothing else:
   - hands out processor time;
   - hands out memory;
-  - passes messages between programs;
+  - connects programs so that they can pass messages, and wakes whoever a
+    message is for;
   - routes hardware interrupts and timers;
   - freezes a program and captures it whole, for parking. The kernel owns
     every program's memory, so only it can do this in one consistent piece;
@@ -374,11 +375,22 @@ Open:
 - A capability is a key. A program can use only the things it holds a
   capability for. A program does not get to do something merely because the
   person running it could.
-- A program starts with three capabilities and nothing else:
+- A program starts with four capabilities and nothing else:
   - to read its own `Data` and `Info`;
   - to read and write the current person's folder inside its own
     `Settings`;
-  - to show its interface.
+  - to show its interface;
+  - to talk to the one service that gives out capabilities.
+- Only xOS gives a program a capability, and only when a person acts.
+  Programs never pass capabilities to each other. If a program holds
+  something, a person gave it.
+- One service gives out every capability. A program asks it for what it
+  wants, such as the window for picking a file, or the camera. That service
+  decides, asks the person where that is called for, and keeps the record
+  that the settings show.
+- Opening a file from the file manager counts as the person picking it, and
+  so does dragging a file onto a program's window. In both cases xOS hands
+  the program the capability.
 - A program gets one of a person's files by the person picking it. The
   program asks xOS to show the window for opening or saving. xOS shows that
   window itself, and the person's pick hands the program a capability for
@@ -397,12 +409,8 @@ Open:
 - A capability is also what lets a program talk to something at all. A
   program cannot send a message to a service unless it holds the capability
   for that service. Having access to the network and being able to message
-  the network service are the same fact. The kernel checks it, in one
+  the network service are the same fact. The kernel enforces it, in one
   place, so a service cannot forget to.
-
-Open:
-
-- Whether a program can pass a capability on to another program.
 
 ### Printing
 
@@ -412,4 +420,11 @@ Open:
 
 ### Message passing
 
-To be designed.
+- Every message is asynchronous. A program sends a message and carries on.
+  It does not stop and wait. An answer is simply another message that
+  arrives later.
+- Messages travel through memory that the two sides share. They are not
+  copied from one side to the other by the kernel.
+- The kernel sets up that shared memory when a capability is given, and
+  takes it away when the capability is revoked. That is how a capability is
+  enforced: where there is no capability, there is nothing to send through.

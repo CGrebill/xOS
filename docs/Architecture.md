@@ -12,6 +12,7 @@ listed at the end and nothing is assumed in its place.
               and whatever else is installed in /Programs
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Parking   Network
+              Supervisor   Accounts   Updates
   Drivers     one program for each piece of hardware
  ------------------------------------------------------------------
   Kernel      processor time, memory, connections between programs,
@@ -60,22 +61,33 @@ person acted.
   folder.
 - **Display** draws. A program sends a description of its interface, as
   data, and Display draws it in the design language and in the person's
-  mode. A program that draws for itself is given a blank area.
+  mode. A program that draws for itself is given a blank area. Display
+  also shows notifications.
 - **Parking** watches memory. When memory runs out it picks the program
   the person has gone longest without using, asks the kernel to freeze it,
   and writes the frozen copy into that program's own folder.
 - **Network** is the network. A program reaches it only if it holds the
   capability.
+- **Supervisor** starts the drivers, the services and the programs. It
+  notices when one crashes. A driver or a service it restarts, waiting a
+  little longer each time. A program it does not restart.
+- **Accounts** knows the people: their passwords, who is signed in and who
+  is an administrator.
+- **Updates** unpacks program files into `/Programs`, fetches updates for
+  programs and for xOS, and takes the snapshot before each one.
 
 ## Walking through it
 
 ### Starting the computer
 
-1. UEFI starts the first piece of xOS from the drive.
-2. The sign-in screen appears. The drive is still locked.
+1. UEFI starts the first piece of xOS. This piece lives in the one small
+   part of the drive that is not encrypted, because UEFI can start nothing
+   else. The security chip checks that it has not been tampered with.
+2. That piece shows the sign-in screen. The rest of the drive is still
+   locked.
 3. A person signs in. Their password, together with the security chip,
    unlocks the drive.
-4. The kernel starts. It starts the services and the drivers from
+4. The kernel starts. Supervisor starts the services and the drivers from
    `/System/Data`.
 5. That person's folder in `/Users` is unlocked.
 6. Display shows the desktop, in that person's mode.
@@ -88,7 +100,7 @@ person acted.
 2. That counts as the person picking the file. Access finds the program
    set as that person's default for the file's type. If there is none, it
    asks which to use.
-3. The program is started, with its four connections.
+3. Supervisor starts the program, with its four connections.
 4. Access gives the program a capability for that one file. The kernel
    makes the connection.
 5. The program reads the file through Filesystem and sends Display a
@@ -114,8 +126,8 @@ person acted.
 3. The kernel freezes that program and captures it whole.
 4. Parking writes the frozen copy to
    `/Programs/<program>/Settings/<person>/`, and the memory is freed.
-5. The program's window closes. A notification says what happened and
-   offers to save and close, or to reopen.
+5. The program's window closes. Display shows a notification that says
+   what happened and offers to save and close, or to reopen.
 6. Reopening reads the frozen copy back, and the program carries on from
    exactly where it was.
 
@@ -123,14 +135,15 @@ person acted.
 
 1. The driver stops. Nothing else stops with it, because it is an ordinary
    program.
-2. The driver is started again, and a notification says so.
-3. If it fails again, the next restart waits a little longer, and longer
-   again each time after.
+2. Supervisor notices, and starts the driver again. Display shows a
+   notification saying so.
+3. If it fails again, Supervisor waits a little longer before the next
+   restart, and longer again each time after.
 
 ### Installing a program
 
 1. An administrator opens a program file.
-2. xOS unpacks it into a new folder in `/Programs`.
+2. Updates unpacks it into a new folder in `/Programs`.
 3. The launcher finds it there by its `Info` folder. The file types it
    understands are read from the same place.
 4. Removing it is deleting the folder. The launcher entry, the file types,
@@ -141,22 +154,5 @@ person acted.
 
 These are things the walk-throughs need that no decision covers yet.
 
-- **What runs before the drive is unlocked.** UEFI can only start a file
-  from a small part of the drive that is not encrypted and is in a format
-  UEFI dictates. So one small piece of xOS, the piece that shows the
-  sign-in screen and unlocks the rest, has to live outside the encrypted
-  drive. The security chip can check that this piece has not been
-  tampered with.
-- **What starts and restarts things.** Something has to start the services
-  and drivers, start a program when it is opened, notice when one crashes
-  and restart it with the growing wait. No service in the list does this.
-- **What knows the people.** Something has to hold the accounts, check
-  passwords, know who is signed in and who is an administrator. No service
-  in the list does this.
-- **What installs and updates.** Something has to unpack a program file,
-  fetch updates, and take the snapshot first. No service in the list does
-  this.
-- **Where notifications come from.** Presumably Display, since it draws
-  everything else, but this has not been said.
 - **How a program copes with being woken after a restart**, when every
   connection it had is gone.

@@ -25,6 +25,10 @@ xOS is a modern operating system for a modern computer.
   to choose and Pascal case suits it. This covers the whole system,
   including its code.
 
+## License
+
+- xOS is licensed under the GNU General Public License, version 3.
+
 ## Hardware
 
 - xOS runs on x86-64-v3 processors only.
@@ -187,6 +191,12 @@ Open:
   encrypted with that person's password and stays locked until they sign
   in, even while someone else is using the computer.
 - Administrators hold a key to every person's folder.
+- There is one exception to everything being encrypted. UEFI can only start
+  a file from a small part of the drive that is not encrypted and is in a
+  format UEFI dictates. The piece of xOS that shows the sign-in screen and
+  unlocks the rest lives there. The security chip checks that this piece
+  has not been tampered with. xOS writes to this part of the drive itself
+  when it updates that piece, although the format is not its own.
 
 ### Snapshots
 
@@ -279,6 +289,12 @@ Open:
       Display/       draws every program's interface and the desktop
       Parking/       chooses what to park and writes it to storage
       Network/       the network
+      Supervisor/    starts drivers, services and programs, and restarts
+                     the ones that crash
+      Accounts/      the people: passwords, who is signed in and who is an
+                     administrator
+      Updates/       unpacks program files, fetches updates and takes the
+                     snapshot first
   ```
 
 - `/System` is closed to anyone who is not an administrator. They cannot
@@ -351,6 +367,7 @@ Open:
 - A notification dismisses itself into the notification pane after a short
   while.
 - No notification has to be dealt with by hand.
+- Notifications are shown by the Display service.
 
 ### Terminal
 

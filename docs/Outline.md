@@ -47,6 +47,30 @@ chips newer than that lack AVX2 and are not supported.
 - xOS starts by UEFI only. It does not support the older BIOS way of
   starting a computer.
 
+### The first real computer
+
+After QEMU, the first real computer xOS is made to run on is the owner's
+desktop. The makes and models of its parts are kept in a document that
+stays on the owner's computer and is not part of the repository.
+
+xOS is installed on a SATA SSD of its own. The computer has another drive,
+which xOS leaves alone.
+
+What that means for xOS:
+
+- The processor is x86-64-v3, and it has a security chip built in. The
+  chip may need switching on in the motherboard's settings.
+- The processor has no graphics of its own, so the picture always comes
+  from the graphics card.
+- xOS can show a basic picture on the graphics card with no driver, by
+  using what UEFI provides. Anything smooth needs a real driver for the
+  card.
+- The motherboard also has a wired network port and built-in sound.
+
+Open:
+
+- The order in which drivers for this computer are written.
+
 ## Language
 
 - xOS is written in Rust.
@@ -135,6 +159,23 @@ the drives and so on.
 - The browser blocks advertisements. This is a requirement.
 - The browser should also be able to download videos.
 
+## Backups
+
+- xOS has backups built in.
+- Backing up is done by a program of its own.
+- A backup goes to a drive in xOS's own format, in `/Volumes`.
+
+Open:
+
+- The name of the backup program.
+
+## Language of the interface
+
+- xOS is in English first.
+- The groundwork for other languages is laid from the start. The words a
+  person sees are kept apart from a program's code, so that another
+  language can be added later without changing the program.
+
 ## Users
 
 - Every account belongs to a real person. There is no account for something
@@ -173,10 +214,8 @@ the drives and so on.
 - Once an administrator has moved the key, xOS deletes its own copy.
 - At the sign-in screen the key is given on a USB drive, and in no other
   way. It is not typed in. This lets the key be as long as it needs to be.
-
-Open:
-
-- The format of the USB drive that carries the key.
+- The USB drive that carries the key is in the format UEFI reads, so that
+  any computer can prepare one from a copy of the key.
 
 ## Programs
 
@@ -574,8 +613,7 @@ Formats:
 
 Hardware:
 
-- Which real hardware is supported first, after QEMU.
-- Graphics cards.
+- Graphics cards other than the one in the first real computer.
 - How a driver that does not ship with xOS is installed.
 - Sleep, battery and the rest of power management.
 - More than one screen.
@@ -587,10 +625,9 @@ Programs:
 System:
 
 - The installer itself: what it is started from and what it asks.
-- The date and time, the language and the region.
+- The date and time, and the region.
 - Accessibility.
 - Searching for files and programs.
-- Backups.
 - Fonts.
 
 Interface:

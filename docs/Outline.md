@@ -167,11 +167,12 @@ Open:
 
 ## Filesystem
 
-- The filesystem is copy on write, for everything that makes convenient on
-  a desktop a person relies on every day:
+- The filesystem is copy on write, for everything it makes convenient on a
+  desktop a person relies on every day:
   - snapshots of the system that can be rolled back to;
   - older versions of a file that can be got back;
   - instant copies of large files.
+- Hardware is not shown as files.
 
 ### Encryption
 
@@ -203,7 +204,6 @@ Open:
 Open:
 
 - The limit a new installation starts with.
-- Hardware is not shown as files.
 
 ### Directory hierarchy
 
@@ -261,8 +261,7 @@ Open:
       Data/
           Kernel/      the kernel
           Drivers/     the programs that run the hardware
-          Services/    the programs that provide the rest of xOS:
-                       the filesystem, networking and so on
+          Services/    the programs that provide the rest of xOS
       Settings/        settings for the whole computer, and one folder
                        per person for that person's system settings
       Info/            information about this installation
@@ -271,6 +270,17 @@ Open:
 - A person's system settings, such as their mode and their default
   programs, are kept in their own folder inside the system's settings. For
   example: `/System/Settings/User1/`
+- The services are:
+
+  ```
+  /System/Data/Services/
+      Access/        gives out capabilities
+      Filesystem/    files, snapshots, versions and encryption
+      Display/       draws every program's interface and the desktop
+      Parking/       chooses what to park and writes it to storage
+      Network/       the network
+  ```
+
 - `/System` is closed to anyone who is not an administrator. They cannot
   open it, see inside it or change it. xOS enforces this itself; it is not
   done by encryption, because xOS has to read `/System` to run.
@@ -388,13 +398,13 @@ Open:
   wants, such as the window for picking a file, or the camera. That service
   decides, asks the person where that is called for, and keeps the record
   that the settings show.
-- Opening a file from the file manager counts as the person picking it, and
-  so does dragging a file onto a program's window. In both cases xOS hands
-  the program the capability.
 - A program gets one of a person's files by the person picking it. The
   program asks xOS to show the window for opening or saving. xOS shows that
   window itself, and the person's pick hands the program a capability for
   that one file. No question is asked.
+- Opening a file from the file manager counts as the person picking it, and
+  so does dragging a file onto a program's window. In both cases xOS hands
+  the program the capability.
 - A program lists the larger things it may want, such as the network, the
   camera and the microphone, in its `Info` folder. It can never use one it
   has not listed.
@@ -417,6 +427,7 @@ Open:
 - Printing is done by a separate program. The person opens it and picks the
   file to print there, with the same window for picking a file as anywhere
   else. Other programs do not print.
+- xOS does not ship with a printing program.
 
 ### Message passing
 

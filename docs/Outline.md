@@ -171,25 +171,29 @@ Open:
 - Each program declares the file types it understands in its `Info` folder.
   Installing a program teaches the system its types. Deleting the program's
   folder removes them.
+- When several programs understand a type, the person picks which one opens
+  it by default. The choice is kept in their settings. Where there is no
+  default, xOS asks which program to use.
 
 Open:
 
 - How programs agree on the name of a type they share.
-- Which program opens a type that several programs understand.
 
 ## Interface
 
 ### Presentation
 
-- A program's interface is represented as data, so that the system decides
-  how to present it.
+- A program's whole interface is represented as data. The program describes
+  every part of it, and the system draws all of it.
+- Because the system draws it, every program follows the design language
+  without effort, and the system can change how everything looks at once.
+- A program that has to draw for itself, such as a game, a video player or
+  an image editor, is given a blank area to draw in.
 - xOS has two modes: one that works like Windows, and one that works like
   macOS, with a single menu bar shared by all programs.
+- The mode is each person's own setting. It can be switched without logging
+  out.
 - The design language is that of WinUI 3.
-
-Open:
-
-- How much of a program's interface is described as data.
 
 ### Launcher
 

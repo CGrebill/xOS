@@ -110,15 +110,13 @@ xOS ships with these programs. They live in `/Programs` like any other:
     Converter/      the conversion program
     Text Editor/    a plain text editor
     Browser/        the web browser
+    Activity/       what is running, and how much each device is being used
 ```
 
-xOS also ships with a program in the manner of a task manager. One tab
-shows what is running. The other tabs show how much each device is being
-used: the processor, the graphics card, the memory, the drives and so on.
-
-Open:
-
-- The name of that program.
+Activity has one tab that shows what is running, and marks which programs
+are in the background and which are parked. Its other tabs show how much
+each device is being used: the processor, the graphics card, the memory,
+the drives and so on.
 
 ## Web browser
 
@@ -136,12 +134,37 @@ Open:
 - Each person signs in with their own password, at a sign-in screen.
 - A person can be marked as an administrator. Changes that affect the whole
   computer are made by administrators, and xOS asks them to confirm.
+- Only an administrator can add a person.
 - A person's files are private by default. Other people on the computer
   cannot see them unless the person shares them.
+- Sharing is done in place. A person marks a file or a folder as shared,
+  with one person or with everyone. It stays where it is, in its owner's
+  folder, and the others can see that item and nothing else there. There is
+  no separate shared folder.
 - An administrator can see every person's files.
 - Removing a person removes everything of theirs in one go: their folder in
   `/Users`, their folder in `/System/Settings`, and their folder inside
   every program's `Settings`. Nothing is left behind.
+
+### Forgotten passwords
+
+- When a person forgets their password, an administrator sets a new one for
+  them. Nothing is lost, because administrators hold a key to every
+  person's folder.
+- For the case where no administrator can sign in, there is a recovery key.
+- The recovery key is never shown on the screen. xOS keeps it securely on
+  the system until an administrator moves it somewhere safe, such as a USB
+  drive or cloud storage.
+- The sign-in screen offers a choice to recover from the key. Recovering
+  blanks every password.
+- Recovery is possible only from the piece of xOS that runs before the
+  drive is unlocked. It cannot be done from inside a running xOS.
+- A recovery key works only on the computer it was made for.
+
+Open:
+
+- Whether xOS deletes its own copy of the key once it has been moved.
+- How the key is given at the sign-in screen.
 
 ## Programs
 
@@ -541,12 +564,6 @@ Hardware:
 - How a driver that does not ship with xOS is installed.
 - Sleep, battery and the rest of power management.
 - More than one screen.
-
-People:
-
-- Who can add a person.
-- How a person shares a file with another person.
-- What happens when a person forgets their password.
 
 Programs:
 

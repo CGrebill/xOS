@@ -41,6 +41,8 @@ chips newer than that lack AVX2 and are not supported.
 ## Language
 
 - xOS is written in Rust.
+- The code follows Rust's own naming convention: Pascal case for the names
+  of types, and lower case with underscores for functions and variables.
 
 ## Kernel
 
@@ -247,6 +249,8 @@ Open:
 
 - Capital letters do not make two names different. `Report` and `report`
   are the same file. xOS keeps the name the way it was typed.
+- A name may contain spaces, on the condition that typing a path with
+  spaces into the terminal simply works.
 
 ### File metadata
 
@@ -317,6 +321,14 @@ Open:
 - A command is an action followed by the thing it acts on: `list files`,
   `list programs`, `install program`, `park program`. A person should be
   able to guess a command they have never used.
+- Capital letters do not matter in a command. `list files`, `List Files`
+  and `LIST FILES` are the same command. Documentation writes commands in
+  Pascal case with the words apart: `List Files`.
+
+Open:
+
+- How the terminal takes a path that has spaces in it, without the person
+  having to do anything special.
 
 ## Access control and message passing
 

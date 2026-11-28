@@ -41,10 +41,18 @@ chips newer than that lack AVX2 and are not supported.
 - xOS is a microkernel.
 - The kernel may take on more than the bare minimum, but only functions
   that belong at that low a level.
-
-Open:
-
-- Which functions live in the kernel and which run outside it.
+- The kernel does these things and nothing else:
+  - hands out processor time;
+  - hands out memory;
+  - passes messages between programs;
+  - routes hardware interrupts and timers;
+  - freezes a program and captures it whole, for parking. The kernel owns
+    every program's memory, so only it can do this in one consistent piece;
+  - writes to the screen as a last resort, to say what happened when
+    everything else has failed.
+- Everything else runs outside the kernel as ordinary programs: drivers, the
+  filesystem, networking, and the rest of parking, which is choosing what to
+  park and writing it to storage.
 
 ## Programs
 
@@ -71,11 +79,14 @@ Open:
 - A parked application looks as though it has closed. A notification tells
   the person it was parked and offers two choices: save and close the
   application, or reopen it.
+- Save and close keeps the frozen copy on storage, so the application can be
+  reopened later exactly where it was. The application is not woken to save.
 - The person can close other programs to free memory before reopening it.
 
 Open:
 
-- How a parked application is saved and closed.
+- Where the frozen copy is kept.
+- Whether a frozen copy survives a restart of the computer.
 
 ## Filesystem
 
@@ -126,13 +137,23 @@ Open:
   ```
 
 - Inside `/System`, the system's own files are grouped by function in a
-  data folder, with a folder for the kernel and one for each other function
-  that is needed. The set is kept minimal. There are no catch-all folders
-  kept out of convention.
+  data folder. The set is kept minimal. There are no catch-all folders kept
+  out of convention. The layout is:
 
-Open:
+  ```
+  /System/
+      Data/
+          Kernel/      the kernel
+          Drivers/     the programs that run the hardware
+          Services/    the programs that provide the rest of xOS:
+                       the filesystem, networking and so on
+      Settings/        system-wide settings
+      Info/            information about this installation
+  ```
 
-- The full layout inside `/System`.
+- `/System` holds only what the computer cannot run without. The built-in
+  applications a person sees, such as the file manager and the settings
+  application, live in `/Programs` like every other program.
 
 ### File metadata
 

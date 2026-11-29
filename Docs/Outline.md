@@ -290,6 +290,7 @@ Open:
   reports what each program is given.
 - Nothing a program hands the kernel is trusted. A program that asks for
   something the kernel does not offer is stopped.
+- The kernel refuses a call that does not come through the library.
 - A fault in a program stops that program and nothing else. The one
   exception is trouble that the hardware itself reports: that stops the
   kernel, whatever was running.
@@ -306,9 +307,10 @@ Open:
 - Whether a program is told when a thread it asked for was not started. As
   first built the kernel answers, and the library does not pass the answer
   on, so a program that has as many threads as it may is not told.
-- Whether the kernel refuses a call that does not come through the
-  library. As first built it answers a call made from anywhere in the
-  program's own memory.
+- Refusing a call that does not come through the library is decided and
+  not yet built. As first built the kernel answers a call made from
+  anywhere in the program's own memory, and some of the tests in Trespass
+  rely on that.
 - What a program shows when it notices for itself that it cannot go on. As
   first built it ends, and its line says "ended."
 - What the kernel does when the First Programs file, the library in it or
@@ -554,7 +556,8 @@ What is given without a person acting:
 - The person can close other programs to free memory before reopening it.
 - The frozen copy is kept in the program's own folder, with that person's
   settings for the program.
-- A frozen copy survives a restart of the computer.
+- A frozen copy survives a restart of the computer. It is not carried
+  across an update to xOS: see [Updating xOS](#updating-xos).
 - Beside shutting down there is a separate choice, Hibernate, that parks
   every open program first, so that starting up brings everything back as
   it was. Shutting down itself does not do this.
@@ -806,6 +809,12 @@ What is given without a person acting:
 
 ## Programs
 
+- Every program on xOS is one of three kinds, and there are no others:
+  - one of xOS's own programs;
+  - a program built with xOS's SDK, the kit a developer builds a program
+    with;
+  - a program written for another system, running inside the compatibility
+    program.
 - A program is fully self-contained. Everything that belongs to a program
   lives in that program's own folder.
 - What a program writes for a person that is not one of that person's own
@@ -849,28 +858,38 @@ What is given without a person acting:
   a copy of its own of the parts that do.
 - The library hands the program a list of what it offers. So far the list
   is the four calls.
+- A program may rely only on what the library offers. Everything beneath
+  the library is xOS's own business and can change with any update: the
+  kernel's calls, and the messages that pass between programs and
+  services.
+- Every program says which version of the SDK it was built with. xOS can
+  then say that a program needs rebuilding, in place of promising that an
+  old program works for ever.
 - The library's own file is in the same form as a program's.
 - When a program's `main` comes back, the whole program ends, its other
   threads with it.
 
 Open:
 
-- Whether a program built against one version of the library has to work
-  with every later one. As first built, nothing in the list of what the
-  library offers is moved or taken away, and new things are added at the
-  end, which would allow it. xOS has no backwards compatibility, so this
-  is not assumed.
+- Which versions of the SDK a version of xOS will run, and what a person
+  is shown for a program built with one it will not. As first built,
+  nothing in the list of what the library offers is moved or taken away,
+  and new things are added at the end.
+- Where a program says which version of the SDK it was built with. As
+  first built it does not say.
+- What the SDK holds besides the library, and where it sits in the
+  repository.
 
 ### Software written for other systems
 
 - Running software written for other systems is the job of a compatibility
-  layer. The compatibility layer is an ordinary program, as Wine is on
-  Linux. It is not part of xOS itself.
-- The compatibility layer for Windows programs is built on Wine itself,
+  program. It is an ordinary program of its own, as Wine is on Linux. It
+  is not part of xOS itself.
+- The compatibility program for Windows programs is built on Wine itself,
   brought over to xOS, in the same way the browser is built on an existing
   engine.
-- The Wine-based layer is a separate project, to be done later. It is not
-  part of the core of xOS and does not ship with it.
+- The Wine-based compatibility program is a separate project, to be done
+  later. It is not part of the core of xOS and does not ship with it.
 
 ### Printing
 
@@ -1111,6 +1130,15 @@ Open:
   from wherever xOS is published.
 - A snapshot of the system is taken first, as described under
   [Snapshots](#snapshots).
+- An update is treated as a special occasion. When a person goes to update
+  xOS, they are asked to close every parked program first. An update can
+  change everything beneath the library, so a program frozen before it
+  could not be relied on to wake after it.
+
+Open:
+
+- What is done about the parked programs of other people on the computer.
+- Whether the same is asked before one program is updated.
 
 ## Building xOS
 

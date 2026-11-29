@@ -54,6 +54,11 @@ is built in stage 5, so that everything written after it records what it
 does. The Logs program comes in stage 9. No stage has been chosen for the
 Debugger.
 
+One decision is ahead of the code: the kernel is to refuse a call that
+does not come through the library. As built it answers a call made from
+anywhere in a program's own memory, and some of the tests in Trespass rely
+on that. The outline has it under "Programs and the kernel".
+
 Each stage lists what the owner has to decide before it starts; ask those
 questions first. A stage with no such list still has decisions in it: ask
 about every name, every path, every word a person sees and everything

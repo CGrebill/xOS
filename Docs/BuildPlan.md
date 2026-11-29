@@ -67,6 +67,11 @@ Stages 0 to 3 are finished. Each was seen to work in QEMU and, from stage
 1 on, on the owner's desktop started from a USB drive. The work continues
 at stage 4.
 
+One decision made after stage 3 was finished is not yet in the code. The
+kernel is to refuse a call that does not come through the library. As
+built it answers a call made from anywhere in a program's own memory, and
+some of the tests in Trespass rely on that.
+
 | Stage | What it is                         | Where it stands |
 | ----- | ---------------------------------- | --------------- |
 | 0     | The workshop                       | Finished        |
@@ -379,6 +384,8 @@ files.
 **Decide first.**
 
 - The format of a program file.
+- Where a program says which version of the SDK it was built with, and
+  which versions xOS will run.
 - The first set of terminal commands.
 
 **Done when.** A text file is written, saved and reopened. A program is
@@ -402,6 +409,7 @@ refused. A bad update to xOS is rolled back at startup.
   then the notice.
 - Hibernate. Sleep is added on the real desktop, since it depends on the
   hardware.
+- Asking for every parked program to be closed before xOS is updated.
 
 **Done when.** With QEMU given little memory, opening one program too many
 parks the least recently used one, and it reopens exactly where it was. A
@@ -559,4 +567,4 @@ These are decided, or wanted, but nothing above waits on them:
 - Languages other than English.
 - The date and time, and the region.
 - Graphics cards other than the one in the real desktop.
-- The compatibility layer built on Wine. It is a separate project.
+- The compatibility program built on Wine. It is a separate project.

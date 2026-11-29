@@ -47,11 +47,18 @@ the computer to it.
 
 ## How a program reaches the kernel
 
-A program reaches the kernel through the library. It is joined, when it
-starts, to the one copy of the library in `/System/Data/Library/`, and the
-library hands it a list of what it offers. The parts of the library that
-never change are the very same memory in every program. Each program has a
-copy of its own of the parts that do.
+A program reaches the kernel through the library, and the kernel refuses a
+call that comes any other way. A program is joined, when it starts, to the
+one copy of the library in `/System/Data/Library/`, and the library hands
+it a list of what it offers. The parts of the library that never change
+are the very same memory in every program. Each program has a copy of its
+own of the parts that do.
+
+That list is the only thing a program may rely on. Everything beneath it
+is xOS's own business and can change with any update: the kernel's calls,
+and the messages that pass between programs and services. This holds
+because every program is one of xOS's own, or built with xOS's SDK, or
+running inside the compatibility program.
 
 Through the library a program can ask the kernel for four things: to start
 another thread, to end the thread that asks, to end the whole program, and

@@ -1058,7 +1058,14 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Searching files looks at their names, their metadata and what is inside
   them. Because type is metadata, a search for all pictures is a question
   about type, not about how a name ends.
+- What is inside a file is searched where the file's type makes that
+  sensible.
+- Search covers every file on the system that the person is allowed to
+  see, whether or not it is hidden.
 - A person finds only what they are allowed to see.
+- A search can be narrowed with filters: by what is inside files, by type
+  and by the rest of the metadata. Filters can be set in the settings, or
+  typed into the search itself as modifiers.
 
 ### Power menu
 

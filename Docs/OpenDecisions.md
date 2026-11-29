@@ -174,6 +174,12 @@ today, which the owner has not yet confirmed or changed.
 
 - Which service does the searching.
 - How search reads inside a file whose format belongs to one program.
+- What makes a file hidden, if anything does. Search is to find hidden
+  files, and nothing yet says what one is.
+- What a search looks at when no filter narrows it.
+- How a modifier is written.
+- Where the list that search keeps of what is inside files is itself
+  kept, since it holds what is inside every person's files.
 
 ### Accessibility
 

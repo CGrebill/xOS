@@ -28,7 +28,7 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Parking   Network
               Sound   Logging   Supervisor   Accounts   Updates
-              and the two environments
+              Repair, and the two environments
   Drivers     one program for each piece of hardware
  ------------------------------------------------------------------
   Library     one copy, joined to every program above this line when it

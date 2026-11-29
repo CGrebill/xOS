@@ -43,23 +43,8 @@ share a job without a stated reason. Until the owner decides,
 
 ### Starting and ending programs
 
-- Which part gives an ordinary program its five capabilities, and gives a
-  built-in program the ones it ships with, after checking xOS's
-  signature.
-- Which part makes the connections that are needed before Access is
-  running.
-- Which part has a program ended in each case: its last window closes, a
-  person closes a background service from the system tray, an update,
-  and a program that has stopped answering.
 - By what route the start at sign-in, and Hibernate bringing programs
   back, have programs started.
-- Which part notices that a program has stopped answering.
-- Which part remembers how a program last ended, whether closed, parked
-  or crashed, and tells the library, since that settles which part of the
-  saved state is used.
-- How the library's last write, before a program is closed or parked,
-  fits with parking never waiting on a program.
-- Whether a background service that crashes is restarted.
 
 ### The session and power
 
@@ -83,14 +68,11 @@ share a job without a stated reason. Until the owner decides,
   back to one. The outline lists snapshots under Filesystem, has Updates
   take one before an update, and has Backup do the backing up.
 - What Backup does that Settings and Updates do not, now that a snapshot
-  and a backup are the same thing, and whether "where snapshots are kept"
-  and "the place picked for backups" are one setting or two.
+  and a backup are the same thing.
 - Which part sends the snapshot from before an update to the other drive
   once the update has worked.
-- The small recovery program that starts when xOS cannot start: what it
-  is called, where it lives, what its choices are besides rolling back,
-  and which part tells the kernel that the desktop is up, so that the
-  note is cleared.
+- What Repair's choices are besides rolling back, and which part tells
+  the kernel that the desktop is up, so that the note is cleared.
 - What Recovery, as a full copy of xOS started from a USB drive, runs as:
   who the person is, and what of the installed xOS it can reach without
   the key.
@@ -98,21 +80,6 @@ share a job without a stated reason. Until the owner decides,
   snapshots kept on another drive.
 - Whether a new recovery key opens backups that were made before it, on
   drives that were not plugged in when it was made.
-
-### Records
-
-- Which part records that a program started, ended or crashed. The
-  outline gives it to the library, which is inside the program and cannot
-  see its own crash. The kernel tells Supervisor.
-- Which part records each capability given or refused: the library, or
-  Access, which does the giving.
-- Which part writes the system's own records that a program was
-  installed, crashed and was removed.
-- Which part sees whether a program answers promptly, gives back memory
-  and comes back from being parked, and which works out from the record
-  whether it is verified.
-- How Activity, which is a program, is given what the kernel tells only
-  xOS's own services.
 
 ### The desktop
 
@@ -307,6 +274,11 @@ share a job without a stated reason. Until the owner decides,
 
 ### What xOS requires of a program
 
+- How a program tells Settings what its settings are, so that Settings can
+  show them.
+- Where a setting ends and a control begins. Something a person adjusts
+  as part of the work, such as the size of a brush, is changed many times
+  a minute and may not belong in Settings.
 - What xOS does with a program that does not answer promptly, give back
   memory or read what an older version saved, beyond recording it,
   showing it in the settings and taking away the verified mark.

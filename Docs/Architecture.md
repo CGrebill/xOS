@@ -208,7 +208,10 @@ Does:
   reopened with what was open.
 - Connects the program again to a driver or a service that crashed and
   has been restarted.
-- Writes the notable things about the program to Logging.
+- Sends Logging what the program chooses to record, and whether the
+  program came back from being parked as it was.
+- Is told when the program is about to be ended, and writes once more
+  within a short fixed time.
 - Turns the one universal time into the person's own time zone, and
   writes a date.
 
@@ -233,8 +236,16 @@ Does:
 
 - Starts every driver, every service and every program after the first
   few that the kernel starts, and has programs ended.
-- Gives a driver or a service exactly the capabilities its `Info` folder
-  lists.
+- Gives every program the five capabilities it starts with, a built-in
+  program the ones it ships with, and a driver or a service exactly the
+  capabilities its `Info` folder lists.
+- Makes the connections the first parts need, before Access is running.
+- Takes every request to end a program: from Display, from an
+  environment through Access, from Updates and from Parking.
+- Remembers how each program last ended, and tells the library when the
+  program next starts.
+- Records that a program started, ended or crashed, and gives Activity
+  its figures.
 - Is told by the kernel when anything stops or crashes.
 - Restarts a driver or a service that crashes, an environment included,
   waiting a little longer each time.
@@ -246,8 +257,8 @@ Does:
 Does not:
 
 - Take a request to start a program from anything but Access.
-- Restart a program a person was using. A notification offers to reopen
-  it.
+- Restart a program a person was using, or a background service that
+  crashed. A notification offers to reopen the program.
 - Restart itself. The kernel does that.
 
 ### Access
@@ -274,6 +285,7 @@ Does:
 - Gives a power of the kernel's to a driver installed later or to the
   Debugger, and only after an administrator has agreed.
 - Refuses to hand the recovery key to any program.
+- Records each capability given or refused.
 - Refuses to start the Terminal or the Debugger for anyone who is not an
   administrator.
 - Can tell a folder put into `/Programs` by hand, since nothing was
@@ -322,6 +334,8 @@ Does:
 - Keeps the windows, the keyboard and the mouse.
 - Shows notifications, and draws every system prompt.
 - Catches the Meta key and P, which no program receives.
+- Asks Supervisor to end a program when its last window closes, and
+  records a program that has stopped answering.
 - Handles the clipboard and its history. A program is handed what was
   copied only at the moment the person pastes into it.
 - Tells the kernel which program is in use.
@@ -363,6 +377,7 @@ Does:
   background services as one, and has it ended.
 - Leaves out drivers, services and any program listed as an exception.
 - Does the parking for Hibernate, and for a window's Park button.
+- Records whether a program gave back memory when asked.
 
 Does not:
 
@@ -397,7 +412,7 @@ Does:
 - Records, at startup, when xOS did not shut down properly the time
   before, and what the kernel last said.
 - Keeps, for each program, the record of whether it kept to the
-  requirements.
+  requirements, and works out from it whether the program is verified.
 
 Does not:
 
@@ -432,6 +447,7 @@ Does:
 - Removes a program, for Files and the Terminal: it gives the warning,
   and deletes the folder and the program's snapshot.
 - Installs drivers, updates xOS, and updates Starter.
+- Records that a program was installed, updated or removed.
 - Writes Recovery onto a recovery drive. Filesystem makes the key and
   writes it.
 
@@ -509,7 +525,8 @@ Does not:
   a snapshot, installs xOS again while keeping files, restores from a
   backup, and ties a drive to a new computer. It is the only place the
   recovery key is accepted.
-- A much smaller recovery program is built into xOS. Starter starts it,
+- Repair, a much smaller recovery program, is built into xOS as a
+  service. Starter starts it,
   from the snapshot taken before the last update, when xOS could not
   start. It offers an administrator a few choices, one of which is to
   roll back and restart.
@@ -530,8 +547,8 @@ What xOS does for every program, with nothing asked of the developer:
 - Does the mechanics of saving: when to write, writing safely, where the
   windows were, and handing the saved state back.
 - Connects a program again after a driver or a service has crashed.
-- Records that a program started, ended or crashed, and each capability
-  it was given or refused.
+- Records that a program started, ended or crashed, each capability it
+  was given or refused, and that it was installed, updated or removed.
 - Shows the window for picking a file, asks the first time a program
   reaches for something, and keeps what was given.
 - Handles the clipboard and dragging between windows.
@@ -561,6 +578,7 @@ What the developer must do, and how the program is held to it:
 | Signs the program file                          | An update with another signature is refused.                |
 | Writes the list of what the program offers      | The lists are compared at install, before an update and after a rollback. |
 | Uses only what the library offers               | The kernel refuses a call that does not come through the library. |
+| Keeps no settings inside the program            | It is a rule for developers. All settings live in Settings. |
 | Puts work with no window, or work that should hold less, in a background service | It is a separate program with its own capabilities. |
 
 How well a program saves is the developer's own. xOS makes sure that

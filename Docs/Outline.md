@@ -277,7 +277,8 @@ Once xOS has its own filesystem:
   the level of the program in use, until it is out of the way.
 - The kernel keeps track of whose work each service is doing. Activity can
   then show what a program really costs, the drawing and the file work
-  done for it included.
+  done for it included. Activity is given its figures by Supervisor,
+  which the kernel tells.
 - Until there is a desktop to say which program is in use, the First
   Programs file says which level each program is at.
 
@@ -297,6 +298,20 @@ Once xOS has its own filesystem:
   Access asks Supervisor.
 - Access also works out which program opens a file, asks where there is
   no default, and has a link or a file opened in another program.
+- Supervisor gives every program the five capabilities it starts with. A
+  built-in program is also given the ones it ships with, once Updates has
+  checked xOS's signature at install.
+- Before Access is running, Supervisor makes the connections the first
+  parts need.
+- Every request to end a program goes to Supervisor. Display asks when a
+  program's last window closes, and when a program has stopped answering
+  and the person chooses to close it. An environment asks, through
+  Access, when a person closes a background service from the system
+  tray. Updates asks before it updates a program.
+- Supervisor remembers how each program last ended, whether closed,
+  parked or crashed, and tells the library when the program next starts.
+- A background service that crashes is not restarted by itself. Its
+  program is given an ordinary error, and can ask for it again.
 - Supervisor restarts drivers and services, and the kernel restarts
   Supervisor.
   When Supervisor stops, the kernel starts it again. When it keeps
@@ -608,7 +623,7 @@ Programs that work together:
   - a program that extends what another program does. The two can be by
     different authors.
 - Access makes the connection and then steps out. It does not carry the
-  messages. This is how every connection in xOS is made.
+  messages. This is how every connection that is asked for is made.
 - Each of the two still has to be given its own capabilities, and neither
   has the other's.
 - Access connects a program and its background service only where each
@@ -749,7 +764,12 @@ What the library does:
   from the program. A crash at the worst moment therefore loses five
   seconds of work at most.
 - It writes once more before a program is closed, parked or ended by
-  signing out, so that not even the last five seconds are lost.
+  signing out, so that not even the last five seconds are lost. The
+  library is told that the program is about to be ended, and has a short
+  fixed time for that last write. After it the program is ended, whether
+  or not the write finished. The settings can change the time.
+- When memory has run out there is no wait at all. What was saved within
+  the last five seconds is used.
 - It writes safely, so that a saved state is never left half written.
 - The saved state is therefore already on the drive when a program has to
   be parked. Parking never waits on a program.
@@ -868,7 +888,8 @@ What it cannot do:
   on write keeps. No data is copied. On another drive, the data is copied
   there: all of it the first time, and after that only what has changed.
 - Where snapshots are kept is set in the settings: on the system's own
-  drive, or on another drive.
+  drive, or on another drive. It is the same setting as the place picked
+  for backups, and it is set in Settings and nowhere else.
 - A snapshot of the system is taken automatically before every update to
   xOS.
 - That snapshot covers xOS itself and nothing else: what is in
@@ -886,11 +907,17 @@ What it cannot do:
 - Older versions of files stay on the system's own drive, since one is
   made at every save.
 - When xOS cannot start after a person has signed in at Starter, a small
-  recovery program starts in its place. It checks that the person signing
+  recovery program, Repair, starts in its place. It checks that the person signing
   in is an administrator, and then offers a few choices. One of them is
   to roll back the update that broke the system, and restart.
-- That program is built into xOS and is not Recovery. It is much smaller,
-  and does only this.
+- Repair is built into xOS and is not Recovery. It is much smaller, and
+  does only this. It is an xOS service, in `/System/Data`, because that
+  is what the snapshot from before an update covers:
+
+  ```
+  /System/Data/Services/Repair/
+  ```
+
 - Starter starts it from the snapshot taken before the update, which the
   update cannot have broken.
 - xOS knows that it could not start by a note the kernel leaves in the
@@ -1072,6 +1099,7 @@ What it cannot do:
                      who is an administrator
       Updates/       installs, updates and removes programs, drivers
                      and xOS itself
+      Repair/        starts when xOS cannot, and offers to roll back
   ```
 
 - The two environments are services as well. Their names, and so their
@@ -1430,6 +1458,9 @@ person uses. It is not asked of drivers and xOS services.
   parking is needed less often.
 - A program can read what an older version of itself saved, or says that
   it cannot, and is then given only what was open.
+- A program has no settings inside it. All settings live in the Settings
+  program, and there is no such thing as settings within a program. This
+  is a rule for developers, and what xOS's own programs do.
 - A program runs only when it is actually needed, and takes up only the
   resources that what it is doing needs. It gives back what it is not
   using. With nothing to do it is suspended, and has none of the
@@ -1446,9 +1477,11 @@ How a program is held to these:
   - Display draws only words that come from the program's language files.
   - The library does the saving. When a program is reopened, the library
     compares what the program reopened with the list of what was open.
-- Second, xOS records what a program does: whether it answers promptly,
-  gives back memory when asked, and comes back from being parked. Logging
-  keeps this for each program, and the settings show it.
+- Second, xOS records what a program does. Display records a program that
+  has stopped answering. Parking records whether a program gave back
+  memory when asked. The library records whether it came back from being
+  parked as it was. Logging keeps this for each program, and works out
+  from it whether the program is verified. The settings show it.
 - Third, when a program is installed, xOS checks what the program file
   itself shows, such as that every part of its interface has a name, and
   that what it needs is offered. A program that fails is refused.
@@ -1775,10 +1808,15 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - The notable things are always written down: every start, stop and
   crash, every capability given or refused, every error, and whatever each
   part chooses to record.
-- The library writes the notable things down for every program, without
-  the program asking: that it started, ended or crashed, and each
-  capability it was given or refused. A program can add records of its
-  own.
+- The notable things about a program are written down without the program
+  asking, each by the part that does the thing:
+  - Supervisor records that a program started, ended or crashed, since
+    the kernel tells it;
+  - Access records each capability given or refused;
+  - Updates records that a program was installed, updated or removed.
+- A program can add records of its own, through the library. That is all
+  the library records for a program, besides whether it came back from
+  being parked as it was.
 - The records reach Logging through a capability every program starts
   with, which lets it send records and nothing more.
 - A person sees the records of their own programs. An administrator sees

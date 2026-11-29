@@ -280,8 +280,9 @@ keyboard.
 - Logging: the service that collects and saves the records of what xOS
   does. It is built here, as early as it can be, so that every driver and
   service written afterwards records what it does from its first day.
-- The library writing the notable things about every program to Logging,
-  without the program asking.
+- Supervisor recording that a program started, ended or crashed, without
+  the program asking. Access and Updates record their own part once they
+  are built.
 - The library connecting a program again to a driver or a service that
   crashed and has been restarted.
 - Routing hardware interrupts from the kernel to a driver.
@@ -444,8 +445,8 @@ files.
 - Updates: unpacking a program file into `/Programs`, checking the
   signature, taking a snapshot first, and replacing `Data` and `Info`
   while leaving `Settings` alone.
-- Updating xOS itself the same way, with the small recovery program
-  that Starter starts from the snapshot when xOS could not start, and
+- Updating xOS itself the same way, with Repair, the small recovery
+  program that Starter starts from the snapshot when xOS could not start, and
   the note in the firmware's storage by which a failed start is known.
 - The first built-in programs: Files, Settings, Text Editor, Terminal,
   Activity and Logs. Logs is the window onto the records Logging has been
@@ -467,6 +468,8 @@ files.
 - The warning before a program is removed, naming the people who have
   drafts or saves in it.
 - Showing, revoking and expiring capabilities in the Settings program.
+- Every program's settings shown in the Settings program, with none
+  inside the program.
 - Installing a driver that does not ship with xOS.
 
 Updates are taken from a file in this stage. Fetching them comes with the

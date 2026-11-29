@@ -21,11 +21,11 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
 
 ```
   Programs    Files, Settings, Terminal, Converter, Text Editor,
-              Browser, Activity, Backup, and whatever else is installed
-              in /Programs
+              Browser, Activity, Backup, Logs, and whatever else is
+              installed in /Programs
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Parking   Network
-              Sound   Supervisor   Accounts   Updates
+              Sound   Logging   Supervisor   Accounts   Updates
   Drivers     one program for each piece of hardware
  ------------------------------------------------------------------
   Library     one copy, joined to every program above this line when it
@@ -115,6 +115,11 @@ person acted. There are two exceptions, and both are fixed by what is in
   reaches only those.
 - **Sound** plays and records sound. Recording needs the capability for
   the microphone.
+- **Logging** collects the records of what xOS and its programs do, and
+  saves them. The notable things are always recorded: every start, stop
+  and crash, every capability given or refused, every error, and whatever
+  each part chooses to write down. The Logs program shows a person the
+  records of their own programs, and shows an administrator all of them.
 - **Supervisor** starts the drivers, the services and the programs. It
   notices when one crashes. A driver or a service it restarts, waiting a
   little longer each time. A program it does not restart.
@@ -218,9 +223,13 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 These are things the design needs that no decision covers yet.
 
-- **Logging, tracing and debugging.** They are first class in xOS. All of
-  the code for them is in a separate program of its own, so that the
-  kernel stays small. What is not decided is what that program is called
-  and where it sits, how the kernel and the other parts hand their records
-  to it, where records are kept, and who may read them. No walk-through
-  above shows them, because the path a record takes is not decided.
+- **How a record reaches Logging.** The kernel, the drivers, the services
+  and the programs all have things to record, and all of the code for
+  collecting them is in the Logging service. How each part hands its
+  records over is not decided, nor where Logging keeps them. No
+  walk-through above shows a record being made, because that path is not
+  decided.
+- **Debugging.** Recording every single step is to be an option, perhaps
+  through a separate debugger program. What that program is, and how one
+  program can look into another when no program has a line to another, is
+  not decided.

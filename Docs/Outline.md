@@ -712,6 +712,8 @@ What is given without a person acting:
       Parking/       chooses what to park and writes it to storage
       Network/       the network
       Sound/         plays and records sound
+      Logging/       collects and saves the records of what xOS and its
+                     programs do
       Supervisor/    starts drivers, services and programs, and restarts
                      the ones that crash
       Accounts/      the people: passwords, who is signed in and who is an
@@ -887,6 +889,7 @@ xOS ships with these programs. They live in `/Programs` like any other:
     Browser/        the web browser
     Activity/       what is running, and how much each device is being used
     Backup/         backs up to another drive
+    Logs/           shows the records of what xOS and its programs have done
 ```
 
 - Activity has one tab that shows what is running, and marks which programs
@@ -1027,15 +1030,30 @@ Open:
   collecting, the saving and everything else. The kernel stays small.
 - Where the kernel, or the passing of messages, needs a small addition to
   make this possible, the addition is allowed.
+- That program is a service, Logging. It collects the records and saves
+  them, and it runs the whole time xOS is on.
+- A person reads the records in a program of its own, Logs, which ships
+  with xOS:
+
+  ```
+  /System/Data/Services/Logging/    collects and saves the records
+  /Programs/Logs/                   the window a person opens to read them
+  ```
+
+- The notable things are always written down: every start, stop and
+  crash, every capability given or refused, every error, and whatever each
+  part chooses to record.
+- Recording every single step is an option, not the rule. It may be the
+  work of a separate debugger program.
+- A person sees the records of their own programs. An administrator sees
+  every record, the system's included.
 
 Open:
 
-- The name of that program, and where it sits.
-- What is written down.
+- Whether there is a debugger program, and what it does.
 - How the kernel, the drivers, the services and the programs hand over
   their records.
 - Where the records are kept, and for how long.
-- Who may read which records, and in what.
 - What debugging a running program means, when no program has a line to
   another.
 

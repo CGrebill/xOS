@@ -279,6 +279,10 @@ keyboard.
 - The library connecting a program again to a driver or a service that
   crashed and has been restarted.
 - Routing hardware interrupts from the kernel to a driver.
+- The kernel setting the fence for each device, so that a device can
+  write only to the memory its driver has been given. xOS does not start
+  without the fence.
+- The date and the time: one universal time, answered by the kernel.
 - The SATA drive driver.
 - The USB driver, with keyboard and mouse.
 
@@ -636,6 +640,6 @@ These are decided, or wanted, but nothing above waits on them:
 - Sleep, battery and the rest of power management.
 - The screen reader, larger text and high contrast.
 - Languages other than English.
-- The date and time, and the region.
+- How the date and the time are shown, and the region.
 - Graphics cards other than the one in the real desktop.
 - The compatibility program built on Wine. It is a separate project.

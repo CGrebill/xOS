@@ -43,19 +43,16 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 5, Supervisor and the first drivers
 
-- **Fencing in a driver.** A driver is to hold only what its `Info` lists,
-  and nothing installed is ever added to the kernel. A device that can
-  write to memory directly can reach all of it, unless the processor is
-  set to fence it in. That needs hardware the outline does not require,
-  and work from the kernel that is not on its list.
-- **The date and the time.** They are listed as something nothing waits
-  on. Logging's records, the dates on files, the 30 days records are kept,
-  and the `Changed:` filter all need them, from stage 5 on.
+- **Where the time comes from.** Either Starter asks UEFI for the time as
+  xOS starts and hands it to the kernel, or xOS has a driver for the
+  computer's clock, or both. Without a driver xOS cannot set the clock, or
+  read it again after Sleep.
 - **Time used on a program's behalf.** Shares are counted by program, and
   the parts of xOS always get time. All drawing, file work and networking
   is done by those parts for programs. A program at the lowest level that
-  floods Display with work spends unlimited time at the highest. And a
-  music player in the background shares one tenth with everything else.
+  floods Display with work spends unlimited time at the highest. Either
+  each service rations those who ask of it, or the time a service spends
+  is charged to whoever asked.
 
 ### Before stage 6, the filesystem
 
@@ -449,7 +446,7 @@ Hardware:
 
 System:
 
-- The date and time, and the region.
+- How the date and the time are shown, and the region.
 
 Interface:
 

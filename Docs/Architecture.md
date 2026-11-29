@@ -36,7 +36,8 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
               interrupts and timers, telling xOS's own services what only
               it can know, the last-resort screen
  ------------------------------------------------------------------
-  Hardware    an x86-64-v3 processor, started by UEFI
+  Hardware    an x86-64-v3 processor with a fence for its devices,
+              started by UEFI
 ```
 
 Only the kernel runs with the full power of the processor. Everything

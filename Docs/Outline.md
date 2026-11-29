@@ -23,6 +23,7 @@ it:
 - [Kernel](#kernel)
 - [Drivers and services](#drivers-and-services)
 - [Access control and message passing](#access-control-and-message-passing)
+- [Date and time](#date-and-time)
 - [Memory](#memory)
 - [Filesystem](#filesystem)
 - [Users](#users)
@@ -78,6 +79,10 @@ xOS is a modern operating system for a modern computer.
 - The kernel's own code uses them too.
 - xOS starts by UEFI only. It does not support the older BIOS way of
   starting a computer.
+- xOS requires the processor's fence for devices, the feature called an
+  IOMMU. A fast device writes straight into memory without the processor
+  checking each write. With the fence, the kernel limits each device to
+  the memory its driver has been given. xOS does not start without it.
 
 ### The first real computer
 
@@ -88,7 +93,8 @@ stays on the owner's computer and is not part of the repository.
 What is known of that computer here:
 
 - Its processor is x86-64-v3, and has a security chip built in. The chip
-  may need switching on in the motherboard's settings.
+  may need switching on in the motherboard's settings. So may the fence
+  for devices.
 - Its processor has no graphics of its own, so the picture always comes
   from the graphics card.
 - Its motherboard has a wired network port and built-in sound.
@@ -212,6 +218,9 @@ What follows from it:
 - When the program the person is using and everything else both want more
   than there is, everything else has one tenth of what the parts of xOS
   itself leave, shared equally, and the program in use has the rest.
+- The program the person is using means any program the person can see in
+  front or can hear. A program that is playing sound is treated as in
+  use.
 - Until there is a desktop to say which program is in use, the First
   Programs file says which level each program is at.
 
@@ -342,6 +351,10 @@ Display's, and the kernel writes on it only as a last resort.
 
 - A driver is an ordinary program that runs outside the kernel, and so is a
   service. One that crashes does not take the computer down.
+- A driver's device can write only to the memory the kernel has fenced off
+  for it. A driver that points its device anywhere else does no harm: the
+  write is blocked, and the driver is stopped and restarted like any
+  driver that crashes.
 - When a driver or a service crashes, xOS restarts it automatically and
   carries on.
 - A notification is shown every time one fails and is restarted.
@@ -507,6 +520,16 @@ Programs that work together:
 - The kernel sets up that shared memory when a capability is given, and
   takes it away when the capability is revoked. That is how a capability is
   enforced: where there is no capability, there is nothing to send through.
+
+## Date and time
+
+- xOS keeps one universal time inside itself, in files and in records. It
+  is turned into the person's own time zone only when it is shown.
+- The kernel answers what the time is. It already counts time for its own
+  timers. Time zones, and how a date is written, are the library's work.
+- The computer's own clock is read as universal time. On a computer that
+  also runs Windows, Windows has to be set to do the same, or each system
+  shows the wrong hour after the other has run.
 
 ## Memory
 

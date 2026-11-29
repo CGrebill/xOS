@@ -279,6 +279,11 @@ Once xOS has its own filesystem:
 
 - The kernel starts the first programs, the ones it is handed as it
   starts, and no others. From there on, starting programs is Supervisor's.
+- Access is the one door for having a program started. The launcher,
+  Files, search and a notification's offer to reopen all ask Access, and
+  Access asks Supervisor.
+- Access also works out which program opens a file, asks where there is
+  no default, and has a link or a file opened in another program.
 - Supervisor restarts drivers and services, and the kernel restarts
   Supervisor.
   When Supervisor stops, the kernel starts it again. When it keeps
@@ -857,13 +862,16 @@ What it cannot do:
   update is kept on the system's own drive until the update has been seen
   to work. It is then sent to the other drive and its space is freed. The
   person is notified of each step.
-- An update has been seen to work once a person has signed in after it.
-  The notification then offers to keep the snapshot on the system's drive
-  for longer.
+- An update has been seen to work once xOS has been through a full power
+  cycle on it: started, shut down properly, and started again. The
+  notification then offers to keep the snapshot on the system's drive for
+  longer.
 - Older versions of files stay on the system's own drive, since one is
   made at every save.
 - At startup there is a choice to roll back to a snapshot, for when an
   update has gone badly. Only an administrator can roll back.
+- The rolling back is done by a small recovery program, limited to that.
+  Starter does not do it, since Starter never writes.
 - The Starter from before the update is kept beside the current one, so
   that a rollback has one that matches. It is small.
 - Snapshots follow the same rule as file versions. A new installation keeps
@@ -1267,6 +1275,9 @@ What it cannot do:
 
 - Installing a program is putting its folder in `/Programs`. Removing a
   program is deleting that folder. Nothing is left behind.
+- Everything that tells xOS a program is installed is in the program's
+  own folder. Without the folder the program is not installed, however
+  the folder came to be gone.
 - Before a program is removed, the administrator is told which people
   have drafts or saves in it, and is asked to confirm.
 - When a program is removed:
@@ -1587,7 +1598,13 @@ xOS ships with these programs. They live in `/Programs` like any other:
 ### Power menu
 
 - The power menu has six choices: Lock, Sign Out, Sleep, Hibernate,
-  Restart and Shut Down.
+  Restart and Shut Down. The environment shows it.
+- Accounts owns the session: signing in and out, Lock, and locking after
+  the set time.
+- Supervisor carries out Restart and Shut Down. It starts everything, so
+  it stops everything, in order, and leaves the mark of a proper
+  shutdown.
+- Parking does the parking for Hibernate, and for a window's Park button.
 - Lock covers the screen and asks for the person's password before
   showing it again. xOS locks by itself after a time the person sets in
   the settings.
@@ -1625,6 +1642,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - A system prompt appears only when something the person did needs a
   decision from them, such as the first use of the camera, which program
   opens a file, or an administrator's confirmation.
+- Three parts share the work. Access decides what is asked. Display draws
+  every system prompt, and catches the Meta key and P, since it holds
+  the keyboard. Accounts checks a password: at Lock, on waking from
+  Sleep, and where an administrator confirms.
 
 ### Terminal
 
@@ -1748,9 +1769,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   exactly as it was. The one other thing it writes is the recovery key,
   to the USB drive it was started from.
 - The installer starts from a USB drive.
-- The installer asks for two things and nothing else: which drive to
-  install on, and a name and a password for the first person. That first
-  person is an administrator.
+- The installer asks for three things and nothing else: which drive to
+  install on, a name and a password for the first person, and the
+  keyboard layout. That first person is an administrator.
 - The installer writes the recovery key to the USB drive it was started
   from: see [Recovery](#recovery).
 - In a computer with no security chip, the installer warns of it once,

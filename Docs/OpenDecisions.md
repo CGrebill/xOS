@@ -24,7 +24,6 @@ today, which the owner has not yet confirmed or changed.
 - [Programs](#programs)
 - [Interface](#interface)
 - [Logging, tracing and debugging](#logging-tracing-and-debugging)
-- [Installing xOS](#installing-xos)
 - [Updating xOS](#updating-xos)
 - [Building xOS](#building-xos)
 - [Areas not yet discussed](#areas-not-yet-discussed)
@@ -38,35 +37,25 @@ share a job without a stated reason. Until the owner decides,
 
 ### System prompts and passwords
 
-- Which part puts a system prompt on the screen. Access decides and asks.
-  Display keeps system prompts.
 - Which part asks what is asked when a program is installed, and where
   the answers are kept. Access's list is kept for each person, and these
   answers are for the whole computer.
-- Which part catches the Meta key and P, draws the locked screen, and
-  checks a password while xOS is running: at Lock, on waking from Sleep,
-  and where an administrator confirms.
-- Which part asks which program opens a file where there is no default,
-  and keeps the table of which programs understand which types.
-- Which part has a link or a file opened in another program.
 - Whether a system prompt can appear when the person has done nothing, as
   when a background service started at sign-in reaches for something for
   the first time.
 
 ### Starting and ending programs
 
-- Who may ask Supervisor to start a program, and by what route: the
-  launcher, Files, search, a notification's offer to reopen, the start at
-  sign-in, and Hibernate bringing programs back.
 - Which part gives an ordinary program its five capabilities, and gives a
   built-in program the ones it ships with, after checking xOS's
   signature.
 - Which part makes the connections that are needed before Access is
   running.
 - Which part has a program ended in each case: its last window closes, a
-  person closes a background service from the system tray, the Park
-  button, Hibernate, signing out, an update, and a program that has
-  stopped answering.
+  person closes a background service from the system tray, an update,
+  and a program that has stopped answering.
+- By what route the start at sign-in, and Hibernate bringing programs
+  back, have programs started.
 - Which part notices that a program has stopped answering.
 - Which part remembers how a program last ended, whether closed, parked
   or crashed, and tells the library, since that settles which part of the
@@ -77,10 +66,7 @@ share a job without a stated reason. Until the owner decides,
 
 ### The session and power
 
-- Which part carries out Lock, Sign Out, Sleep, Hibernate, Restart and
-  Shut Down, and which shows the power menu.
-- Which part locks the screen after the set time.
-- Which part leaves the mark of a proper shutdown.
+- Which part carries out Sleep.
 
 ### People and keys
 
@@ -107,11 +93,15 @@ share a job without a stated reason. Until the owner decides,
   the warning before a program is removed, clearing a default program,
   and deleting a removed program's snapshot. The outline names Updates
   only for unpacking, fetching and taking the snapshot.
-- What happens when an administrator puts a folder into `/Programs`, or
-  deletes one, by hand in Files or the Terminal: whether that is an
-  install or a removal, and what makes the rest of it happen.
-- How Access drops what a removed program had been given to people who
-  are not signed in, when its list is under each person's lock.
+- What happens when an administrator puts a folder into `/Programs` by
+  hand, in Files or the Terminal: whether it is checked and asked about
+  as a program file is, and when.
+- Where the things kept about a program outside its folder go, now that
+  everything that says a program is installed is in its folder: what
+  Access has given it, and each person's choice of it as a default
+  program.
+- Which part gives the warning before a program is removed, when the
+  removing is the deleting of a folder.
 - Which part installs a driver into `/System`, updates xOS itself, and
   updates Starter on its part of the drive.
 - Which part refuses to start a program whose needs are not met, and
@@ -129,12 +119,8 @@ share a job without a stated reason. Until the owner decides,
   and "the place picked for backups" are one setting or two.
 - Which part sends the snapshot from before an update to the other drive
   once the update has worked.
-- Which part offers the roll back at startup, and which does it. Starter
-  never writes. Only an administrator can roll back, and only the names
-  of the people are kept where Starter can read them.
-- What shows that an update has worked. The outline says it is a person
-  signing in after it, and signing in happens in Starter, before the
-  updated xOS has started.
+- Where the small recovery program that rolls back at startup lives, what
+  starts it, and how it knows that the person is an administrator.
 - Whether keeping three applies to the snapshots of one program, and to
   snapshots kept on another drive.
 - Whether a new recovery key opens backups that were made before it, on
@@ -378,8 +364,8 @@ share a job without a stated reason. Until the owner decides,
 - How an environment and Display talk: how an environment learns which
   windows are open, and has its bars kept in front.
 - The word "environment" now means two things: the recovery environment,
-  and the two environments of the desktop. One of them needs another
-  word.
+  and the two environments of the desktop. The recovery one is to have
+  another name, not yet chosen.
 
 ### Terminal
 
@@ -396,11 +382,6 @@ share a job without a stated reason. Until the owner decides,
 
 - How the Debugger pauses a program and looks inside it, and what small
   addition to the kernel that needs.
-
-## Installing xOS
-
-- How the keyboard layout that Starter uses is chosen. The installer asks
-  for two things and nothing else.
 
 ## Updating xOS
 

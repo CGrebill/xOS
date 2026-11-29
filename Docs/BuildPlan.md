@@ -587,15 +587,14 @@ encrypted.
   from, a new recovery drive made from the settings, and Access refusing
   to hand the key to any program.
 - After an update, the reminder that the recovery drive is out of date.
-- The installer: started from a USB drive, asking for the drive and the
-  first person, and warning once where the computer has no security
-  chip.
+- The installer: started from a USB drive, asking for the drive, the
+  first person and the keyboard layout, and warning once where the
+  computer has no security chip.
 
 **Decide first.**
 
 - Everything under "Who does what" in the open decisions that concerns
   people and keys, and which part writes a recovery drive.
-- How the keyboard layout that Starter uses is chosen.
 
 QEMU can stand in for the security chip, so all of this is built and
 tested there first.

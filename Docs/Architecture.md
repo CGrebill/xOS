@@ -230,9 +230,12 @@ Does:
   waiting a little longer each time.
 - Restarts a driver or a service that goes over the limit on memory its
   `Info` folder states.
+- Carries out Restart and Shut Down: it stops everything, in order, and
+  leaves the mark of a proper shutdown.
 
 Does not:
 
+- Take a request to start a program from anything but Access.
 - Restart a program a person was using. A notification offers to reopen
   it.
 - Restart itself. The kernel does that.
@@ -243,7 +246,13 @@ Does:
 
 - Decides every permission, and gives out every capability that is asked
   for.
-- Asks the person where that is called for, and remembers the answer.
+- Decides what a person is asked, and remembers the answer. Display draws
+  the system prompt.
+- Is the one door for having a program started. The launcher, Files,
+  search and a notification's offer to reopen ask Access, and Access asks
+  Supervisor.
+- Works out which program opens a file, asks where there is no default,
+  and has a link or a file opened in another program.
 - Keeps the one list of who has been given what, in each person's folder
   in `/System/Settings`, and tells the service concerned.
 - Revokes a capability, lets one expire, and drops everything a removed
@@ -292,7 +301,8 @@ Does:
   sends, in the design language, following the rules of the environment
   the person has chosen.
 - Keeps the windows, the keyboard and the mouse.
-- Shows notifications and system prompts.
+- Shows notifications, and draws every system prompt.
+- Catches the Meta key and P, which no program receives.
 - Handles the clipboard and its history. A program is handed what was
   copied only at the moment the person pastes into it.
 - Tells the kernel which program is in use.
@@ -315,6 +325,7 @@ Does:
 - States in its `Info` folder the rules Display follows when it draws a
   program, such as where a program's menus go.
 - Finds the installed programs by scanning `/Programs`.
+- Shows the power menu.
 
 Does not:
 
@@ -332,6 +343,7 @@ Does:
 - Picks the program holding the most memory, counting a program and its
   background services as one, and has it ended.
 - Leaves out drivers, services and any program listed as an exception.
+- Does the parking for Hibernate, and for a window's Park button.
 
 Does not:
 
@@ -379,6 +391,10 @@ Does:
 
 - Knows the people: their passwords, who is signed in and who is an
   administrator.
+- Owns the session: signing in and out, Lock, and locking after the set
+  time.
+- Checks a password while xOS is running: at Lock, on waking from Sleep,
+  and where an administrator confirms.
 
 ### Updates
 
@@ -462,7 +478,8 @@ Does not:
   backup, and ties a drive to a new computer. It is the only place the
   recovery key is accepted.
 - The installer starts from a USB drive. It asks which drive to install
-  on and for the first person's name and password. It writes only to the
+  on, for the first person's name and password, and for the keyboard
+  layout. It writes only to the
   drive that is picked, and puts the recovery key on the USB drive it was
   started from. It warns once where the computer has no security chip.
 
@@ -544,10 +561,11 @@ capabilities, which hold however the program was built.
 ### Opening a document
 
 1. In Files, the person opens a document.
-2. That counts as the person picking the file. xOS finds the program set
-   as that person's default for the file's type. If there is none, it
-   asks which to use.
-3. Supervisor starts the program, with its five capabilities.
+2. That counts as the person picking the file. Access finds the program
+   set as that person's default for the file's type. If there is none,
+   it asks which to use.
+3. Access asks Supervisor, and Supervisor starts the program, with its
+   five capabilities.
 4. Access adds that one file to what the program has been given, and
    tells Filesystem. No new connection is needed: the program has been
    connected to Filesystem since it started.
@@ -642,9 +660,9 @@ What the design still lacks is listed in
 document:
 
 - Many jobs are given to "xOS" in the outline without a part being named:
-  who shows a system prompt, who asks for a program to be started, who
-  carries out signing out and shutting down, who makes and sends
-  snapshots, and others. They are gathered under
+  who keeps each person's key, who does the work around installing and
+  removing a program, who makes and sends snapshots, who writes each
+  record, and others. They are gathered under
   [Who does what](OpenDecisions.md#who-does-what), and no part above is
   given them until the owner decides.
 - No walk-through shows the kernel's own records reaching Logging. A

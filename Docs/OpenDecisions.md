@@ -22,7 +22,6 @@ today, which the owner has not yet confirmed or changed.
 - [Programs](#programs)
 - [Interface](#interface)
 - [Logging, tracing and debugging](#logging-tracing-and-debugging)
-- [Updating xOS](#updating-xos)
 - [Building xOS](#building-xos)
 - [Areas not yet discussed](#areas-not-yet-discussed)
 
@@ -181,17 +180,6 @@ today, which the owner has not yet confirmed or changed.
 
 - How a program tells Settings what its settings are, so that Settings can
   show them.
-- Where a setting ends and a control begins. Something a person adjusts
-  as part of the work, such as the size of a brush, is changed many times
-  a minute and may not belong in Settings.
-- What xOS does with a program that does not answer promptly, give back
-  memory or read what an older version saved, beyond recording it,
-  showing it in the settings and taking away the verified mark.
-- Whether an unverified program is held back in any way.
-- Whether the compatibility program itself has to provide saving and name
-  the parts of its interface, being an ordinary program.
-- How xOS holds a program to running only when needed, and to giving back
-  what it is not using.
 
 ## Interface
 
@@ -224,10 +212,6 @@ today, which the owner has not yet confirmed or changed.
 
 - How the Debugger pauses a program and looks inside it, and what small
   addition to the kernel that needs.
-
-## Updating xOS
-
-- What a restart for an update brings back of what was open.
 
 ## Building xOS
 

@@ -474,9 +474,8 @@ network, in stage 13.
 **Decide first.**
 
 - The format of a program file.
-- Whether an unverified program is held back in any way.
-- The wording of the exception for xOS's library, what the SDK holds
-  besides the library, and what a restart for an update brings back.
+- The wording of the exception for xOS's library, and what the SDK holds
+  besides the library.
 - Where a program says which version of the SDK it was built with, and
   the form of the lists of what a program offers and what it needs.
 - The first set of terminal commands.

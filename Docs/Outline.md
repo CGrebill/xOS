@@ -1543,6 +1543,16 @@ How a program is held to these:
 - A failure takes the mark away, and an update starts the count again.
 - Whether a program is verified shows on its page in the settings and in
   Activity. It is not shown in the launcher.
+- An unverified program is not held back in any way. When a person
+  starts one, a notification tells them that it is unverified. Access
+  sends it, since Access has the program started.
+- A program that does not answer promptly, or does not give back memory,
+  is recorded and loses the verified mark. Nothing more is done to it,
+  beyond the offer to close a program that has stopped answering.
+- xOS does not judge whether a program runs only when it is needed. It
+  shows it and limits it: Activity shows what each program uses while the
+  person is not using it, and the scheduler holds everything not in use
+  to one tenth of the processor.
 
 ### Software written for other systems
 
@@ -1557,6 +1567,8 @@ How a program is held to these:
 - Only programs made for xOS get the full set of xOS's features. For a
   program inside the compatibility program, running at all is the whole of
   the promise.
+- The compatibility program's own window and controls are an ordinary
+  xOS interface, and follow the same requirements as any program's.
 
 ### Printing
 
@@ -1983,6 +1995,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
   [Snapshots](#snapshots).
 - Nothing is asked about parked programs before an update, to xOS or to
   one program. What a parked program saved is not disturbed by an update.
+- A restart for an update is treated like Hibernate. Everything open is
+  parked first and brought back afterwards, so an update never costs a
+  person their place.
+- A program that is updated while it is open is parked, updated and
+  reopened in the same way.
 
 ## Building xOS
 

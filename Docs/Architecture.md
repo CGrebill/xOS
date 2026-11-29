@@ -150,7 +150,7 @@ person acted. There are two exceptions, and both are fixed by what is in
   into it. Display does not draw a part of an interface that has no name,
   and draws only words that come from a program's language files.
 - **Parking** watches memory. When memory runs out it picks the program
-  the person has gone longest without using, and has it ended. What that
+  holding the most memory, and has it ended. What that
   program saved of where it was is already in its own folder, put there
   by the program through the library.
 - **Network** is the network. A program reaches it only if it holds the
@@ -233,10 +233,9 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 1. Parking sees that memory has run out. It first asks programs to give
    back memory they can rebuild.
-2. If that is not enough, it picks the program the person has gone longest
-   without interacting with. It leaves out drivers, services and any
-   program the person has listed as an exception, and it leaves until last
-   any program that says it is busy.
+2. If that is not enough, it picks the program holding the most memory,
+   even where that is the program in use. It leaves out drivers, services
+   and any program the person has listed as an exception.
 3. That program's saved state is already on the drive. The library wrote
    it five seconds after each change, and at once when the person
    switched away. It is in

@@ -71,23 +71,18 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 10, parking
 
-- **What parking cannot free.** Programs are chosen by how long they went
-  untouched, not by size, so one growing program in use pushes out all
-  the rest. Things that are never parked can fill memory too. How much
-  memory xOS keeps reserved is not decided.
+- **What parking cannot free.** How much memory xOS keeps reserved is not
+  decided. Programs a person has listed as exceptions are never parked,
+  and nothing says what happens when they fill memory.
 
 ### Before stage 12, locks and the installer
 
 - **Backups.** Not yet said: what a backup covers when nothing is
   picked; whether what is copied to another drive stays locked, and what
-  opens it; what an update does when its snapshot is to go to a drive
-  that is not there; how Starter rolls back from a snapshot on another
-  drive; and whether older versions of files, made at every save, stay on
-  the system's drive.
-- **Part of a drive.** xOS takes the whole of the drive it is installed
-  on. Nothing says whether a part of another drive can be given to xOS,
-  for backups or anything else, while the rest of that drive belongs to
-  another system.
+  opens it; what shows that an update has worked, so that its snapshot
+  can leave the system's drive; whether older versions of files, made at
+  every save, stay on the system's drive; and whether the place picked
+  for backups still appears in `/Volumes`, when only Backup touches it.
 
 ### Before stage 16, the browser
 

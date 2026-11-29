@@ -475,14 +475,15 @@ refused. A bad update to xOS is rolled back at startup.
 
 **Builds.**
 
-- The Parking service: choosing the program the person has gone longest
-  without using, and having it ended. The program has already saved where
+- The Parking service: choosing the program holding the most memory, and
+  having it ended. The program has already saved where
   it is, through the library, since stage 7. Nothing is added to the
   kernel.
 - Asking programs to give back memory they can rebuild, before any
   program is parked.
-- Never parking a driver or a service, and parking last a program that
-  says it is busy.
+- Never parking a driver or a service, and Supervisor restarting one
+  that goes over the limit on memory its `Info` folder states.
+- The memory xOS keeps reserved for parking and its own services.
 - The notification, which says a program was parked and offers to reopen
   it.
 - Reopening a parked program, which is starting it and letting it pick up
@@ -491,7 +492,7 @@ refused. A bad update to xOS is rolled back at startup.
   power management, under "What comes after".
 
 **Done when.** With QEMU given little memory, opening one program too many
-parks the least recently used one, and it reopens where it was. A program
+parks the one holding the most memory, and it reopens where it was. A program
 parked before a restart reopens the same way after it. Hibernate brings
 back everything that was open.
 

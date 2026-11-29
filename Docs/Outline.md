@@ -605,27 +605,21 @@ Programs that work together:
 ## Memory
 
 - There is no swap.
-- When memory runs out, the program the person has gone longest without
-  interacting with is parked.
-- What a program is doing on its own does not count, because most programs
-  are always doing something.
+- When memory runs out, the program holding the most memory is parked.
+  That holds even when it is the program in use.
+- There is no other order. A person with programs open that fill memory
+  can close them. Parking keeps their work when they do not.
 - Exceptions can be set in the system's settings.
 - Drivers and xOS services are never parked. Each says so in its `Info`
   folder. xOS honours that only for drivers and xOS services, which live
   in `/System`. For an ordinary program, a person sets an exception in the
   settings.
-- A background service has no window, so it would always be the program
-  touched least. Background services are parked last, after everything
-  with a window.
+- A driver or an xOS service states a limit on its memory in its `Info`
+  folder. Supervisor restarts one that goes over, as it does after a
+  crash.
 - A background service does not have to provide saving. When it is parked,
   or its person signs out, it is ended, and it starts clean the next
   time. Whatever it was halfway through starts again.
-- A program can say that it is busy with something the person is waiting
-  for, such as a long piece of work. A busy program is parked last.
-- Being busy only delays. Busy programs are parked after everything else,
-  the one untouched longest first, and none is exempt. Activity shows
-  which programs say they are busy, and for how long. A person can switch
-  the ability off for any program in the settings.
 - xOS keeps some memory reserved for itself at all times: enough that
   parking and xOS's services always have memory to work in, and not so
   much that it slows the computer.
@@ -699,7 +693,7 @@ What the library does:
   signing out, so that not even the last five seconds are lost.
 - It writes safely, so that a saved state is never left half written.
 - The saved state is therefore already on the drive when a program has to
-  be parked. Parking never waits on a busy program.
+  be parked. Parking never waits on a program.
 - On reopening, the library hands the saved state back, with the exact
   part first.
 
@@ -820,6 +814,11 @@ What it cannot do:
 - That snapshot covers xOS itself and nothing else: what is in
   `/System/Data`. The settings, the people and the records are never
   rolled back.
+- A snapshot taken before an update holds only what the update changes.
+- Where snapshots are kept on another drive, the one taken before an
+  update is kept on the system's own drive until the update has been seen
+  to work. It is then sent to the other drive and its space is freed. The
+  person is notified of each step.
 - At startup there is a choice to roll back to a snapshot, for when an
   update has gone badly. Only an administrator can roll back.
 - The Starter from before the update is kept beside the current one, so
@@ -1388,6 +1387,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Backing up is done by a program of its own, `/Programs/Backup/`.
 - A backup that goes to another drive goes to one in xOS's own format,
   in `/Volumes`.
+- The place picked for backups can be a whole drive or a part of one. It
+  is touched only by Backup. Nothing else in xOS reads or writes it.
 - Files and programs can be backed up one by one, where a person chooses
   that.
 

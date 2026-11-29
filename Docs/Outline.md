@@ -774,8 +774,7 @@ What it cannot do:
   folder removes them.
 - xOS ships one list of names for the common file types. Every program uses
   those names, so that two programs that understand the same kind of file
-  mean the same type. A program names a new type only for a format of its
-  own.
+  mean the same type.
 - A file's type has two levels. The type says what kind of thing the file
   is, such as image, audio, text or data. The subtype says which format it
   is in. JPEG and PNG are both subtypes of image, and MP3 and WAV are both

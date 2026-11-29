@@ -551,8 +551,9 @@ encrypted.
   installation and not to the computer. From it: setting new passwords,
   rolling back to a snapshot, installing xOS again while keeping files,
   and restoring from a backup.
-- Moving the recovery key off the system, with xOS then deleting its own
-  copy, and Access refusing to hand the key to any program.
+- The installer writing the recovery key to the USB drive it was started
+  from, a new recovery drive made from the settings, and Access refusing
+  to hand the key to any program.
 - After an update, the reminder that the recovery drive is out of date.
 - The installer: started from a USB drive, asking for the drive and the
   first person.

@@ -57,17 +57,14 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 8, people and the desktop
 
-- **The set time before a program is verified.** A program is verified
-  after a set time in use with no failure. The length is not decided.
 - **Words in an area a program draws for itself.** Such a program hands
   Display the names of what can be acted on. Nothing says how it is held
   to keeping the words a person sees out of its code.
 
 ### Before stage 9, programs
 
-- **More than one background service.** The folder approved holds one
-  background service for a program. Nothing says whether a program may
-  have several.
+- **The folder for several background services.** A program can have
+  more than one. The folder approved holds one.
 - **The licence, and programs by other people.** xOS is under the GPL,
   version 3 only. Every program is joined to xOS's library, and a small
   part of the library is built into each. With no exception stated, that
@@ -76,28 +73,13 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 10, parking
 
-- **Memory for the work of parking.** Parking, Display's notification and
-  a last write all need memory at the moment there is none. Programs are
-  chosen by how long they went untouched, not by size, so one growing
-  program in use pushes out all the rest. Things that are never parked
-  can fill memory too.
+- **What parking cannot free.** Programs are chosen by how long they went
+  untouched, not by size, so one growing program in use pushes out all
+  the rest. Things that are never parked can fill memory too. How much
+  memory xOS keeps reserved is not decided.
 
 ### Before stage 12, locks and the installer
 
-- **Moving the recovery key.** No program can be given the key. It is to
-  be moved to a USB drive in UEFI's format, or to cloud storage, and
-  either means a program holds it. Only Converter touches a drive in
-  another format.
-- **Deleting the recovery key.** xOS deletes its copy once the key is
-  moved. Older versions of files and snapshots are kept automatically, so
-  the copy may live on in them.
-- **The key that is never moved.** The installer asks two things only,
-  and nothing makes an administrator take the key. The drive opens only
-  with the security chip. A motherboard that fails, a chip that is
-  cleared or a firmware that is changed then leaves the only key on a
-  drive that will not open.
-- **The warning where there is no security chip.** xOS warns. Nothing
-  says when, or how often.
 - **Backups.** Nothing says what Backup backs up: a person's own files,
   and whether their settings for each program, drafts included, go with
   them. Nothing says whether a backup drive is encrypted or what
@@ -255,8 +237,8 @@ choice is a deliberate one.
 
 ### Recovery
 
-- Whether an earlier recovery key stops working when an administrator
-  makes a new one.
+- Which of xOS's services writes a recovery drive, since no program can
+  be given the key.
 
 ## Programs
 

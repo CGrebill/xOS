@@ -622,6 +622,9 @@ Programs that work together:
   time. Whatever it was halfway through starts again.
 - A program can say that it is busy with something the person is waiting
   for, such as a long piece of work. A busy program is parked last.
+- xOS keeps some memory reserved for itself at all times: enough that
+  parking and xOS's services always have memory to work in, and not so
+  much that it slows the computer.
 - Being busy only delays. Busy programs are parked after everything else,
   the one untouched longest first, and none is exempt. Activity shows
   which programs say they are busy, and for how long. A person can switch
@@ -766,7 +769,7 @@ What it cannot do:
   computer: see [Recovery](#recovery).
 - In a computer with no security chip, the drive is opened by the
   password alone, and nothing checks that Starter has not been tampered
-  with. xOS warns of this.
+  with. The installer warns of this.
 - Each person's folder in `/Users` has its own lock on top of that. It is
   encrypted with that person's password and stays locked until they sign
   in, even while someone else is using the computer.
@@ -1104,14 +1107,23 @@ What it cannot do:
   computer. It opens the drive in any computer, so a computer that fails
   does not take what was on its drive with it. Whoever holds both the
   drive and the key can open the drive.
-- The recovery key is never shown on the screen. xOS keeps it securely on
-  the system until an administrator moves it somewhere safe, such as a USB
-  drive or cloud storage.
-- Once an administrator has moved the key, xOS deletes its own copy.
+- The recovery key is never shown on the screen, and is never written to
+  the drive xOS is installed on. It is made in memory and written
+  straight to a USB drive, by xOS itself.
+- A recovery key is made only by the installation it opens. The installer
+  makes the first one, and writes it to the USB drive it was started
+  from. That drive is then the installation's recovery drive.
+- A new recovery drive is made later from the settings, by an
+  administrator. xOS writes the environment and a new key to a USB
+  drive, and the earlier key stops working.
+- xOS does not put the key anywhere but a USB drive. What is done with
+  that drive afterwards is the administrator's to decide.
 - The key is given on the USB drive, and in no other way. It is not typed
   in. This lets the key be as long as it needs to be.
 - The USB drive is in the format UEFI reads, so that any computer can
-  prepare one, from the environment and a copy of the key.
+  prepare one, from the environment and a copy of the key file. That is
+  copying files onto a USB drive and needs nothing made for it. The key
+  file itself can only have come from the installation.
 - The same USB drive can serve as the installer.
 - After the recovery key has opened a drive in a different computer, the
   recovery environment offers to tie the drive to that computer's
@@ -1191,6 +1203,8 @@ What it cannot do:
   - its background service is removed with it.
 - A program and its background service arrive in one program file. They
   are installed, updated and removed as one.
+- A program can have more than one background service. Each is named
+  plainly in the question asked at install.
 - Only an administrator can install or remove a program.
 - A program arrives as a single file, in a format of xOS's own. xOS unpacks
   it into `/Programs`. There is no store.
@@ -1294,7 +1308,8 @@ How a program is held to these:
   run somewhere else are added later.
 - Every program starts unverified. It is verified once it has been parked
   and brought back correctly, and has gone a set time in use with no
-  failure.
+  failure. On a new installation that time is seven different days on
+  which the program was used. The settings can change it.
 - A failure takes the mark away, and an update starts the count again.
 - Whether a program is verified shows on its page in the settings and in
   Activity. It is not shown in the launcher.
@@ -1590,6 +1605,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - The installer asks for two things and nothing else: which drive to
   install on, and a name and a password for the first person. That first
   person is an administrator.
+- The installer writes the recovery key to the USB drive it was started
+  from: see [Recovery](#recovery).
+- In a computer with no security chip, the installer warns of it once,
+  before anything is written.
 
 ## Updating xOS
 

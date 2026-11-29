@@ -286,7 +286,7 @@ keyboard.
   answered by the kernel.
 - Charging the work a service does to the program it is done for.
 - The SATA drive driver.
-- The USB driver, with keyboard and mouse.
+- The USB driver, with keyboard and mouse, and then USB storage.
 
 QEMU can stand in for a SATA drive and for USB of the same kind the real
 desktop has, so these drivers are written once and serve both.
@@ -318,8 +318,12 @@ set aside for xOS and no other.
 - Names in which capital letters do not matter but are kept.
 - The hierarchy: `/System`, `/Programs`, `/Users`, `/Volumes`.
 - Snapshots, file versions kept to a limit, and instant copies.
-- Starting xOS from the files in `/System` on the drive, in place of the
-  First Programs file from stage 3.
+- Starting xOS from its own drive, in place of the First Programs file
+  from stage 3. Starter loads the starting pack, which holds only what is
+  needed to reach the drive, and everything else is started from
+  `/System`.
+- Trying each stage on the real desktop from here on by starting from a
+  USB drive that holds xOS's own filesystem.
 
 **Decide first.**
 

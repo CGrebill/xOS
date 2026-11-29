@@ -112,10 +112,11 @@ What follows from it:
   1. the basic picture, through UEFI;
   2. the SATA drive;
   3. USB keyboard and mouse;
-  4. Wi-Fi;
-  5. sound;
-  6. the graphics card proper;
-  7. Bluetooth.
+  4. USB storage;
+  5. Wi-Fi;
+  6. sound;
+  7. the graphics card proper;
+  8. Bluetooth.
 - No driver is written for this computer's wired network port for now,
   because it could not be tested.
 - The network service itself is built and tested in QEMU first, on QEMU's
@@ -169,6 +170,21 @@ What follows from it:
 - Starter also hands the kernel the screen, the list of memory that is
   free, and where the firmware's tables are.
 
+Once xOS has its own filesystem:
+
+- The part of the drive that UEFI reads holds Starter and one packed file
+  beside it, the starting pack. The pack holds what xOS needs in order to
+  reach its own drive, and nothing more: the kernel, the library,
+  Supervisor, the driver for the drive, and Filesystem. Starter loads the
+  pack, and does not have to understand xOS's own filesystem.
+- `/System` holds the true copy of everything in the pack. Each update to
+  xOS writes a fresh pack from it. The security chip checks the pack along
+  with Starter.
+- Once xOS is running, everything else is started from `/System`. Nothing
+  of the starting-up remains but what cannot be avoided.
+- Starter hands the kernel the keys to the drive, once the person has
+  signed in.
+
 ## Kernel
 
 - xOS is a microkernel.
@@ -195,6 +211,9 @@ What follows from it:
   - tells xOS's own services what only it can know: when a program stops
     or crashes, how much of the processor and of memory each program has
     used, and when memory is running short;
+  - keeps the keys to the drive, which Starter hands it, and gives them to
+    Filesystem each time Filesystem starts, and to nothing else. The
+    kernel never restarts, so the keys are not lost when Filesystem is;
   - writes to the screen as a last resort, to say what happened when
     everything else has failed.
 - Everything else runs outside the kernel as ordinary programs: drivers, the
@@ -698,9 +717,10 @@ What it cannot do:
 - There is one exception to everything being encrypted. UEFI can only start
   a file from a small part of the drive that is not encrypted and is in a
   format UEFI dictates. Starter, the piece of xOS that shows the sign-in
-  screen and unlocks the rest, lives there. The security chip checks that
-  Starter has not been tampered with. xOS writes to this part of the drive
-  itself when it updates Starter, although the format is not its own.
+  screen and unlocks the rest, lives there, with the starting pack beside
+  it. The security chip checks that neither has been tampered with. xOS
+  writes to this part of the drive itself when it updates them, although
+  the format is not its own.
 
 ### Snapshots
 
@@ -710,7 +730,10 @@ What it cannot do:
   `/System/Data`. The settings, the people and the records are never
   rolled back.
 - At startup there is a choice to roll back to a snapshot, for when an
-  update has gone badly.
+  update has gone badly. Only an administrator can roll back.
+- The Starter and the starting pack from before the update are kept beside
+  the current ones, so that a rollback has ones that match. They are a
+  few megabytes.
 - Snapshots follow the same rule as file versions. A new installation keeps
   three. The settings can change the limit, or set it to keep them forever,
   or to keep none.
@@ -724,6 +747,9 @@ What it cannot do:
 - The settings hold a limit on how many versions of a file are kept. The
   limit can also be set to keep versions forever, or to keep none.
 - A new installation keeps three versions of a file.
+- A version is made each time the file is saved. Saving is the person's
+  own deliberate step, the writing of the file itself. A program's working
+  draft is not the file and makes no version.
 
 ### Directory hierarchy
 

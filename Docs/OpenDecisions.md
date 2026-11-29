@@ -56,30 +56,15 @@ built until it is settled. Each item says what pulls against what.
   the keys they had.
 - **How an administrator takes the deliberate step in the file manager.**
   In search it is a filter. Nothing says what it is elsewhere.
-- **What Starter has to be able to do.** The kernel lives in `/System`, on
-  the encrypted drive, and Starter shows the sign-in screen. So Starter
-  needs to read xOS's own filesystem and unlock it, with no Filesystem
-  service running. It also has to hand the kernel enough programs to
-  reach the drive at all: Supervisor, the drive's driver and Filesystem.
-  The list of people has to be readable before the drive is unlocked,
-  which is a second thing left unencrypted. The keyboard's layout at that
-  screen is not decided.
-- **Who holds the keys when Filesystem restarts.** A service that crashes
-  is restarted and carries on. Filesystem holds every key in its memory,
-  and the password is gone by then.
-- **The rest of rolling back.** A snapshot covers xOS itself and nothing
-  else. Still to settle: Starter is outside any snapshot; a program
-  updated since may need a newer xOS than the one rolled back to; who may
-  choose to roll back; and what a program's own snapshot covers.
-- **What counts as a change, for file versions.** Only a person's own
-  files are versioned, and three older versions are kept. Nothing says
-  whether a version is made at every save or once for each sitting, or
-  whether saving a document is all or nothing.
-- **No driver for USB storage.** The order of drivers has none. The
-  recovery drive, Converter, Backup and `/Volumes` on the owner's desktop
-  all need one. From stage 6 xOS starts from its own drive, and it is not
-  installed on the desktop until stage 12, so for six stages there is no
-  way to try it on the real computer, which rule 6 asks for.
+- **Who uses the computer, readable before the drive is unlocked.** For
+  the sign-in screen to show names, the list of people has to sit in the
+  part of the drive that is not encrypted, where a thief can read it. The
+  other way is for a person to type their name as well as their password.
+  The layout of the keyboard at that screen is not decided either.
+- **The rest of rolling back.** A program updated since an update to xOS
+  may need a newer xOS than the one rolled back to. Nothing says what a
+  program's own snapshot covers.
+- **Whether saving a document is all or nothing.**
 
 ### Before stage 8, people and the desktop
 

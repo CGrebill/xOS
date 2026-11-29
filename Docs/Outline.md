@@ -233,10 +233,15 @@ What follows from it:
   The kernel tells Supervisor, once it is back, that it was restarted and
   what is running, and the notification is shown by Display like any
   other.
-- The kernel gives up after a set number of tries. It then stops, and the
-  last-resort writer says that Supervisor could not be restarted.
+- The kernel gives up after ten tries. It then stops, and the last-resort
+  writer says that Supervisor could not be restarted.
 - When the computer is started again after that and works normally, what
-  happened shows in Logs.
+  happened shows in Logs. Two things make sure of it:
+  - each failed restart is handed to Logging as it happens, so it is on
+    the drive before the kernel gives up;
+  - a proper shutdown leaves a mark. Where the mark is missing at the next
+    startup, Logging records that xOS did not shut down properly the time
+    before.
 - A program can make four calls to the kernel:
 
   ```

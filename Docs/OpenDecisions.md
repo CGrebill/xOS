@@ -35,12 +35,11 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 4, connections
 
-- **How many times the kernel tries.** It gives up on Supervisor after a
-  set number of tries. The number is not decided.
-- **How a record outlives the kernel stopping.** What happened is to show
-  in Logs once the computer is started again. A kernel that has stopped
-  cannot write to the drive, which is reached through services that may
-  be gone. Nothing says how the record is kept.
+- **What the kernel itself said, after it has failed.** When the kernel
+  stops for a failure of its own, Logs can show afterwards only that xOS
+  did not shut down properly. The words on the last-resort screen are
+  lost, because a stopped kernel cannot write to the drive. Keeping them
+  would need the kernel to write to the firmware's own small storage.
 
 ### Before stage 5, Supervisor and the first drivers
 

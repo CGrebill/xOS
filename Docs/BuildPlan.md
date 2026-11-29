@@ -399,6 +399,8 @@ as it was. A program that provides no saving does not build.
   comes in stage 10.
 - The locked screen, asking for the person's password, and locking after
   a set time.
+- The Meta key and P before any password is typed, a key press no program
+  receives, with the reminder on screen.
 - An administrator setting a new password for someone who has forgotten
   theirs.
 - The notification each time a driver or a service is restarted, which
@@ -441,8 +443,9 @@ files.
   only what was open.
 - Connecting a program to its background service, or to a program that
   extends it, with the question asked at install.
-- The checks made when a program is installed, and the place in a program
-  file for the mark that says it has passed xOS's checks.
+- The checks made when a program is installed, the record of whether a
+  program keeps to the requirements, and the place in a program file for
+  a signed mark.
 - The warning before a program is removed, naming the people who have
   drafts or saves in it.
 - Showing, revoking and expiring capabilities in the Settings program.
@@ -454,8 +457,7 @@ network, in stage 13.
 **Decide first.**
 
 - The format of a program file.
-- Where the checks for the verified mark are run, and what the mark
-  changes.
+- What being unverified changes for a program.
 - Where a program says which version of the SDK it was built with, and
   which versions xOS will run.
 - The first set of terminal commands.

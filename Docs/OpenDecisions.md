@@ -60,50 +60,33 @@ built until it is settled. Each item says what pulls against what.
   typed at Starter, through the firmware's keyboard. The layout of the
   keyboard there is not decided.
 - **The rest of rolling back.** A program updated since an update to xOS
-  may need a newer xOS than the one rolled back to. Nothing says what a
-  program's own snapshot covers.
+  may need a newer xOS than the one rolled back to. That holds for the
+  built-in programs too, since each is updated on its own. Nothing says
+  what a program's own snapshot covers.
 - **Whether saving a document is all or nothing.**
 
 ### Before stage 8, people and the desktop
 
-- **The rest of what a capability for a file gives.** Not yet said:
-  whether older versions of the file are included, and whether un-sharing
-  is checked each time a shared file is used.
 - **Connected programs pass on what they hold.** Capabilities cannot be
   passed, but contents can. A program can hand a picked file to its
   extension, and an extension with the network can send it on.
-- **A copy of the password question.** The owner's direction is that
-  some interfaces are shown only by xOS itself, such as the window for
-  picking a file and the question an administrator approves. A program
-  that draws for itself can still draw something that looks like one. A
-  copy of the window for picking a file gains it nothing. A copy of a box
-  that asks for a password gains it the password.
-- **Where the checks for the verified mark are run.** A program is given
-  the mark when every check passes. Nothing says where the checks run, or
-  who holds the key that makes the mark. A key kept inside the SDK or the
-  compiler is on the developer's own computer, where it can be taken out
-  and used to mark anything.
-- **What the mark changes.** Nothing says what a person is shown for an
-  unverified program, or whether a program that fails the checks made at
-  install is refused or is installed as unverified.
+- **What being unverified changes.** Nothing says what a person is shown
+  for an unverified program, how long a program has to keep to the
+  requirements before it is verified, or whether it can lose the mark.
+- **A program that draws for itself.** Display cannot see names or words
+  in an area a program draws for itself, as a game or the browser does.
+  Nothing says how such a program is held to those two requirements.
 
 ### Before stage 9, programs
 
 - **What removing a program leaves behind.** Each person's choice of
   default program, files of a subtype the program defined, its snapshot,
   and its background service.
-- **A file that has arrived and is not yet converted.** It goes through
-  Converter. Nothing says what type it has until then, what opening it
-  does, or whether Converter takes many files at once, as the contents of
-  an archive would need.
 - **The licence, and programs by other people.** xOS is under the GPL,
   version 3 only. Every program is joined to xOS's library, and a small
   part of the library is built into each. With no exception stated, that
   may oblige every program to be under compatible terms. This needs
   checking by someone who knows the law.
-- **Who starts an update.** Nothing says whether updates are fetched
-  without being asked, or whether the built-in programs are updated with
-  xOS or apart from it.
 
 ### Before stage 10, parking
 
@@ -309,9 +292,9 @@ choice is a deliberate one.
 
 ### What xOS requires of a program
 
-- What xOS does with a program that does not keep to the three that can
-  only be seen while it runs: answering promptly, giving back memory, and
-  reading what an older version saved.
+- What xOS does, beyond recording it and showing it in the settings, with
+  a program that does not answer promptly, give back memory or read what
+  an older version saved.
 - How xOS holds a program to running only when needed, and to giving back
   what it is not using.
 

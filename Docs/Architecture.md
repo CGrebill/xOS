@@ -147,7 +147,8 @@ person acted. There are two exceptions, and both are fixed by what is in
   mode. A program that draws for itself is given a blank area. Display
   also shows notifications, and handles the clipboard and its history: a
   program is handed what was copied only at the moment the person pastes
-  into it.
+  into it. Display does not draw a part of an interface that has no name,
+  and draws only words that come from a program's language files.
 - **Parking** watches memory. When memory runs out it picks the program
   the person has gone longest without using, and has it ended. What that
   program saved of where it was is already in its own folder, put there
@@ -171,8 +172,9 @@ person acted. There are two exceptions, and both are fixed by what is in
   little longer each time. A program it does not restart.
 - **Accounts** knows the people: their passwords, who is signed in and who
   is an administrator.
-- **Updates** unpacks program files into `/Programs`, fetches updates for
-  programs and for xOS, and takes the snapshot before each one.
+- **Updates** unpacks program files into `/Programs`, checking first what
+  each file shows. It looks for updates to programs and to xOS, installs
+  one when an administrator says so, and takes the snapshot before each.
 
 ## Walking through it
 

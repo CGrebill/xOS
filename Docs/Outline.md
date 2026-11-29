@@ -477,6 +477,13 @@ How a program is given more:
   it.
 - A folder can be picked too. The program is then given everything in it,
   the folders inside it and files added later included.
+- A program is given a file as it is now. Older versions of a file are
+  reached only by the person, through the file manager.
+- When a person stops sharing a file, that takes effect at once.
+  Filesystem checks the person's permission each time a file is used.
+- The window for picking a file, and the question an administrator
+  approves, are shown only by xOS itself. A copy of either drawn by a
+  program gives that program nothing.
 - A capability for a file lasts until the person revokes it or it expires.
   Access keeps it, so a program's list of recent files works. It shows in
   the settings like any other capability.
@@ -980,6 +987,11 @@ What it cannot do:
 - A file that arrives over the network, such as a download or an
   attachment, goes through the conversion program as well. The browser
   may come to do this itself.
+- Until it is converted, such a file keeps the name it arrived with, such
+  as `Song.mp3`. Its type is `Data`, and the conversion program is the
+  program that opens it. Opening it in the file manager converts it.
+- The conversion program takes a whole folder at once, as the contents of
+  an archive need.
 
 ## Users
 
@@ -987,6 +999,12 @@ What it cannot do:
   that is not a person, and no all-powerful account.
 - Each person signs in with their own password, at a sign-in screen. The
   screen shows the names of the people who use the computer.
+- Once xOS is running, a password is typed only after the person presses
+  the Meta key and P. No program ever receives that key press. A box
+  drawn by a program to look like xOS asking for a password is then never
+  typed into.
+- Wherever xOS asks for a password, it shows on screen that the Meta key
+  and P are to be pressed, so nobody has to remember it.
 - Only one person is signed in at a time. For another person to use the
   computer, the first signs out.
 - Signing out closes all of the person's programs. They are closed
@@ -1189,18 +1207,32 @@ person uses. It is not asked of drivers and xOS services.
   using. With nothing to do it is suspended, and has none of the
   processor. Memory it does not need is freed.
 
-What these rest on:
+How a program is held to these:
 
 - Whether a program builds is checked by its developer's own build.
-  Keeping to the requirements is the developer's responsibility.
-- When a program is installed, xOS checks what the program file itself
-  shows: that every part of its interface has a name, and which SDK it
-  was built with.
-- A program can carry a mark that says it has passed xOS's checks. A
-  program without the mark is unverified.
-- The mark is not paid for. A program is given it when every check
-  passes.
-- The groundwork for the mark is laid from the start.
+  Keeping to the requirements is the developer's responsibility. xOS does
+  not rely on that alone. It holds a program to them in three ways.
+- First, a requirement is enforced by the part of xOS that does the work,
+  while the program runs:
+  - Display does not draw a part of an interface that has no name.
+  - Display draws only words that come from the program's language files.
+  - The library does the saving. When a program is reopened, the library
+    compares what the program reopened with the list of what was open.
+- Second, xOS records what a program does: whether it answers promptly,
+  gives back memory when asked, and comes back from being parked. Logging
+  keeps this for each program, and the settings show it.
+- Third, when a program is installed, xOS checks what the program file
+  itself shows, such as that every part of its interface has a name, and
+  which SDK it was built with. A program that fails is refused.
+- These are about how well a program is made. What keeps a program from
+  doing harm is its capabilities, which hold however it was built.
+- A program is verified when it has kept to the requirements on this
+  computer. That is worked out from the record of what it has done. Until
+  then it is unverified.
+- Nobody hands the mark out and nothing is paid for it, so there is no key
+  to steal.
+- A place is kept in the program file for a signed mark, in case checks
+  run somewhere else are added later.
 
 ### Software written for other systems
 
@@ -1494,6 +1526,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
 
 - xOS is updated the same way as a program: by a single file, downloaded
   from wherever xOS is published.
+- xOS looks for updates by itself, to xOS and to each program, and tells
+  an administrator. Nothing is installed until an administrator says so.
+- Each built-in program is updated on its own, like any other program in
+  `/Programs`, and not together with xOS.
 - A snapshot of the system is taken first, as described under
   [Snapshots](#snapshots).
 - Nothing is asked about parked programs before an update, to xOS or to

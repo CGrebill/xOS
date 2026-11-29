@@ -40,6 +40,9 @@ These hold in every stage.
 6. **Try the real computer early and often.** From stage 1 on, each
    finished stage is also started on the owner's desktop from a USB drive.
    Starting from a USB drive touches none of the computer's own drives.
+   From stage 5 on, xOS can write to a drive. On the owner's desktop it
+   writes only to the SATA SSD set aside for xOS, and never to the other
+   drive.
 7. **Encryption is never written by hand.** Where xOS encrypts, signs or
    checks a signature, it uses established, examined code. Everything
    around it is xOS's own.
@@ -238,8 +241,8 @@ under [Kernel](Outline.md#kernel) and
 - Connections: memory shared by two sides, made when a capability is given
   and removed when it is revoked.
 - Waking whoever a message is for.
-- The start of the library that programs are written with: sending,
-  receiving, and waiting for an answer without stopping.
+- The library's part in it: sending, receiving, and waiting for an answer
+  without stopping.
 
 **Decide first.**
 
@@ -285,7 +288,8 @@ desktop has, so these drivers are written once and serve both.
 **Done when.** Keys typed reach a test program, a block of the drive can be
 read and written, and a driver stopped on purpose comes back by itself,
 with its stopping and its restart found in Logging's records. All of it is
-repeated on the real desktop.
+repeated on the real desktop, where the drive written to is the SATA SSD
+set aside for xOS and no other.
 
 **Size.** Large. USB is the larger half.
 
@@ -301,7 +305,7 @@ repeated on the real desktop.
 - The hierarchy: `/System`, `/Programs`, `/Users`, `/Volumes`.
 - Snapshots, file versions kept to a limit, and instant copies.
 - Starting xOS from the files in `/System` on the drive, in place of the
-  bundle from stage 3.
+  First Programs file from stage 3.
 
 **Decide first.**
 
@@ -372,6 +376,11 @@ as it was. A program that provides no saving does not build.
   person's place.
 - The clipboard and its history, in Display.
 - The system tray, and background services showing in it.
+- The power menu, with Restart and Shut Down. Hibernate comes in stage 10.
+- An administrator setting a new password for someone who has forgotten
+  theirs.
+- The notification each time a driver or a service is restarted, which
+  has had nowhere to show until now.
 - Permissions for people on files, private by default, with sharing in
   place.
 
@@ -408,6 +417,13 @@ files.
 - What happens when a program crashes.
 - A program reading what an older version of itself saved, or being given
   only what was open.
+- Connecting a program to its background service, or to a program that
+  extends it, with the question asked at install.
+- Showing, revoking and expiring capabilities in the Settings program.
+- Installing a driver that does not ship with xOS.
+
+Updates are taken from a file in this stage. Fetching them comes with the
+network, in stage 13.
 
 **Decide first.**
 
@@ -437,11 +453,12 @@ refused. A bad update to xOS is rolled back at startup.
   program is parked.
 - Never parking a driver or a service, and parking last a program that
   says it is busy.
-- The notification, with its two choices.
+- The notification, which says a program was parked and offers to reopen
+  it.
 - Reopening a parked program, which is starting it and letting it pick up
   from what it saved. It is the same after a restart.
-- Hibernate. Sleep is added on the real desktop, since it depends on the
-  hardware.
+- Hibernate. Sleep depends on the hardware and waits for the rest of
+  power management, under "What comes after".
 
 **Done when.** With QEMU given little memory, opening one program too many
 parks the least recently used one, and it reopens where it was. A program
@@ -452,7 +469,7 @@ back everything that was open.
 
 ### Stage 11: Search, Converter, Backup and Debugger
 
-**Goal.** The remaining built-in programs.
+**Goal.** Search, and three more of the built-in programs.
 
 **Builds.**
 
@@ -497,8 +514,12 @@ encrypted.
 - `/System` closed to anyone who is not an administrator.
 - Recovery: the recovery environment, started from a USB drive in the
   format UEFI reads, and the recovery key beside it, which is tied to the
-  installation and not to the computer. After an update, the reminder
-  that the recovery drive is out of date.
+  installation and not to the computer. From it: setting new passwords,
+  rolling back to a snapshot, installing xOS again while keeping files,
+  and restoring from a backup.
+- Moving the recovery key off the system, with xOS then deleting its own
+  copy, and Access refusing to hand the key to any program.
+- After an update, the reminder that the recovery drive is out of date.
 - The installer: started from a USB drive, asking for the drive and the
   first person.
 
@@ -527,6 +548,8 @@ and the computer's other drive is found exactly as it was.
 - Wi-Fi on the desktop's wireless card, with the file from its maker that
   the card needs.
 - Joining a protected wireless network.
+- Fetching updates, for programs and for xOS, from where each is
+  published.
 
 **Decide first.**
 

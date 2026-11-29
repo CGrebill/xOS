@@ -52,13 +52,11 @@ seen to go wrong when xOS runs, and none has been changed.
   `System/Kernel/Source/program_file.rs`, the comment says that each place
   holding an address lies inside a piece "and the address it holds is
   inside the program". Only the first half is checked.
-- **A program is not told that a thread was not started.** The kernel
-  answers the call, in `System/Kernel/Source/calls.rs`, and the library
-  drops the answer, in `System/Library/Source/main.rs`. Whether a program
-  should be told is an open decision. The comment in `calls.rs` also
-  leaves out one case: the answer is "not started" when the program has
-  already ended or been stopped, as well as when it has as many threads as
-  it may.
+- **A comment leaves out when a thread is not started.** The comment on
+  Start Thread in `System/Kernel/Source/calls.rs` says the answer is "not
+  started" when the program has as many threads as it may. It is also "not
+  started" when the program has already ended or been stopped. Whether a
+  program should be told at all is in the open decisions.
 - **Three comments say something the code does not do.**
   - `System/Library/Source/main.rs` begins "A program cannot reach the
     kernel directly." As built it can, as the first item on this page

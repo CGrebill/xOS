@@ -35,7 +35,8 @@ first.
 
 ## Where things stand
 
-The design is done. Four stages of the build plan are finished, each seen
+The design is recorded in the outline, and what is not yet decided is in
+the open decisions. Four stages of the build plan are finished, each seen
 in QEMU and, from stage 1 on, seen by the owner on the real desktop,
 started from a USB drive:
 

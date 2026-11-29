@@ -61,10 +61,10 @@ and the messages that pass between programs and services. This holds
 because every program is one of xOS's own, or built with xOS's SDK, or
 running inside the compatibility program.
 
-Through the library a program can ask the kernel for four things: to start
-another thread, to end the thread that asks, to end the whole program, and
-to rest for a length of time. Everything else a program does, it does by
-talking to a service.
+So far a program can ask the kernel, through the library, for four
+things: to start another thread, to end the thread that asks, to end the
+whole program, and to rest for a length of time. The rest of what a
+program does, it does by talking to a service.
 
 The library also does three things for every program, without the
 program asking:
@@ -119,10 +119,11 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 ## What each service does
 
-- **Access** gives out every capability. It shows the window for picking a
-  file, asks the person the first time a program reaches for something
-  such as the camera, and keeps the record that the Settings program
-  shows. Revoking or expiring a capability is done here.
+- **Access** gives out every capability that is asked for. What a program,
+  a driver or a service starts with is given by Supervisor. Access shows
+  the window for picking a file, asks the person the first time a program
+  reaches for something such as the camera, and keeps the record that the
+  Settings program shows. Revoking or expiring a capability is done here.
 - **Filesystem** keeps the files and their metadata. It is copy on write,
   which is what makes snapshots, file versions and instant copies
   possible. It encrypts everything, with a separate lock on everything
@@ -182,9 +183,9 @@ person acted. There are two exceptions, and both are fixed by what is in
 ### Opening a document
 
 1. In Files, the person opens a document.
-2. That counts as the person picking the file. Access finds the program
-   set as that person's default for the file's type. If there is none, it
-   asks which to use.
+2. That counts as the person picking the file. xOS finds the program set
+   as that person's default for the file's type. If there is none, it asks
+   which to use.
 3. Supervisor starts the program, with its five connections.
 4. Access gives the program a capability for that one file. The kernel
    makes the connection.
@@ -205,9 +206,12 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 ### Running out of memory
 
-1. Parking sees that memory has run out.
-2. It picks the program the person has gone longest without interacting
-   with, leaving out any the person has listed as exceptions.
+1. Parking sees that memory has run out. It first asks programs to give
+   back memory they can rebuild.
+2. If that is not enough, it picks the program the person has gone longest
+   without interacting with. It leaves out drivers, services and any
+   program the person has listed as an exception, and it leaves until last
+   any program that says it is busy.
 3. That program's saved state is already on the drive. The library wrote
    it five seconds after each change, and at once when the person
    switched away. It is in
@@ -258,8 +262,8 @@ person acted. There are two exceptions, and both are fixed by what is in
    it lists, drafts of unsaved work included, and the library puts the
    interface back exactly as it was.
 5. If the program was updated in between and cannot read the exact part,
-   it is given only what was open. The same happens when a program has
-   crashed twice running on being reopened.
+   it is given only what was open. The same happens when a program that
+   crashed crashes again on being reopened.
 6. Anything that was halfway through, such as a download, starts again,
    unless the program's author made it able to resume.
 

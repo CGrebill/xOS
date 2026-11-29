@@ -1,8 +1,8 @@
 # xOS outline
 
-This is the map of xOS: each area of the design, what has been decided in
-it, and what is still open. Decisions are recorded as the owner states them.
-Nothing here is decided by convention or by default.
+This is the map of xOS: each area of the design, and what has been decided
+in it. Decisions are recorded as the owner states them. Nothing here is
+decided by convention or by default.
 
 This document holds decisions and nothing else. Two others stand beside
 it:
@@ -220,8 +220,8 @@ What follows from it:
   Wait            rests the thread that asks for a length of time
   ```
 
-- Programs have no call for writing on the screen. The kernel itself
-  reports what each program is given.
+- Programs have no call for writing on the screen. Until there is a
+  desktop, the kernel itself reports what each program is given.
 - Nothing a program hands the kernel is trusted. A program that asks for
   something the kernel does not offer is stopped.
 - The kernel refuses a call that does not come through the library.
@@ -231,8 +231,12 @@ What follows from it:
 
 ### What the kernel writes on the screen
 
-- The kernel reports by writing on the screen and in no other way. It does
-  not write to a serial port.
+What follows is how the kernel reports until there is a Logging service to
+take its records and a desktop to show them. After that the screen is
+Display's, and the kernel writes on it only as a last resort.
+
+- Until then, the kernel reports by writing on the screen and in no other
+  way. It does not write to a serial port.
 - The writing is done by the last-resort writer. It draws white letters on
   a black screen. It clears the screen first, then writes from the top
   left. When the screen is full, it clears it and starts again from the
@@ -364,10 +368,10 @@ How a program is given more:
 - Only xOS gives a program a capability, and only when a person acts.
   Programs never pass capabilities to each other. If a program holds
   something, a person gave it.
-- One service gives out every capability. A program asks it for what it
-  wants, such as the window for picking a file, or the camera. That service
-  decides, asks the person where that is called for, and keeps the record
-  that the settings show.
+- One service, Access, gives out every capability that is asked for. A
+  program asks it for what it wants, such as the window for picking a file,
+  or the camera. Access decides, asks the person where that is called for,
+  and keeps the record that the settings show.
 - A program gets one of a person's files by the person picking it. The
   program asks xOS to show the window for opening or saving. xOS shows that
   window itself, and the person's pick hands the program a capability for
@@ -397,12 +401,12 @@ How a program is given more:
 
 What is given without a person acting:
 
-- The built-in programs need more than the five to do their jobs: the file
+- The built-in programs need more than the five to do their jobs. The file
   manager has to see a person's files, the settings program has to change
   settings, the conversion program has to read drives in other formats, and
-  the terminal has to reach everything. They ship with those capabilities
-  already given. Each lists them in its `Info` folder, like any other
-  program.
+  the terminal has to reach everything. The same goes for Activity, Backup,
+  Logs and the Debugger. They ship with those capabilities already given.
+  Each lists them in its `Info` folder, like any other program.
 - A driver or a service lists the capabilities it needs in its `Info`
   folder. Supervisor gives it exactly those when starting it. No person
   acts. Because drivers and services live in `/System`, only an
@@ -410,9 +414,6 @@ What is given without a person acting:
 
 ### Between programs
 
-- No two programs can talk to each other of their own accord. A connection
-  between two programs is only ever made by xOS itself, in the two cases
-  below.
 - What a person needs to move between programs goes through xOS. Copying
   hands the thing to xOS. A program receives it only at the moment the
   person pastes into it, so no program can quietly read what was copied.
@@ -420,6 +421,9 @@ What is given without a person acting:
 - The clipboard is handled by Display, the same service that draws the
   desktop. Display also keeps the history of what was copied. See
   [Clipboard](#clipboard).
+- No two programs can talk to each other of their own accord. A connection
+  between two programs is only ever made by xOS itself, in the two cases
+  that follow.
 
 The Debugger:
 
@@ -506,8 +510,8 @@ The saved state:
   by itself: a program opened after being closed always starts with a
   clean slate.
 - A program that opens nothing of its own, such as a calculator, says so.
-  The library then keeps only the exact part for it, and the first part is
-  not used.
+  The library then keeps only the exact part for it, and the list of what
+  was open is not used.
 - The saved state is kept in the program's own folder, with that person's
   settings for the program:
 
@@ -543,8 +547,9 @@ What the library does:
 
 Which part is used:
 
-- A program parked because memory ran out, or by Hibernate, is reopened
-  from the exact part, exactly where it was.
+- A program parked because memory ran out, or by Hibernate, or by the
+  person with the Park button, is reopened from the exact part, exactly
+  where it was.
 - A program that crashed is reopened from the exact part once. If it
   crashes again on reopening, it is given only what was open, so that a
   bad state cannot trap it in a loop.
@@ -739,7 +744,7 @@ What it cannot do:
       Access/        gives out capabilities
       Filesystem/    files, snapshots, versions and encryption
       Display/       draws every program's interface and the desktop
-      Parking/       chooses what to park and writes it to storage
+      Parking/       chooses what to park, and has it ended
       Network/       the network
       Sound/         plays and records sound
       Logging/       collects and saves the records of what xOS and its
@@ -797,8 +802,7 @@ What it cannot do:
 
 - Files that cross between xOS and other systems are handled by a conversion
   program, which turns an extension into a type and back. It converts only
-  the files the person chooses. It may be possible to set it to convert
-  automatically.
+  the files the person chooses.
 - A drive in another system's format is touched only by the conversion
   program. The rest of xOS does not read or write it.
 
@@ -1189,8 +1193,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Accessibility is built in at the level of the system. Because programs
   describe their interfaces as data, the system knows every button and
   label in every program.
-- A screen reader, larger text and high contrast therefore work across all
-  programs, without each program having to do anything.
+- A screen reader, larger text and high contrast therefore work wherever
+  the system draws the interface. A program has only to name its parts.
 
 ## Logging, tracing and debugging
 
@@ -1200,8 +1204,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   to have it written down somewhere.
 - They are for anyone who uses xOS. They are of most use to developers and
   to the people working on xOS itself.
-- All of the code for them is in a separate program of its own: the
-  collecting, the saving and everything else. The kernel stays small.
+- The collecting and the saving are the work of a separate program of its
+  own, so that the kernel stays small.
 - Where the kernel, or the passing of messages, needs a small addition to
   make this possible, the addition is allowed.
 - That program is a service, Logging. It collects the records and saves
@@ -1309,7 +1313,7 @@ xOS ships with these programs. They live in `/Programs` like any other:
   `System/Services` and `Programs` do not exist yet.
 - A test program has a folder of its own in `Tests`. Trespass is the one
   exception: it is one folder holding fifteen small programs, one for each
-  thing a program must not be able to do.
+  thing a program must not be able to do, or to harm the kernel by doing.
 - Inside `Build`, the Workshop keeps two folders of its own: `Drive`, laid
   out as the drive xOS is started from, and `QEMU`, for QEMU's own files
   and the latest picture of its screen.

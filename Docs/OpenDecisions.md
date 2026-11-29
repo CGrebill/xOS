@@ -12,10 +12,12 @@ today, which the owner has not yet confirmed or changed.
 
 ## Contents
 
+- [Found in review](#found-in-review)
 - [Hardware](#hardware)
 - [Starter](#starter)
 - [Kernel](#kernel)
 - [Memory](#memory)
+- [Filesystem](#filesystem)
 - [Users](#users)
 - [Programs](#programs)
 - [Interface](#interface)
@@ -23,6 +25,237 @@ today, which the owner has not yet confirmed or changed.
 - [Updating xOS](#updating-xos)
 - [Building xOS](#building-xos)
 - [Areas not yet discussed](#areas-not-yet-discussed)
+
+## Found in review
+
+All five documents were read end to end for decisions that clash with each
+other, and for things the design quietly relies on without saying so. What
+was found is here, grouped by the stage of the build plan that cannot be
+built until it is settled. Each item says what pulls against what.
+
+### Before stage 4, connections
+
+- **What the kernel checks, and what a service checks.** The outline says
+  a capability is enforced by the kernel, in one place, so that a service
+  cannot forget to. The kernel can only decide whether two parts are
+  connected at all, and it does not look at the messages. Which file,
+  which site, which person, and playing against recording all have to be
+  checked by Filesystem, Network and Sound. Either the services enforce
+  the fine detail, and the outline says so, or every single file is a
+  connection of its own.
+- **Which programs the kernel takes orders from.** A program has four
+  calls. Nothing says how Supervisor starts and ends programs, how Access
+  has a connection made or removed, how Display says which program is in
+  use, how a driver reaches its device, or how Parking learns that memory
+  is short. Nor how the kernel knows that it is Supervisor asking and not
+  some other program.
+- **What the kernel's five jobs leave out.** The list is closed, yet the
+  design needs the kernel to tell Supervisor when a program stops, to give
+  Activity its figures, to hand records to Logging and to help the
+  Debugger. Each is small. Together they are a sixth job that is not on
+  the list.
+- **Who restarts Supervisor.** Supervisor restarts every driver and
+  service that crashes. The kernel starts the first programs and no
+  others. Nothing restarts Supervisor itself.
+- **A program runs for a person.** Capabilities say what a program may do,
+  and permissions say what a person may do. Nothing says that a program is
+  also held to the permissions of the person it is running for. Without
+  that, Files or Search, which can see files, would show one person
+  another's.
+- **More than one person signed in.** This was already open. It is here
+  because a dozen decided things assume the answer: "the program the
+  person is using", "the current person's folder", one clipboard, one
+  sign-in before xOS starts. It shapes what a message has to carry.
+
+### Before stage 5, Supervisor and the first drivers
+
+- **Fencing in a driver.** A driver is to hold only what its `Info` lists,
+  and nothing installed is ever added to the kernel. A device that can
+  write to memory directly can reach all of it, unless the processor is
+  set to fence it in. That needs hardware the outline does not require,
+  and work from the kernel that is not on its list.
+- **The date and the time.** They are listed as something nothing waits
+  on. Logging's records, the dates on files, the 30 days records are kept,
+  and the `Changed:` filter all need them, from stage 5 on.
+- **Time used on a program's behalf.** Shares are counted by program, and
+  the parts of xOS always get time. All drawing, file work and networking
+  is done by those parts for programs. A program at the lowest level that
+  floods Display with work spends unlimited time at the highest. And a
+  music player in the background shares one tenth with everything else.
+
+### Before stage 6, the filesystem
+
+- **The keys.** Each person's folder stays locked until they sign in.
+  Against that: a file shared in place sits inside its owner's locked
+  folder; an administrator can see and search everyone's files; and
+  nothing says whether an administrator's key is always in use or only on
+  a deliberate act. Making someone an administrator, and unmaking one, are
+  not covered either. This has to be settled before the layout on the
+  drive is.
+- **What Starter has to be able to do.** The kernel lives in `/System`, on
+  the encrypted drive, and Starter shows the sign-in screen. So Starter
+  needs to read xOS's own filesystem and unlock it, with no Filesystem
+  service running. It also has to hand the kernel enough programs to
+  reach the drive at all: Supervisor, the drive's driver and Filesystem.
+  The list of people has to be readable before the drive is unlocked,
+  which is a second thing left unencrypted. The keyboard's layout at that
+  screen is not decided.
+- **Who holds the keys when Filesystem restarts.** A service that crashes
+  is restarted and carries on. Filesystem holds every key in its memory,
+  and the password is gone by then.
+- **What a snapshot of the system covers.** `/System` holds xOS itself,
+  and also the settings, the people, the records and any driver installed
+  since. Rolling all of that back brings back old passwords and removed
+  people. Rolling back only xOS itself needs saying. Starter is outside
+  any snapshot. A program updated since may need a newer xOS than the one
+  rolled back to. Nothing says who may choose to roll back, or what shows
+  the choice.
+- **What counts as a change, for file versions.** Three older versions
+  are kept. The library writes saved states and drafts every five seconds,
+  and records are written all the time. If each write is a version, three
+  versions last fifteen seconds. Nothing says which files are versioned,
+  or whether saving a document is all or nothing.
+- **A program's reach inside its own folder.** A program can read and
+  write its person's folder. Its records are kept there, though it is
+  meant only to send them and never to read them back. Its capabilities
+  are "kept with its settings", where it could copy one and put it back
+  after the person revoked it.
+- **No driver for USB storage.** The order of drivers has none. The
+  recovery drive, Converter, Backup and `/Volumes` on the owner's desktop
+  all need one. From stage 6 xOS starts from its own drive, and it is not
+  installed on the desktop until stage 12, so for six stages there is no
+  way to try it on the real computer, which rule 6 asks for.
+
+### Before stage 8, people and the desktop
+
+- **What a capability for a file names.** The path, or the file itself. By
+  path, a different file put there becomes readable unpicked. By the file,
+  a capability and a draft can outlive what they belong to. Also not
+  said: reading against changing, older versions, a whole folder, and
+  whether un-sharing is checked each time.
+- **What makes a built-in program xOS's own.** Terminal ships with the
+  power to reach everything, and lives in `/Programs` like any program.
+  Nothing stops an installed program from listing the same in its `Info`,
+  or from replacing Terminal through the administrator's override.
+- **An update can widen what was agreed.** An update replaces `Info`,
+  which holds the list of what a program may ask for and the sites it may
+  reach. A yes to one site can become a yes to more, unasked. The
+  administrator's override of a signature hands every stored yes to a
+  different author.
+- **Connected programs pass on what they hold.** Capabilities cannot be
+  passed, but contents can. A program can hand a picked file to its
+  extension, and an extension with the network can send it on. One
+  administrator's answer at install covers every other person's files.
+  Nothing says whether a built-in program with wide powers can be
+  extended.
+- **Background services.** xOS does not close one itself. Yet parking ends
+  whichever program was touched least, which is always the one with no
+  window, and signing out closes every program. Nothing says what starts
+  one, whether one has to provide saving, or how the question asked at
+  install fits with the question asked "the first time". The word
+  "service" also now means two different things.
+- **Closing, and windows.** A program is closed by a button on a window.
+  Nothing says what happens when a program has several windows, and the
+  three buttons beside Park were never decided. Signing out is to save
+  first, and a program can also be ended at any moment.
+- **Work kept as a draft is seen by one program only.** The document on
+  the drive stays as it was. Backup, search, sharing and every other
+  program see the old one. Nothing says how a person throws a draft away.
+- **No lock.** There is no locked screen, no question on waking from
+  Sleep, and no way to sign out in the power menu. Sleep keeps every key
+  in memory. A program can also draw a convincing copy of a password
+  question, since every interface looks alike.
+- **After the power is cut.** Saved states are still on the drive. Nothing
+  says whether a program then comes back as if it had crashed, been
+  closed, or been parked.
+- **Everyday needs outside the five capabilities.** Playing a sound,
+  opening a link in the browser, showing a notification and reading the
+  date are none of the five, and none is a "larger thing" to ask a person
+  about.
+- **Each person's settings inside `/System`.** `/System` is closed to
+  anyone who is not an administrator, and each person's own system
+  settings are kept inside it.
+- **What the requirements rest on.** A program that does not provide
+  saving, or names for its parts, "does not build". The build is the
+  developer's own. Nothing at install can tell. "No data is lost" and "the
+  screen reader works in every program" rest on that.
+
+### Before stage 9, programs
+
+- **Removing a program removes other people's work.** Drafts and saves are
+  in the program's folder so that nothing is left behind. An administrator
+  who removes a program destroys them for everyone, unasked. Some things
+  are left behind all the same: each person's choice of default program,
+  files of a subtype the program defined, its snapshot, and its
+  background service.
+- **Files that arrive over the network.** Only Converter turns an
+  extension into a type, for files a person chooses. A download, an
+  attachment and the contents of an archive all arrive inside other
+  programs.
+- **The licence, and programs by other people.** xOS is under the GPL,
+  version 3 only. Every program is joined to xOS's library, and a small
+  part of the library is built into each. With no exception stated, that
+  may oblige every program to be under compatible terms. This needs
+  checking by someone who knows the law.
+- **Who starts an update.** Nothing says whether updates are fetched
+  without being asked, or whether the built-in programs are updated with
+  xOS or apart from it.
+
+### Before stage 10, parking
+
+- **Memory for the work of parking.** Parking, Display's notification and
+  a last write all need memory at the moment there is none. Programs are
+  chosen by how long they went untouched, not by size, so one growing
+  program in use pushes out all the rest. Things that are never parked
+  can fill memory too.
+
+### Before stage 12, locks and the installer
+
+- **Moving the recovery key.** No program can be given the key. It is to
+  be moved to a USB drive in UEFI's format, or to cloud storage, and
+  either means a program holds it. Only Converter touches a drive in
+  another format.
+- **Deleting the recovery key.** xOS deletes its copy once the key is
+  moved. Older versions of files and snapshots are kept automatically, so
+  the copy may live on in them.
+- **The key that is never moved.** The installer asks two things only,
+  and nothing makes an administrator take the key. The drive opens only
+  with the security chip. A motherboard that fails, a chip that is
+  cleared or a firmware that is changed then leaves the only key on a
+  drive that will not open.
+- **Whether a security chip is required.** The design leans on one
+  throughout. The hardware it requires is x86-64-v3 and UEFI.
+- **Backups.** Nothing says whether a backup drive is encrypted or what
+  opens it. Backups are the answer to a failed computer, and are in a
+  format only xOS reads.
+- **A drive in a new computer.** The recovery key opens the drive
+  anywhere. Nothing ties the drive to the new computer's chip afterwards.
+
+### Before stage 16, the browser
+
+- **What Blink needs that xOS forbids.** A browser engine keeps each web
+  page in a walled-off part of itself with fewer rights, and makes
+  runnable code while it runs. A program on xOS cannot give a part of
+  itself less than it holds, and its runnable code is fixed when it
+  starts. Either xOS gains those two abilities, or a web page that breaks
+  out holds everything the browser holds.
+
+### Principles that pull against decisions
+
+These may each have been chosen knowingly. They are listed so that the
+choice is a deliberate one.
+
+- "No all-powerful account", against an administrator who holds every
+  key, sees every file, and has a terminal with all the power there is.
+  The first person, the daily one, is an administrator.
+- "Nothing is left behind", against "no data is lost", when a program is
+  removed.
+- "No notification has to be dealt with by hand", against the questions
+  xOS asks: the first use of the camera, which program opens a file, an
+  administrator's confirmation.
+- "No cruft and no excess", against two whole modes for the desktop.
+- "Have it written down somewhere", against a program's records going
+  when the program is removed.
 
 ## Hardware
 
@@ -61,9 +294,8 @@ today, which the owner has not yet confirmed or changed.
   the newer form of ACPI's tables, the one that has existed for as long as
   x86-64-v3 processors have, and stops with a message on a computer that
   offers only the older form.
-- What the kernel does when there is no memory left to hand out. As first
-  built it stops, with a message. Parking is the answer decided for this,
-  and parking is not built yet.
+- What the kernel does when there is no memory left to hand out, until
+  parking is built. As first built it stops, with a message.
 
 ### Sharing out processor time
 
@@ -107,6 +339,10 @@ today, which the owner has not yet confirmed or changed.
   the kernel can run. As first built it stops, with a message that says
   which.
 
+### Programs that talk
+
+- The shape of a message.
+
 ### What the kernel writes on the screen
 
 - The wording of the line that says how many cores are not shown. As first
@@ -136,10 +372,13 @@ today, which the owner has not yet confirmed or changed.
 
 - What is done when memory runs out and nothing can be parked.
 
-## Users
+## Filesystem
 
-- Whether more than one person can be signed in at once, and what becomes
-  of one person's programs when another signs in.
+- Which other systems' formats the conversion program reads first.
+- Whether the conversion program can be set to convert without being
+  asked each time.
+
+## Users
 
 ### Recovery
 
@@ -187,10 +426,16 @@ today, which the owner has not yet confirmed or changed.
 
 - Where the system tray sits in each of the two modes.
 
+### Terminal
+
+- The first set of commands.
+
 ## Logging, tracing and debugging
 
 - How the kernel hands over its records, and what small addition to the
   kernel that needs.
+- How the records are read before there is a desktop to show them on, and
+  before there is a filesystem to keep them in.
 
 ### Debugger
 
@@ -234,7 +479,8 @@ System:
 Interface:
 
 - The detailed look and layout of the desktop, the launcher, the
-  notification pane and the sign-in screen.
+  notification pane and the sign-in screen, and of windows and the parts
+  interfaces are made of.
 - Keyboard shortcuts, other than those for search and for the history of
   the clipboard.
 

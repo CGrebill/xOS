@@ -126,8 +126,10 @@ in `/System` or ships with xOS, not by anything a program can ask for:
 
 ## What each part does and does not do
 
-Each entry is taken from the outline. Every job has one part that does
-it. Where two parts share one, the entry says how the work is split.
+Each entry is taken from the outline. Where two parts share a job, the
+entry says how the work is split. A few jobs have not yet been given to a
+part, and those are listed in the open decisions, under
+[Found in the final review](OpenDecisions.md#found-in-the-final-review).
 
 ### Starter
 

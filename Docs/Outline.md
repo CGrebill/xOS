@@ -199,8 +199,9 @@ Once xOS has its own filesystem:
 - What Starter hands the kernel is in a fixed form that carries a number,
   so that any Starter can start a kernel from before it or after it.
 - Starter treats everything it reads from its own part of the drive as
-  untrusted: the names, the layout, the kernel's note, which snapshot to
-  start from, and each person's locked key.
+  untrusted: the names, the layout, which snapshot to start from, and
+  each person's locked key. It treats the kernel's note, which is in the
+  firmware's small storage, the same way.
 
 ## Kernel
 
@@ -276,8 +277,9 @@ Once xOS has its own filesystem:
   3. everything else, sharing equally.
 - The share is counted per program, not per thread. A program that starts a
   hundred threads gets the same share as a program with one.
-- A program and its background services count as one program for the
-  share. A program does not get more by splitting itself up.
+- A program, its background services and any program it has started
+  count as one program for the share. A program does not get more by
+  splitting itself up.
 - Shares matter only when there is not enough to go round. A core that
   would otherwise sit idle goes to whoever can use it.
 - When the program the person is using and everything else both want more
@@ -323,7 +325,9 @@ Once xOS has its own filesystem:
   starts, and no others. From there on, starting programs is Supervisor's.
 - Access is the one door for having a program started. The launcher,
   Files, search, a notification's offer to reopen, and a program that may
-  start another all ask Access, and Access asks Supervisor.
+  start another all ask Access, and Access asks Supervisor. So do
+  Accounts at signing in, Resources after Hibernate, Updates after an
+  update, the Terminal's `Start Program`, and Settings.
 - Access also works out which program opens a file, asks where there is
   no default, and has a link or a file opened in another program.
 - Supervisor gives every program the five capabilities it starts with. A
@@ -339,7 +343,8 @@ Once xOS has its own filesystem:
   and the person chooses to close it. An environment asks, through
   Access, when a person closes a background service from the system
   tray. Updates asks before it updates a program. Resources asks when
-  it parks a program. Accounts asks, for each of a person's programs,
+  it parks a program. Activity and the Terminal ask when a person closes
+  a program by hand. Accounts asks, for each of a person's programs,
   when that person signs out.
 - Supervisor remembers how each program last ended, whether closed,
   parked or crashed, and tells the library when the program next starts.
@@ -477,7 +482,7 @@ Display's, and the kernel writes on it only as a last resort.
 
 ## Drivers and services
 
-- A driver is an ordinary program that runs outside the kernel, and so is a
+- A driver is an ordinary program that runs outside the kernel. So is a
   service. One that crashes does not take the computer down.
 - There are two things called a service, and they are different. An xOS
   service is one of xOS's own, in `/System/Data/Services`. A background
@@ -492,12 +497,13 @@ Display's, and the kernel writes on it only as a last resort.
   automatically, and xOS carries on.
 - Supervisor asks each driver and each service for a sign of life. One
   that stays silent is treated as one that crashed.
+- A notification is shown every time a driver or a service fails and is
+  restarted.
+- When one keeps failing, each restart waits a little longer than the one
+  before.
 - One key combination goes from the keyboard's driver straight to
   Supervisor, and not through Display. It restarts Display, for when
   Display has stopped answering.
-- A notification is shown every time one fails and is restarted.
-- When one keeps failing, each restart waits a little longer than the one
-  before.
 - A program that was talking to a driver or a service that crashed is
   connected to it again by the library, once it has been restarted. The
   program does not have to notice. Anything that was halfway through comes
@@ -545,7 +551,7 @@ The services are listed under
   may talk to each other at all: where there is no capability, there is no
   connection. The detail within a connection is checked by the service at
   the other end: which file, by Filesystem; which site, by Network;
-  recording, by Sound.
+  playing and recording, by Sound.
 - Access decides every permission. It keeps the record of who has been
   given what, tells the service concerned, and takes a permission back
   when it is revoked. A service refuses whatever is not on the list Access
@@ -619,6 +625,9 @@ How a program is given more:
 - A program lists the larger things it may want, such as the network, the
   camera, the microphone and playing sound, in its `Info` folder. It can
   never use one it has not listed.
+- Playing a sound is among them, and is asked about the first time as
+  the camera is. The one sound that is not asked about is a
+  notification's, which xOS plays.
 - The first time a program reaches for one of those, xOS asks the person,
   and remembers the answer.
 - Having background services, and starting one when a person signs in,
@@ -641,8 +650,6 @@ What every program may do without asking:
 - The sound of a notification comes from the notification itself and not
   from the program. Display has Sound play it as it shows the
   notification.
-- Playing any other sound is asked about the first time, as the camera
-  is.
 - A program can have a link or a file opened in another program, but only
   as the result of the person's own click, and only through xOS. The
   click is on a privileged control. The program that asked is given
@@ -776,8 +783,8 @@ Programs that work together:
 - There is no swap.
 - When memory runs out, the program holding the most memory is parked.
   That holds even when it is the program in use.
-- A program and its background services count as one program for memory.
-  Parking a program ends its background services with it.
+- A program, its background services and any program it has started
+  count as one program for memory. Parking a program ends them with it.
 - There is no other order. A person with programs open that fill memory
   can close them. Parking keeps their work when they do not.
 - Exceptions can be set in Settings. Each person sets their own. A
@@ -1160,7 +1167,7 @@ What it cannot do:
 /Programs/Example Program/
     Data/        the program itself: the executable and the files it ships with
     Settings/    one folder per person: their settings and whatever else
-                 the program keeps for them; and Access's own folder
+                 the program keeps for them; and two folders of xOS's own
     Info/        information about the program, including the file
                  types it understands
 ```
@@ -1259,7 +1266,7 @@ What it cannot do:
   rest of `/System` stays closed to them.
 - `/System/Settings` has one folder for the whole computer and one for
   each person. Inside each is a folder for every driver or service that
-  keeps anything there:
+  keeps anything there. For example:
 
   ```
   /System/Settings/
@@ -1306,7 +1313,7 @@ What it cannot do:
                            drive, recovery drives and USB sticks
       exFAT Filesystem/    reads and writes exFAT: larger USB drives,
                            cameras and phones
-      NTFS Filesystem/     reads NTFS, and comes later
+      NTFS Filesystem/     reads NTFS, and comes second
       Display/       keeps the windows, the keyboard and the mouse, and
                      draws what is xOS's own
       Resources/     looks after memory and the processor: what each
@@ -1383,8 +1390,7 @@ What it cannot do:
   services. Updates, Accounts and Filesystem use FAT Filesystem for
   Starter's part of the drive and for a recovery drive.
 - A file that arrives over the network, such as a download or an
-  attachment, goes through Converter as well. The browser
-  may come to do this itself.
+  attachment, goes through Converter as well.
 - Until it is converted, such a file keeps the name it arrived with, such
   as `Song.mp3`. Its type is `Data`, and Converter is the
   program that opens it. Opening it in Files converts it.
@@ -1424,9 +1430,9 @@ What it cannot do:
 - Only one person is signed in at a time. For another person to use the
   computer, the first signs out.
 - Signing out closes all of the person's programs. They are closed
-  completely, but only after each has been stopped safely and its
-  unfinished work has been saved to the drive. xOS warns of this first,
-  and the person confirms.
+  completely, after each has had its last write: see
+  [How a program is parked](#how-a-program-is-parked). xOS warns of this
+  first, and the person confirms.
 - A person can be marked as an administrator. Changes that affect the whole
   computer are made by administrators, and xOS asks them to confirm.
 - Only an administrator can add a person.
@@ -1537,7 +1543,8 @@ What it cannot do:
   prepare one, from Recovery and a copy of the key file. That is
   copying files onto a USB drive and needs nothing made for it. The key
   file itself can only have come from the installation.
-- The same USB drive can serve as the installer.
+- Every recovery drive holds the installer, since the installer is a
+  program on Recovery's desktop.
 - After the recovery key has opened a drive in a different computer, Recovery
   offers to tie the drive to that computer's security chip, where it has one,
   so that it starts there without the recovery drive.
@@ -1774,10 +1781,9 @@ not asked of background services.
   which folder downloads go to. Something a person adjusts as part of
   what they are doing, such as the size of a brush or the zoom of a
   document, is a control, and stays in the program.
-- For a program that fills the screen, such as a game, its settings can
-  be shown over it, with the program showing through.
 - Settings can be opened from inside any program. It then opens small,
-  on that program's page, over the program.
+  on that program's page, over the program. Over a program that fills
+  the screen, such as a game, the program shows through.
 - A setting that needs the program's own code, such as signing in to a
   mail account or choosing a controller's buttons, is done by the program
   while Settings is open over it. Opened on its own, Settings shows such
@@ -1803,9 +1809,10 @@ How a program is held to these:
     passed as content.
   - The library does the saving. When a program is reopened, the library
     compares what the program reopened with the list of what was open.
-- The library draws inside the program, so those two checks run where a
-  program built to get round them can. They hold an honest program to the
-  rule. The check at install does not depend on the program.
+- The library runs inside the program. Its checks on drawing and on
+  saving therefore sit where a program built to get round them can reach
+  them. They hold an honest program to the rule. The check at install
+  does not depend on the program.
 - Second, xOS records what a program does. Display records a program that
   has stopped answering. Resources records whether a program gave back
   memory when asked. The library records whether it came back from being
@@ -2351,13 +2358,18 @@ xOS ships with these programs. They live in `/Programs` like any other:
   ```
   /Programs/Example Program/Settings/User1/Logs/    that person's records
                                                     for that program
+  /Programs/Example Program/Settings/Logs/          the program's record
+                                                    for the whole computer
+  /System/Settings/User1/Logs/                      the system's records
+                                                    about that person
   /System/Info/Logs/                                the records of the
                                                     kernel, the drivers and
                                                     the services
   ```
 
-- A program's records are therefore under that person's lock, and go when
-  the program or the person is removed. Nothing is left behind.
+- A person's records for a program are therefore under that person's
+  lock, and go when the program or the person is removed. Nothing is left
+  behind.
 - Settings holds a limit on how long records are kept. A new
   installation keeps them for 30 days.
 

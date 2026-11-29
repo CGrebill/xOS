@@ -91,7 +91,7 @@ connects them only when a capability says it may.
 - So capabilities are enforced in two layers. The kernel decides who may
   talk to whom. The service at the other end checks the detail, against
   the list Access gave it: Filesystem checks which file, Network which
-  site, Sound whether a program may record.
+  site, Sound whether a program may play or record.
 - The kernel makes and removes connections, starts and ends programs, and
   is told which program is in use, only at the word of a short named set
   of xOS's own services in `/System`: Supervisor, Access, Display,
@@ -151,7 +151,10 @@ Does:
   can start a kernel from before it or after it.
 - Treats everything it reads from its own part of the drive as untrusted.
 - Loads Repair, from the snapshot taken before the last update, where
-  two starts in a row have failed.
+  two starts in a row have failed. Where there is no snapshot at all, it
+  loads Repair from the current `/System`.
+- On a recovery drive, checks Recovery against xOS's signature and
+  starts it.
 
 Does not:
 
@@ -298,8 +301,8 @@ Does:
 - Tells the kernel that the desktop is up, once the environment has
   started.
 - Starts, stops or restarts a driver or a service when an administrator
-  asks in Activity. It refuses to stop the services xOS cannot run
-  without.
+  asks in Activity or in the Terminal. It refuses to stop the services
+  xOS cannot run without.
 
 Does not:
 
@@ -319,7 +322,9 @@ Does:
 - Is the one door for having a program started. The launcher, Files,
   search and a notification's offer to reopen ask Access, and Access asks
   Supervisor. A program can ask too, for a program its `Info` folder
-  names and an administrator agreed to at install.
+  names and an administrator agreed to at install. So do Accounts at
+  signing in, Resources after Hibernate, Updates after an update, the
+  Terminal and Settings.
 - Works out which program opens a file, asks where there is no default,
   and has a link or a file opened in another program.
 - Keeps the record of who has been given what, inside each program's
@@ -387,6 +392,7 @@ Does:
 - Makes and keeps the key that is a backup drive's own lock.
 - Counts saves a program makes close together as one version.
 - Makes every snapshot, keeps to the limit, deletes them and rolls back.
+  It always keeps the newest snapshot of xOS on the system's drive.
 - Keeps `/System` closed to anyone who is not an administrator, and
   records an administrator's reach into what is another person's. It
   sends that person a notification at their next sign-in.
@@ -404,23 +410,24 @@ Does:
 
 - Keeps the windows, the keyboard and the mouse, and puts on the screen
   what each program's library drew.
-- Draws what is xOS's own: system prompts, the window for picking a
-  file, notifications and the sign-in screen.
+- Draws what is xOS's own: every system prompt, the window for picking
+  a file, which is Access's, notifications, the sign-in screen shown
+  after a person has signed out, the locked screen, the screen the Meta
+  key and P bring up, the history of the clipboard, and the offer to
+  close a program that has stopped answering.
 - Draws the privileged controls inside a program's window, at Access's
   word, and takes their clicks itself: Paste, the list of recent files,
   and a link or a file to be opened in another program.
 - Draws nothing after a restart until Accounts has told it whether the
   screen is locked.
-- Shows notifications, has Sound play a notification's sound, and draws
-  every system prompt.
-- Draws the window for picking a file, which is Access's, and tells
-  Access what was dropped where when a file is dragged onto a window.
+- Has Sound play a notification's sound.
+- Tells Access what was dropped where when a file is dragged onto a
+  window.
 - Catches every keyboard shortcut, and passes each on to the part it is
   for. The Meta key and P reach no program, and always bring xOS's own
   answer over the whole screen.
 - Asks Supervisor to end a program when its last window closes. Records
   a program that has stopped answering, and offers to close it.
-- Draws the sign-in screen shown after a person has signed out.
 - Handles the clipboard and its history. A program is handed what was
   copied only at the moment the person pastes into it.
 - Tells the kernel which program is in use. Sound tells it which programs
@@ -558,8 +565,8 @@ Does:
 - Tells Access which programs start when a person signs in.
 - Holds each person's choice of environment.
 - Locks before Sleep.
-- Checks a password while xOS is running: at Lock, on waking from Sleep,
-  and where an administrator confirms.
+- Checks a password while xOS is running: at signing in, at Lock, on
+  waking from Sleep, and where an administrator confirms.
 
 ### Updates
 
@@ -600,7 +607,7 @@ Does not:
 Does:
 
 - Each reads and writes one format of another system, and nothing else.
-  NTFS Filesystem only reads, and comes later.
+  NTFS Filesystem only reads, and comes second.
 - FAT Filesystem also serves Starter's part of the system's drive and a
   recovery drive, since the format UEFI reads is FAT32.
 
@@ -678,7 +685,8 @@ with the rest of xOS.
   all the sending to another drive, and brings things back. It brings an
   older backup drive over to a new recovery key when that drive is next
   connected. A background service of its own, Backup Sender, does the
-  sending while its window is not open.
+  sending while its window is not open. Backup sends the notification
+  for each step of a snapshot going to another drive.
 - **Logs** shows a person the records of their own programs and of any
   administrator's reach into what is theirs, and shows an administrator
   all of them.
@@ -848,7 +856,8 @@ capabilities, which hold however the program was built.
 
 1. Resources learns that memory has run out.
 2. It picks the program holding the most memory, even where that is the
-   program in use. A program and its background services count as one.
+   program in use. A program, its background services and any program
+   it has started count as one.
    It leaves out drivers, services and any program the person has listed
    as an exception.
 3. That program's saved state is already on the drive. The library wrote

@@ -174,8 +174,8 @@ since been decided and is in the outline. What follows is what is left.
 
 ## Memory
 
-- How much memory xOS keeps reserved. The number waits until stage 10 is
-  built and it can be measured.
+- How much memory xOS keeps reserved. The number is measured as stage 10
+  is built.
 
 ## Filesystem
 
@@ -185,6 +185,8 @@ since been decided and is in the outline. What follows is what is left.
   program's `Settings` folder and its records start with.
 - How close together saves have to be to count as one version.
 - Exactly what the security chip measures. It is settled in stage 12.
+- Whether the browser comes to give arriving files their type itself, in
+  place of Converter.
 - Files from another system that refer to each other by name, such as a
   website's source. Converted, they lose the endings they rely on. Left
   as they came, each is `Data` and opens in Converter.

@@ -27,6 +27,11 @@ still does what it did before.
   `Tests/Trespass` rely on that by calling the kernel directly. The call
   is answered in `System/Kernel/Source/calls.rs`. The build plan puts the
   change in stage 4.
+- **As built, what Starter hands the kernel carries no number.** The
+  decision is that it is in a fixed form that carries a number, so that
+  any Starter can start a kernel from before it or after it. The form as
+  built is in `System/Kernel/Source/handover.rs`. The build plan puts
+  the change in stage 5.
 
 ## Suspected mistakes in the code
 

@@ -185,14 +185,15 @@ person acted. There are two exceptions, and both are fixed by what is in
    locked.
 3. A person signs in. Their password, together with the security chip,
    unlocks the drive.
-4. Starter loads the starting pack, which sits beside it: the kernel, the
-   library, Supervisor, the driver for the drive, and Filesystem. It puts
-   the kernel in memory, makes its first map of memory, and hands the
-   computer to it, along with the keys to the drive.
-5. The kernel starts the programs from the pack and gives Filesystem the
-   keys. xOS can now reach its own drive. From there on, starting things
-   is Supervisor's work: it starts every other service and driver from
-   `/System/Data`. Nothing else of the starting-up remains.
+4. Starter reads xOS's own filesystem. From `/System` it loads the
+   kernel, the library, Supervisor, the driver for the drive, and
+   Filesystem. It puts the kernel in memory, makes its first map of
+   memory, and hands the computer to it, along with the keys to the
+   drive.
+5. The kernel starts those first programs and gives Filesystem the keys.
+   xOS can now reach its own drive. From there on, starting things is
+   Supervisor's work: it starts every other service and driver from
+   `/System/Data`. Everything that runs came from `/System`.
 6. That person's folder in `/Users` is unlocked.
 7. Display shows the desktop, in that person's mode.
 8. If the computer was hibernated, every program that was open is started

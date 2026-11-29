@@ -68,36 +68,19 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 8, people and the desktop
 
-- **What a capability for a file names.** The path, or the file itself. By
-  path, a different file put there becomes readable unpicked. By the file,
-  a capability and a draft can outlive what they belong to. Also not
-  said: reading against changing, older versions, a whole folder, and
-  whether un-sharing is checked each time.
-- **What makes a built-in program xOS's own.** Terminal ships with the
-  power to reach everything, and lives in `/Programs` like any program.
-  Nothing stops an installed program from listing the same in its `Info`,
-  or from replacing Terminal through the administrator's override.
-- **An update can widen what was agreed.** An update replaces `Info`,
-  which holds the list of what a program may ask for and the sites it may
-  reach. A yes to one site can become a yes to more, unasked. The
-  administrator's override of a signature hands every stored yes to a
-  different author.
+- **The rest of what a capability for a file gives.** It points at the
+  file itself. Not yet said: whether opening gives reading and changing
+  both, whether a folder can be picked and what that gives, whether older
+  versions are included, and whether un-sharing is checked each time.
 - **Connected programs pass on what they hold.** Capabilities cannot be
   passed, but contents can. A program can hand a picked file to its
   extension, and an extension with the network can send it on. One
   administrator's answer at install covers every other person's files.
   Nothing says whether a built-in program with wide powers can be
   extended.
-- **Background services.** xOS does not close one itself. Yet parking ends
-  whichever program was touched least, which is always the one with no
-  window, and signing out closes every program. Nothing says what starts
-  one, whether one has to provide saving, or how the question asked at
-  install fits with the question asked "the first time". The word
-  "service" also now means two different things.
-- **Closing, and windows.** A program is closed by a button on a window.
-  Nothing says what happens when a program has several windows, and the
-  three buttons beside Park were never decided. Signing out is to save
-  first, and a program can also be ended at any moment.
+- **The rest about background services.** Nothing says whether one has to
+  provide saving, or how the question asked at install fits with the
+  question asked "the first time" for running in the background.
 - **Work kept as a draft is seen by one program only.** The document on
   the drive stays as it was. Backup, search, sharing and every other
   program see the old one. Nothing says how a person throws a draft away.

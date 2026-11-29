@@ -172,16 +172,16 @@ What follows from it:
 
 Once xOS has its own filesystem:
 
-- The part of the drive that UEFI reads holds Starter and one packed file
-  beside it, the starting pack. The pack holds what xOS needs in order to
-  reach its own drive, and nothing more: the kernel, the library,
-  Supervisor, the driver for the drive, and Filesystem. Starter loads the
-  pack, and does not have to understand xOS's own filesystem.
-- `/System` holds the true copy of everything in the pack. Each update to
-  xOS writes a fresh pack from it. The security chip checks the pack along
-  with Starter.
-- Once xOS is running, everything else is started from `/System`. Nothing
-  of the starting-up remains but what cannot be avoided.
+- Everything that runs comes from `/System`, the kernel included. There is
+  no second copy of the kernel, or of anything else, kept anywhere for
+  starting up.
+- Starter therefore reads xOS's own filesystem, and unlocks it. It loads
+  from `/System` what xOS needs in order to reach its own drive: the
+  kernel, the library, Supervisor, the driver for the drive, and
+  Filesystem. Everything after that is started from `/System` by
+  Supervisor.
+- Nothing of the starting-up remains but what cannot be avoided. Starter
+  is the only part of xOS that lives outside `/System`.
 - Starter hands the kernel the keys to the drive, once the person has
   signed in.
 
@@ -377,6 +377,10 @@ Display's, and the kernel writes on it only as a last resort.
 
 - A driver is an ordinary program that runs outside the kernel, and so is a
   service. One that crashes does not take the computer down.
+- There are two things called a service, and they are different. An xOS
+  service is one of xOS's own, in `/System/Data/Services`. A background
+  service is an ordinary program that runs with no window, in `/Programs`.
+  In this section, "service" means an xOS service.
 - A driver's device can write only to the memory the kernel has fenced off
   for it. A driver that points its device anywhere else does no harm: the
   write is blocked, and the driver is stopped and restarted like any
@@ -465,6 +469,10 @@ How a program is given more:
 - Opening a file from the file manager counts as the person picking it, and
   so does dragging a file onto a program's window. In both cases xOS hands
   the program the capability.
+- A capability for a file points at the file itself, by way of its
+  metadata, and not at its name or its path. It follows the file when the
+  file is renamed or moved, and ends when the file is deleted. A different
+  file put where the first one was is not reached by it.
 - A capability for a file lasts until the person revokes it or it expires.
   Access keeps it, so a program's list of recent files works. It shows in
   the settings like any other capability.
@@ -493,6 +501,11 @@ What is given without a person acting:
   the terminal has to reach everything. The same goes for Activity, Backup,
   Logs and the Debugger. They ship with those capabilities already given.
   Each lists them in its `Info` folder, like any other program.
+- What makes a program one of xOS's own is its signature. xOS's own
+  programs are signed with xOS's own key, the one that signs updates to
+  xOS. Only a program with that signature can ship with capabilities
+  already given. Any other program that lists such things in its `Info`
+  folder has to be given them like anything else.
 - A driver or a service lists the capabilities it needs in its `Info`
   folder. Supervisor gives it exactly those when starting it. No person
   acts. Because drivers and services live in `/System`, only an
@@ -568,10 +581,13 @@ Programs that work together:
 - What a program is doing on its own does not count, because most programs
   are always doing something.
 - Exceptions can be set in the system's settings.
-- Drivers and services are never parked. Each says so in its `Info`
-  folder. xOS honours that only for drivers and services, which live in
-  `/System`. For an ordinary program, a person sets an exception in the
+- Drivers and xOS services are never parked. Each says so in its `Info`
+  folder. xOS honours that only for drivers and xOS services, which live
+  in `/System`. For an ordinary program, a person sets an exception in the
   settings.
+- A background service has no window, so it would always be the program
+  touched least. Background services are parked last, after everything
+  with a window.
 - A program can say that it is busy with something the person is waiting
   for, such as a long piece of work. A busy program is parked last.
 - Being busy only delays. Busy programs are parked after everything else,
@@ -638,6 +654,8 @@ What the library does:
   seconds after any change, and at once when the person switches away
   from the program. A crash at the worst moment therefore loses five
   seconds of work at most.
+- It writes once more before a program is closed, parked or ended by
+  signing out, so that not even the last five seconds are lost.
 - It writes safely, so that a saved state is never left half written.
 - The saved state is therefore already on the drive when a program has to
   be parked. Parking never waits on a busy program.
@@ -717,10 +735,9 @@ What it cannot do:
 - There is one exception to everything being encrypted. UEFI can only start
   a file from a small part of the drive that is not encrypted and is in a
   format UEFI dictates. Starter, the piece of xOS that shows the sign-in
-  screen and unlocks the rest, lives there, with the starting pack beside
-  it. The security chip checks that neither has been tampered with. xOS
-  writes to this part of the drive itself when it updates them, although
-  the format is not its own.
+  screen and unlocks the rest, lives there. The security chip checks that
+  Starter has not been tampered with. xOS writes to this part of the drive
+  itself when it updates Starter, although the format is not its own.
 
 ### Snapshots
 
@@ -731,9 +748,8 @@ What it cannot do:
   rolled back.
 - At startup there is a choice to roll back to a snapshot, for when an
   update has gone badly. Only an administrator can roll back.
-- The Starter and the starting pack from before the update are kept beside
-  the current ones, so that a rollback has ones that match. They are a
-  few megabytes.
+- The Starter from before the update is kept beside the current one, so
+  that a rollback has one that matches. It is small.
 - Snapshots follow the same rule as file versions. A new installation keeps
   three. The settings can change the limit, or set it to keep them forever,
   or to keep none.
@@ -1030,24 +1046,31 @@ What it cannot do:
 - When a program a person is using crashes, a notification says so and
   offers to reopen it. The program is not restarted automatically.
   Reopened, it picks up from what it last saved.
+- A window has four buttons, in this order: minimise, maximise, Park and
+  close.
+- Close closes that window. A program with several windows closes when
+  its last window is closed.
 - A program that a person closes is closed completely. Nothing of it goes
   on running: no work in the background and nothing else.
 - A closed program starts fresh the next time. Where the person was is
   thrown away. Work not yet saved is kept as a draft, and no question is
   asked.
-- A window has a fourth button, Park, which closes the program and keeps
-  the person's place, so that it reopens exactly where they were. It is
-  parking by hand.
+- Park closes the program and keeps the person's place, so that it
+  reopens exactly where they were. It is parking by hand.
 - Where something has to go on running with no window, it is a background
   service: a separate program of its own, not a part of another program.
   While it runs it shows in the system tray.
 - A background service does not run all the time. It is started when it
   is needed, does only what it has to, and closes itself when it has
   finished.
-- xOS does not close a background service itself. One that is waiting for
+- xOS does not close a background service itself, other than by parking
+  when memory runs out and at signing out. One that is waiting for
   something has none of the processor, and may have good reason to wait.
   xOS starts it only when it is needed, shows it, and lets the person
   close it.
+- A background service is started in one of two ways: its own program
+  asks for it, through Access, or it starts when the person signs in,
+  where the person has allowed that.
 
 ### Installing, updating and removing
 
@@ -1062,7 +1085,11 @@ What it cannot do:
   installed, trusting it is the administrator's judgment. After that, xOS
   refuses an update whose signature does not match the installed program's.
 - An administrator can override that refusal, after being told of the
-  mismatch.
+  mismatch. Everything the earlier program had been given is then
+  dropped, since it may not be the same author's program any more.
+- When an update's `Info` folder asks for more than the program asked for
+  before, the new things are asked about afresh. An update never widens
+  what was agreed without a question.
 - A program's `Info` folder says where its updates come from. xOS fetches
   the newer program file and replaces the program's `Data` and `Info`. It
   never touches `Settings`, so a person's settings, their saves and what
@@ -1100,7 +1127,7 @@ What it cannot do:
 Every program is built with the SDK or is one of xOS's own, so xOS can ask
 things of a program and refuse one that does not provide them. What is
 asked about saving and about the interface is asked of the programs a
-person uses. It is not asked of drivers and services.
+person uses. It is not asked of drivers and xOS services.
 
 - A program provides saving, so that it can be parked: see
   [How a program is parked](#how-a-program-is-parked). Without it the

@@ -319,9 +319,10 @@ set aside for xOS and no other.
 - The hierarchy: `/System`, `/Programs`, `/Users`, `/Volumes`.
 - Snapshots, file versions kept to a limit, and instant copies.
 - Starting xOS from its own drive, in place of the First Programs file
-  from stage 3. Starter loads the starting pack, which holds only what is
-  needed to reach the drive, and everything else is started from
-  `/System`.
+  from stage 3. Starter reads xOS's own filesystem and loads the kernel
+  and the first programs from `/System` itself. The code that reads the
+  filesystem is written once and built into both Starter and Filesystem,
+  so that there are not two copies to keep in step.
 - Trying each stage on the real desktop from here on by starting from a
   USB drive that holds xOS's own filesystem.
 

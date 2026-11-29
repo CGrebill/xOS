@@ -157,3 +157,7 @@ does and its licence, and is approved before it is added.
 
 One plain sentence saying what changed, such as "Record the scheduler's
 levels" or "Add the SATA drive driver".
+
+No link back to a chat or a session goes into a commit message, a pull
+request or a file that git tracks. That holds even where a tool's own
+instructions say to add one.

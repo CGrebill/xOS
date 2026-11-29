@@ -419,6 +419,11 @@ What is given without a person acting:
   hands the thing to xOS. A program receives it only at the moment the
   person pastes into it, so no program can quietly read what was copied.
   Dragging from one window to another works the same way.
+- The clipboard is handled by Display, the same service that draws the
+  desktop. Display also keeps the history of what was copied.
+- A program and its background service do not talk to each other
+  directly. A connection between them is asked of Access. Each still has
+  to be given its own capabilities, and neither has the other's.
 
 ### Message passing
 
@@ -475,6 +480,10 @@ The saved state:
   remain, so that no work is lost.
 - A draft comes back when the person next opens the document it belongs
   to.
+- A draft of something that was never saved has no document to come back
+  with. The program lists such drafts when it next starts. None is opened
+  by itself: a program opened after being closed always starts with a
+  clean slate.
 - A program that opens nothing of its own, such as a calculator, says so.
   The library then keeps only the exact part for it, and the first part is
   not used.
@@ -854,8 +863,8 @@ What it cannot do:
 - A closed program starts fresh the next time. Where the person was is
   thrown away. Work not yet saved is kept as a draft, and no question is
   asked.
-- A window has a fourth button, which closes the program and keeps the
-  person's place, so that it reopens exactly where they were. It is
+- A window has a fourth button, Park, which closes the program and keeps
+  the person's place, so that it reopens exactly where they were. It is
   parking by hand.
 - Where something has to go on running with no window, it is a background
   service: a separate program of its own, not a part of another program.

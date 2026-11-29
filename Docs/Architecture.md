@@ -127,7 +127,9 @@ person acted. There are two exceptions, and both are fixed by what is in
 - **Display** draws. A program sends a description of its interface, as
   data, and Display draws it in the design language and in the person's
   mode. A program that draws for itself is given a blank area. Display
-  also shows notifications.
+  also shows notifications, and handles the clipboard and its history: a
+  program is handed what was copied only at the moment the person pastes
+  into it.
 - **Parking** watches memory. When memory runs out it picks the program
   the person has gone longest without using, and has it ended. What that
   program saved of where it was is already in its own folder, put there

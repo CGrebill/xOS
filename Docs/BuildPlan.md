@@ -368,8 +368,9 @@ as it was. A program that provides no saving does not build.
 - Telling when a program has stopped answering, and offering to close it.
 - Closing a program completely, and signing out, which closes all of the
   person's programs after their unfinished work has been saved.
-- A window's fourth button, which closes a program and keeps the person's
-  place.
+- A window's fourth button, Park, which closes a program and keeps the
+  person's place.
+- The clipboard and its history, in Display.
 - The system tray, and background services showing in it.
 - Permissions for people on files, private by default, with sharing in
   place.

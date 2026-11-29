@@ -148,13 +148,10 @@ today, which the owner has not yet confirmed or changed.
 
 ## Programs
 
-- Whether a background service and the program it serves may talk to each
-  other, when no program has a line to another.
+- Whether Access only makes the connection between a program and its
+  background service, or also carries every message between them.
 - How a program and its background service are installed, updated and
   removed together, when each is a program of its own.
-- Where a draft turns up when it belongs to a document that was never
-  saved, and so cannot be opened again.
-- The name of a window's fourth button.
 
 ### The executable file and the library
 
@@ -174,6 +171,13 @@ today, which the owner has not yet confirmed or changed.
   reading what an older version saved.
 
 ## Interface
+
+### Clipboard
+
+- How many things the history of the clipboard keeps, and for how long.
+- Whether a program can keep something it copies out of the history, as a
+  program that holds passwords would want to.
+- How a person opens the history.
 
 ### Search
 

@@ -325,6 +325,8 @@ it.
   that does not provide saving does not build. It is built here, with the
   interface, so that every program written afterwards has it from its
   first day. Parking itself comes in stage 10.
+- Refusing to build a program that has a part a person can act on with no
+  name, or that has words a person sees written into its code.
 - The parts interfaces are made of, in the WinUI 3 design language, with
   Inter and the Fluent icons.
 - Windows, and passing the mouse and keyboard to the right one.
@@ -358,6 +360,7 @@ as it was. A program that provides no saving does not build.
 - The desktop in both modes, switchable without signing out.
 - The launcher, finding programs by scanning `/Programs`.
 - Notifications that dismiss themselves into the notification pane.
+- Telling when a program has stopped answering, and offering to close it.
 - Permissions for people on files, private by default, with sharing in
   place.
 
@@ -417,6 +420,8 @@ refused. A bad update to xOS is rolled back at startup.
   without using, and having it ended. The program has already saved where
   it is, through the library, since stage 7. Nothing is added to the
   kernel.
+- Asking programs to give back memory they can rebuild, before any
+  program is parked.
 - The notification, with its two choices.
 - Reopening a parked program, which is starting it and letting it pick up
   from what it saved. It is the same after a restart.
@@ -469,8 +474,9 @@ encrypted.
 - A separate lock for everything that is one person's, with administrators
   holding a key to each.
 - `/System` closed to anyone who is not an administrator.
-- The recovery key: kept until moved, carried on a USB drive in the format
-  UEFI reads, usable only from Starter and only on this computer.
+- Recovery: the recovery environment, started from a USB drive in the
+  format UEFI reads, and the recovery key beside it, which is tied to the
+  installation and not to the computer.
 - The installer: started from a USB drive, asking for the drive and the
   first person.
 
@@ -479,7 +485,8 @@ tested there first.
 
 **Done when.** xOS is installed from a USB drive onto an empty drive in
 QEMU. The drive cannot be read without signing in. Moving the drive to a
-different virtual computer does not open it. Recovery from the key works.
+different virtual computer does not open it, until that computer is
+started from the recovery drive. Recovery sets a new password.
 Then the same installation is done on the SATA SSD of the real desktop,
 and the computer's other drive is found exactly as it was.
 

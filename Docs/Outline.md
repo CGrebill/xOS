@@ -554,9 +554,16 @@ What is given without a person acting:
 
 ### How a program is parked
 
-- Programs do the work of parking themselves. Through the library, every
-  program can save where it is and pick up from there. The kernel takes no
-  part: it does not freeze a program or copy its memory.
+- Through the library, every program can save where it is and pick up
+  from there. The kernel takes no part: it does not freeze a program or
+  copy its memory.
+- The doing is the library's, so that every program behaves the same way.
+  The responsibility is the developer's.
+- There are two kinds of saving. One keeps all of where a program was: its
+  state, its position and everything else. The other keeps only what was
+  open, such as documents and tabs.
+- A program parked because memory ran out is reopened from the first kind,
+  exactly where it was.
 - The SDK requires it. A program that does not provide saving does not
   build.
 - The library saves a program's interface by itself, because xOS already
@@ -583,6 +590,8 @@ What is given without a person acting:
 
 Open:
 
+- How the work of saving is divided between the library and the program
+  in detail, and when the second kind of saving is used.
 - What a program with nothing to save has to provide.
 - When exactly a program counts as having gone quiet.
 - What parking does with a program running inside the compatibility
@@ -617,7 +626,9 @@ Open:
   appears first, while the drive is still locked. Signing in unlocks the
   drive, and then xOS starts. There is one prompt, not two.
 - The computer's security chip takes part in unlocking, so the drive opens
-  only in this computer and only when nothing has been tampered with.
+  only in this computer and only when nothing has been tampered with. The
+  one other way in is the recovery key, which opens the drive in any
+  computer: see [Recovery](#recovery).
 - Each person's folder in `/Users` has its own lock on top of that. It is
   encrypted with that person's password and stays locked until they sign
   in, even while someone else is using the computer.
@@ -823,22 +834,42 @@ Open:
 - When a person forgets their password, an administrator sets a new one for
   them. Nothing is lost, because administrators hold a key to every
   person's folder.
-- For the case where no administrator can sign in, there is a recovery key.
+- For the case where no administrator can sign in, there is recovery,
+  below.
+
+### Recovery
+
+- Recovery is done from a recovery environment: a small xOS of its own,
+  started from a USB drive.
+- From the recovery environment a person can:
+  - set new passwords;
+  - roll back to a snapshot;
+  - install xOS again while keeping their files;
+  - restore from a backup.
+- The environment itself is the same for everyone, and anyone can download
+  it. What makes a recovery drive belong to one installation is a small
+  file beside it, the recovery key.
+- The recovery key is tied to the installation of xOS, not to the
+  computer. It opens the drive in any computer, so a computer that fails
+  does not take what was on its drive with it. Whoever holds both the
+  drive and the key can open the drive.
 - The recovery key is never shown on the screen. xOS keeps it securely on
   the system until an administrator moves it somewhere safe, such as a USB
   drive or cloud storage.
 - Once an administrator has moved the key, xOS deletes its own copy.
-- The sign-in screen offers a choice to recover from the key. Recovering
-  blanks every password.
-- At the sign-in screen the key is given on a USB drive, and in no other
-  way. It is not typed in. This lets the key be as long as it needs to be.
-- The USB drive that carries the key is in the format UEFI reads, so that
-  any computer can prepare one from a copy of the key.
-- Recovery is possible only from Starter, the piece of xOS that runs before
-  the drive is unlocked. It cannot be done from inside a running xOS.
-- A recovery key works only on the computer it was made for. If that
-  computer fails, the key cannot open its drive in another one. This cost
-  is accepted. Backups are the answer to a failed computer.
+- The key is given on the USB drive, and in no other way. It is not typed
+  in. This lets the key be as long as it needs to be.
+- The USB drive is in the format UEFI reads, so that any computer can
+  prepare one, from the environment and a copy of the key.
+- The same USB drive can serve as the installer.
+- Recovery cannot be done from inside the installed xOS while it is
+  running. The computer is started from the recovery drive.
+
+Open:
+
+- How a recovery drive is kept in step with xOS as xOS is updated. An
+  environment made for an older xOS may not understand a drive that has
+  been updated since.
 
 ## Programs
 
@@ -913,6 +944,35 @@ Open:
   first built it does not say.
 - What the SDK holds besides the library, and where it sits in the
   repository.
+
+### What xOS requires of a program
+
+Every program is built with the SDK or is one of xOS's own, so xOS can ask
+things of a program and refuse one that does not provide them.
+
+- A program provides saving, so that it can be parked: see
+  [How a program is parked](#how-a-program-is-parked). Without it the
+  program does not build.
+- A program can be ended at any moment. Shutting down, signing out and
+  updating are then never held up by a program.
+- Every button, and every other part of an interface a person can act on,
+  has a name. Without one the program does not build. The screen reader
+  then works in every program.
+- No words that a person sees are written into a program's code. Where
+  they are, the program does not build. Another language can then be added
+  to any program without changing it.
+- A program answers the system promptly. xOS can then tell when a program
+  has hung, and offer to close it.
+- A program gives back memory it can rebuild when xOS asks for it, so that
+  parking is needed less often.
+- A program can read what an older version of itself saved, or says that
+  it cannot and starts fresh.
+
+Open:
+
+- What xOS does with a program that does not keep to the three that can
+  only be seen while it runs: answering promptly, giving back memory, and
+  reading what an older version saved.
 
 ### Software written for other systems
 

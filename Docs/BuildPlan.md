@@ -467,8 +467,7 @@ back everything that was open.
 
 **Decide first.**
 
-- What makes a file hidden, what a search looks at when no filter narrows
-  it, and how a modifier is written.
+- Which filters search understands.
 - Which service does the searching, and how search reads inside a file
   whose format belongs to one program.
 - Which other systems' formats Converter reads first.

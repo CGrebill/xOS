@@ -410,11 +410,8 @@ What is given without a person acting:
 
 ### Between programs
 
-- No two programs can talk to each other of their own accord. There are
-  two named exceptions, and each takes a connection that xOS itself makes.
-- The first is the Debugger, which only an administrator can use. It
-  watches the program it is pointed at. See [Debugger](#debugger).
-- The second is a program and its own background service, as set out
+- No two programs can talk to each other of their own accord. A connection
+  between two programs is only ever made by xOS itself, in the two cases
   below.
 - What a person needs to move between programs goes through xOS. Copying
   hands the thing to xOS. A program receives it only at the moment the
@@ -423,12 +420,25 @@ What is given without a person acting:
 - The clipboard is handled by Display, the same service that draws the
   desktop. Display also keeps the history of what was copied. See
   [Clipboard](#clipboard).
-- A program and its background service can be connected, and only by
-  asking Access. Access makes the connection and then steps out. It does
-  not carry the messages. This is how every connection in xOS is made.
-- Access connects the two only where each names the other in its `Info`
-  folder. Each still has to be given its own capabilities, and neither has
-  the other's.
+
+The Debugger:
+
+- The Debugger, which only an administrator can use, watches the program
+  it is pointed at. See [Debugger](#debugger).
+
+Programs that work together:
+
+- Two programs that are meant to work together can be connected, and only
+  by asking Access. There are two kinds:
+  - a program and its own background service;
+  - a program that extends what another program does. The two can be by
+    different authors.
+- Access makes the connection and then steps out. It does not carry the
+  messages. This is how every connection in xOS is made.
+- Each of the two still has to be given its own capabilities, and neither
+  has the other's.
+- Access connects a program and its background service only where each
+  names the other in its `Info` folder.
 - The question is asked once, when the program is installed. Nobody is
   asked again when the two are first connected. The connection shows in
   the settings, where it can be switched off.
@@ -573,6 +583,8 @@ What it cannot do:
   - older versions of a file that can be got back;
   - instant copies of large files.
 - Hardware is not shown as files.
+- xOS has no hidden files. Nothing is hidden. Everything has its own place
+  instead.
 
 ### Encryption
 
@@ -948,6 +960,8 @@ person uses. It is not asked of drivers and services.
   parking is needed less often.
 - A program can read what an older version of itself saved, or says that
   it cannot, and is then given only what was open.
+- A program runs only when it is actually needed, and takes up only the
+  resources that what it is doing needs.
 
 ### Software written for other systems
 
@@ -1061,11 +1075,19 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - What is inside a file is searched where the file's type makes that
   sensible.
 - Search covers every file on the system that the person is allowed to
-  see, whether or not it is hidden.
+  see.
 - A person finds only what they are allowed to see.
+- With nothing to narrow it, a search looks at names, metadata and what is
+  inside files all at once. The results are grouped: programs, settings,
+  files found by name, and files found by what is inside them.
 - A search can be narrowed with filters: by what is inside files, by type
   and by the rest of the metadata. Filters can be set in the settings, or
-  typed into the search itself as modifiers.
+  typed into the search itself.
+- A filter typed into the search is a word followed by a colon, such as
+  `Files:`. The colon is how search knows it is a filter.
+- To search inside files quickly, xOS keeps a list of what is in them.
+  Each person's part of that list is kept under that person's lock, as
+  their files are.
 
 ### Power menu
 

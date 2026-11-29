@@ -150,6 +150,9 @@ today, which the owner has not yet confirmed or changed.
 
 - How a program and its background service are installed, updated and
   removed together, when each is a program of its own.
+- Whether a program has to say that it can be extended before another
+  program can be connected to it, and what each of the two names in its
+  `Info` folder.
 
 ### The executable file and the library
 
@@ -167,6 +170,8 @@ today, which the owner has not yet confirmed or changed.
 - What xOS does with a program that does not keep to the three that can
   only be seen while it runs: answering promptly, giving back memory, and
   reading what an older version saved.
+- What running only when needed asks of a program in practice, and how
+  xOS holds a program to it.
 
 ## Interface
 
@@ -174,12 +179,8 @@ today, which the owner has not yet confirmed or changed.
 
 - Which service does the searching.
 - How search reads inside a file whose format belongs to one program.
-- What makes a file hidden, if anything does. Search is to find hidden
-  files, and nothing yet says what one is.
-- What a search looks at when no filter narrows it.
-- How a modifier is written.
-- Where the list that search keeps of what is inside files is itself
-  kept, since it holds what is inside every person's files.
+- Which filters search understands, and whether capital letters matter in
+  one.
 
 ### Accessibility
 

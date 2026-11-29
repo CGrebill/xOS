@@ -88,11 +88,13 @@ connects them only when a capability says it may.
 - The kernel does not look at the messages. Its part is to make the
   connection when a capability is given and to remove it when the
   capability is revoked.
-- Two programs are never connected to each other, with two exceptions.
-  The Debugger can be pointed at a program by an administrator, to watch
-  it. And a program can be connected to its own background service, where
-  each names the other in its `Info` folder. Access makes that connection
-  as it makes any other, and then steps out.
+- Two programs are never connected to each other of their own accord.
+  xOS itself connects two programs in two cases. The Debugger can be
+  pointed at a program by an administrator, to watch it. And two programs
+  that are meant to work together can be connected by Access: a program
+  and its own background service, or a program that extends what another
+  does. Access makes that connection as it makes any other, and then
+  steps out.
 
 A program begins with five connections and no others:
 

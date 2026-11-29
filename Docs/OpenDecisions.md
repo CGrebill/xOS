@@ -180,10 +180,9 @@ Each item says what happens, in a real situation, and not how to cure it.
 
 ### Messages
 
-- **Shared memory that changes or goes.** Revoking a capability takes the
-  shared memory away at once, perhaps while a service is reading it.
-  Nothing large is copied, so a program can change what a service has
-  checked before the service uses it. Nothing says what happens when the
+- **Shared memory that changes.** Nothing large is copied, so a program
+  can change what a service has checked before the service uses it.
+- **Shared memory that is full.** Nothing says what happens when the
   memory a message travels through is full.
 - **Logging and the kernel's buffer.** Logging empties it, and Logging is
   not among the services the kernel obeys.

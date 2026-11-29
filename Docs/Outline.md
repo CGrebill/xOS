@@ -674,6 +674,10 @@ Programs that work together:
 - The kernel sets up that shared memory when a capability is given, and
   takes it away when the capability is revoked. That is how a capability is
   enforced: where there is no capability, there is nothing to send through.
+- When a capability is revoked, or a program ends, the shared memory is
+  taken from the program at once, and it can send nothing more. The
+  service keeps its view of that memory until it has finished with what
+  it was reading and lets go. A service is never stopped by a revoke.
 - Everything goes through shared memory and nothing else. The kernel's
   only part in a message is to wake whoever it is for.
 - A message is a short fixed header followed by its content. The header

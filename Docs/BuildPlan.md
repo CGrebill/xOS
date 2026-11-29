@@ -240,7 +240,8 @@ under [Kernel](Outline.md#kernel) and
 - The kernel refusing a call that does not come through the library, with
   the tests in Trespass changed to match.
 - Connections: memory shared by two sides, made when a capability is given
-  and removed when it is revoked.
+  and removed when it is revoked. A revoke takes it from the program at
+  once, and the service keeps its view until it lets go.
 - Waking whoever a message is for.
 - The library's part in it: sending, receiving, and waiting for an answer
   without stopping.
@@ -252,7 +253,7 @@ under [Kernel](Outline.md#kernel) and
 - How a program is given more memory as it runs, and what the kernel does
   when there is none left to hand out, until parking is built.
 - What becomes of a message when the memory it travels through is full,
-  or is taken away while a service is reading it.
+  and what keeps a program from changing what a service has checked.
 
 **Done when.** Two programs exchange messages once given a capability, a
 third without one cannot reach either, and revoking the capability cuts

@@ -299,6 +299,15 @@ Once xOS has its own filesystem:
 - Nothing a program hands the kernel is trusted. A program that asks for
   something the kernel does not offer is stopped.
 - The kernel refuses a call that does not come through the library.
+- A program's runnable code is fixed when it starts. The one exception is
+  a program that holds the capability for making runnable code while it
+  runs, as a browser engine and the compatibility program need.
+- That capability is listed in the program's `Info` folder, is asked of
+  an administrator when the program is installed, and shows in the
+  settings, where it can be switched off for each program.
+- Memory is never writable and runnable at the same moment. A program
+  that makes code writes it first, and then has that memory made
+  runnable.
 - A fault in a program stops that program and nothing else. The one
   exception is trouble that the hardware itself reports: that stops the
   kernel, whatever was running.
@@ -1206,6 +1215,9 @@ What it cannot do:
 - Where something has to go on running with no window, it is a background
   service: a separate program of its own, not a part of another program.
   While it runs it shows in the system tray.
+- A program that wants a part of its work to hold less than the program
+  itself holds puts that part in a background service. Nothing else in
+  xOS runs as a separate part of a program.
 - A background service does not run all the time. It is started when it
   is needed, does only what it has to, and closes itself when it has
   finished.
@@ -1415,6 +1427,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
   is Blink, the one in Chromium, because it is what nearly all of the web
   is made to work with.
 - The browser blocks advertisements. This is a requirement.
+- The engine keeps each web page walled off, so that a page that breaks
+  the engine holds almost nothing. On xOS the walled-off parts are
+  background services of the Browser. Each holds only what its own
+  `Info` folder lists.
 - The browser should also be able to download videos.
 
 ## Backups

@@ -47,12 +47,12 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 16, the browser
 
-- **What Blink needs that xOS forbids.** A browser engine keeps each web
-  page in a walled-off part of itself with fewer rights, and makes
-  runnable code while it runs. A program on xOS cannot give a part of
-  itself less than it holds, and its runnable code is fixed when it
-  starts. Either xOS gains those two abilities, or a web page that breaks
-  out holds everything the browser holds.
+- **Background services as the browser's walled-off parts.** Not yet
+  said: whether several copies of one background service can run at
+  once, as one for each web page would need; how many of them show in
+  the system tray; and whether a program and its background services
+  count as one for the share of the processor, for memory and for
+  parking.
 
 ### Principles that pull against decisions
 

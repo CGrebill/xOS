@@ -655,6 +655,9 @@ the card works, which makes this possible. It does not make it small.
   inside the Browser program. xOS itself is not bent to fit.
 - The browser's own window, tabs and address bar, as a proper xOS
   interface, with pages drawn in the blank area.
+- The capability for making runnable code while a program runs, with
+  memory never writable and runnable at once.
+- The engine's walled-off parts, as background services of the Browser.
 - Blocking advertisements.
 - Downloading videos.
 

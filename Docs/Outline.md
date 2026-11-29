@@ -379,7 +379,8 @@ Display's, and the kernel writes on it only as a last resort.
   service. One that crashes does not take the computer down.
 - There are two things called a service, and they are different. An xOS
   service is one of xOS's own, in `/System/Data/Services`. A background
-  service is an ordinary program that runs with no window, in `/Programs`.
+  service is an ordinary program that runs with no window. It lives
+  inside the folder of the program it belongs to, in `/Programs`.
   In this section, "service" means an xOS service.
 - A driver's device can write only to the memory the kernel has fenced off
   for it. A driver that points its device anywhere else does no harm: the
@@ -766,9 +767,18 @@ What it cannot do:
   in, even while someone else is using the computer.
 - The same lock covers everything else that is that person's: their folder
   inside each program's `Settings`, which holds their settings, their
-  saves and what each program saved of where it was, and their folder
+  saves and what each program saved of where it was, their folder inside
+  the `Settings` of a program's background service, and their folder
   inside `/System/Settings`.
 - Administrators hold a key to every person's folder.
+- Each person has a lock that anyone can close and only that person can
+  open. When a person is made an administrator, an existing administrator
+  closes a copy of each key into the new administrator's lock. It opens
+  when the new administrator next signs in.
+- When a person stops being an administrator, their copies of the keys
+  are deleted, and each person's folder is given a new key the next time
+  that person signs in. What they copied while they were an administrator
+  stays copied.
 - A shared item has a key of its own, which the people it is shared with
   hold too. It stays where it is, in its owner's folder, and can be read
   while its owner is signed out.
@@ -781,6 +791,10 @@ What it cannot do:
 - The names of the people who use the computer are kept there too, so
   that the sign-in screen can show them. Someone who steals the computer
   can read those names, and nothing else.
+- Starter has keyboard layouts of its own, so that a password typed at
+  the sign-in screen is the password that was set. Nothing but Starter
+  uses them. Which layout is in use is kept there, unencrypted, and the
+  sign-in screen shows it.
 
 ### Snapshots
 
@@ -841,6 +855,22 @@ What it cannot do:
                  types it understands
 ```
 
+- A program that has a background service keeps it in a folder of its
+  own, inside the program's folder. The background service is a program
+  in its own right, with the same three folders:
+
+  ```
+  /Programs/Example Program/
+      Data/
+      Settings/
+      Info/
+      Service/
+          Data/
+          Settings/
+          Info/
+  ```
+
+- Deleting the program's folder removes the background service with it.
 - A program's settings are kept apart for each person, inside the program's
   own folder. For example:
   `/Programs/Example Program/Settings/User1/`
@@ -1028,7 +1058,9 @@ What it cannot do:
 - An administrator can see every person's files. Day to day an
   administrator sees only their own. Seeing another person's is a
   deliberate step, and it is recorded. In search the step is a filter,
-  such as `All Users:`.
+  such as `All Users:`. In the file manager it is a place named
+  `All Users`, which only administrators see. Opening it asks the
+  administrator to confirm.
 - A person sees what others have shared with them as a list in the file
   manager, so that they never see the names of the folders around a
   shared item.

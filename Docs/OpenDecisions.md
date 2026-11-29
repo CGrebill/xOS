@@ -50,15 +50,10 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 6, the filesystem
 
-- **Making and unmaking an administrator.** A new administrator has to be
-  given a key to every person's folder, and is not signed in at the time,
-  since only one person is. An administrator who is unmade may still hold
-  the keys they had.
-- **How an administrator takes the deliberate step in the file manager.**
-  In search it is a filter. Nothing says what it is elsewhere.
-- **The keyboard at the sign-in screen.** A password is set inside xOS and
-  typed at Starter, through the firmware's keyboard. The layout of the
-  keyboard there is not decided.
+- **Starter's keyboard layouts and xOS's own.** Starter's layouts are
+  used by nothing else, and xOS has layouts of its own. Nothing says how
+  the two are kept the same, so that a password set inside xOS is typed
+  the same way at the sign-in screen.
 - **The rest of rolling back.** A program updated since an update to xOS
   may need a newer xOS than the one rolled back to. That holds for the
   built-in programs too, since each is updated on its own. Nothing says
@@ -74,10 +69,9 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 9, programs
 
-- **Where a background service's folder is.** A program and its
-  background service arrive in one program file and are removed as one.
-  Each is a program of its own, and removing a program is deleting one
-  folder. Where the background service's folder sits is not decided.
+- **More than one background service.** The folder approved holds one
+  background service for a program. Nothing says whether a program may
+  have several.
 - **The licence, and programs by other people.** xOS is under the GPL,
   version 3 only. Every program is joined to xOS's library, and a small
   part of the library is built into each. With no exception stated, that

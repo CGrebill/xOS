@@ -538,9 +538,12 @@ encrypted.
 
 - Encryption of the whole drive.
 - Signing in before xOS starts: Starter shows the sign-in screen and
-  unlocks the drive, with the security chip taking part.
+  unlocks the drive, with the security chip taking part. Starter's own
+  keyboard layouts, with the one in use shown on the sign-in screen.
 - A separate lock for everything that is one person's, with administrators
-  holding a key to each.
+  holding a key to each. Handing the keys to a new administrator, and
+  giving each folder a new key when a person stops being one.
+- The `All Users` place in Files, seen only by administrators.
 - `/System` closed to anyone who is not an administrator.
 - Recovery: the recovery environment, started from a USB drive in the
   format UEFI reads, and the recovery key beside it, which is tied to the

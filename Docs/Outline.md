@@ -209,6 +209,9 @@ Once xOS has its own filesystem:
 - Anything else that needs such a power is given it by Access, and only
   after an administrator has agreed. A driver installed later, reaching
   its device, is one case. The Debugger, pointed at a program, is another.
+- Supervisor and Access stay outside the kernel. The kernel enforces:
+  where there is no capability, there is no connection. The deciding, and
+  the starting and restarting, are theirs.
 - The kernel does these things and nothing else:
   - hands out processor time, and keeps track of whose work each service
     is doing;
@@ -220,6 +223,14 @@ Once xOS has its own filesystem:
   - starts the first programs, starts and ends programs at Supervisor's
     word, checks a program's file before using any of it, and restarts
     Supervisor;
+  - keeps in memory the files of the first programs, the ones Starter
+    hands it, so that the driver for the drive and Filesystem can be
+    restarted when the drive cannot be read;
+  - keeps its own records in a small buffer of fixed size, which Logging
+    empties;
+  - ends the program holding the most memory itself, as a last line of
+    defence, when memory has run out completely and Parking has not
+    acted;
   - tells xOS's own services what only it can know: when a program stops
     or crashes, how much of the processor and of memory each program has
     used, and when memory is running short;
@@ -471,20 +482,21 @@ The services are listed under
   connection. The detail within a connection is checked by the service at
   the other end: which file, by Filesystem; which site, by Network;
   recording, by Sound.
-- Access decides every permission. It keeps the one list of who has been
+- Access decides every permission. It keeps the record of who has been
   given what, tells the service concerned, and takes a permission back
   when it is revoked. A service refuses whatever is not on the list Access
   gave it.
-- The list is Access's own. It is not kept in a program's folder, so a
-  program cannot change it. When a program is removed, Access drops what
-  that program had been given, so that nothing is left behind.
+- The record is Access's own. It is kept inside each program's folder, in
+  folders that are closed to the program, so a program cannot change it.
+  When a program's folder is deleted, what the program had been given
+  goes with it, and nothing is left behind.
 
 What a program starts with:
 
 - A program starts with five capabilities and nothing else:
   - to read its own `Data` and `Info`;
   - to read and write the current person's folder inside its own
-    `Settings`, all but the `Logs` folder in it;
+    `Settings`, all but the `Logs` and `Access` folders in it;
   - to show its interface;
   - to talk to the one service that gives out capabilities;
   - to send records to Logging. It can only send. It cannot read anything
@@ -662,6 +674,9 @@ Programs that work together:
 - A background service does not have to provide saving. When its program
   is parked, or its person signs out, it is ended, and it starts clean
   the next time. Whatever it was halfway through starts again.
+- When memory has run out completely and Parking has not acted, the
+  kernel ends the program holding the most memory itself. Parking decides
+  in every ordinary case.
 - xOS keeps some memory reserved for itself at all times: enough that
   parking and xOS's services always have memory to work in, and not so
   much that it slows the computer.
@@ -868,10 +883,12 @@ What it cannot do:
   longer.
 - Older versions of files stay on the system's own drive, since one is
   made at every save.
-- At startup there is a choice to roll back to a snapshot, for when an
-  update has gone badly. Only an administrator can roll back.
-- The rolling back is done by a small recovery program, limited to that.
-  Starter does not do it, since Starter never writes.
+- When xOS cannot start after a person has signed in at Starter, a small
+  recovery program starts in its place. It checks that the person signing
+  in is an administrator, and then offers a few choices. One of them is
+  to roll back the update that broke the system, and restart.
+- Only an administrator can roll back. Starter does not do it, since
+  Starter never writes.
 - The Starter from before the update is kept beside the current one, so
   that a rollback has one that matches. It is small.
 - Snapshots follow the same rule as file versions. A new installation keeps
@@ -947,17 +964,23 @@ What it cannot do:
 - A program's settings are kept apart for each person, inside the program's
   own folder. For example:
   `/Programs/Example Program/Settings/User1/`
-- Three folders inside a person's folder there are xOS's own:
+- Some folders inside a program's `Settings` are xOS's own:
 
   ```
-  /Programs/Example Program/Settings/User1/
-      Saved/     what the library saved of where the program was
-      Drafts/    that person's work not yet saved
-      Logs/      that person's records for the program
+  /Programs/Example Program/Settings/
+      Access/        what an administrator agreed to at install
+      User1/
+          Saved/     what the library saved of where the program was
+          Drafts/    that person's work not yet saved
+          Logs/      that person's records for the program
+          Access/    what that person has given the program
   ```
 
 - `Logs` is closed to the program itself. Only Logging writes there, and a
   person reads it through the Logs program.
+- Both `Access` folders are closed to the program itself. Only Access
+  writes there.
+- A background service's `Settings` is laid out the same way.
 
 #### A person's folder
 
@@ -1005,13 +1028,6 @@ What it cannot do:
   example: `/System/Settings/User1/`
 - That folder is the person's own to see and change, through the Settings
   program. The rest of `/System` stays closed to them.
-- Access keeps its list of what each person's programs have been given
-  there too. It is under that person's lock, and goes when the person is
-  removed:
-
-  ```
-  /System/Settings/User1/Access/
-  ```
 
 #### The folders of drivers and services
 
@@ -1145,10 +1161,9 @@ What it cannot do:
   manager, so that they never see the names of the folders around a
   shared item.
 - Removing a person removes everything of theirs in one go: their folder in
-  `/Users`, their folder in `/System/Settings`, which holds Access's list
-  of what their programs were given, and their folder inside the
-  `Settings` of every program and of every background service. Nothing
-  is left behind.
+  `/Users`, their folder in `/System/Settings`, and their folder inside
+  the `Settings` of every program and of every background service, which
+  holds what they had given each one. Nothing is left behind.
 
 ### Forgotten passwords
 
@@ -1160,19 +1175,19 @@ What it cannot do:
 
 ### Recovery
 
-- Recovery is done from a recovery environment: a small xOS of its own,
-  started from a USB drive.
-- From the recovery environment a person can:
+- Recovering is done from a small xOS of its own, named Recovery, started
+  from a USB drive.
+- From Recovery a person can:
   - set new passwords;
   - roll back to a snapshot;
   - install xOS again while keeping their files;
   - restore from a backup.
-- The environment and the key are kept apart. The environment is an image
-  that is the same for everyone, and anyone can download it. The recovery
-  key is a small file, written onto the USB drive beside it. The key is what
-  makes a recovery drive belong to one installation.
-- xOS uses the key only from within the recovery environment. Nothing else
-  in xOS accepts it.
+- Recovery and the key are kept apart. Recovery is an image that is the
+  same for everyone, and anyone can download it. The recovery key is a
+  small file, written onto the USB drive beside it. The key is what makes
+  a recovery drive belong to one installation.
+- xOS uses the key only from within Recovery. Nothing else in xOS accepts
+  it.
 - The recovery key is a file no program can ever be given. Access refuses
   to hand it over, even when a person picks it.
 - The recovery key is tied to the installation of xOS, not to the
@@ -1186,35 +1201,34 @@ What it cannot do:
   makes the first one, and writes it to the USB drive it was started
   from. That drive is then the installation's recovery drive.
 - A new recovery drive is made later from the settings, by an
-  administrator. xOS writes the environment and a new key to a USB
-  drive, and the earlier key stops working.
+  administrator. xOS writes Recovery and a new key to a USB drive, and
+  the earlier key stops working.
 - xOS does not put the key anywhere but a USB drive. What is done with
   that drive afterwards is the administrator's to decide.
 - The key is given on the USB drive, and in no other way. It is not typed
   in. This lets the key be as long as it needs to be.
 - The USB drive is in the format UEFI reads, so that any computer can
-  prepare one, from the environment and a copy of the key file. That is
+  prepare one, from Recovery and a copy of the key file. That is
   copying files onto a USB drive and needs nothing made for it. The key
   file itself can only have come from the installation.
 - The same USB drive can serve as the installer.
-- After the recovery key has opened a drive in a different computer, the
-  recovery environment offers to tie the drive to that computer's
-  security chip, where it has one, so that it starts there without the
+- After the recovery key has opened a drive in a different computer,
+  Recovery offers to tie the drive to that computer's security chip, where it has one, so that it starts there without the
   recovery drive.
-- Recovery cannot be done from inside the installed xOS while it is
+- Recovering cannot be done from inside the installed xOS while it is
   running. The computer is started from the recovery drive.
 - Only an administrator makes a recovery key, and recovering the system is
   an administrator's work. The key opens everything an administrator can
   open, every person's folder included.
 - Who holds the key, and what they do with it, is the administrator's
   responsibility and not xOS's.
-- An update to xOS can leave the environment on a recovery drive out of
+- An update to xOS can leave the Recovery on a recovery drive out of
   date. The key does not go out of date. After an update xOS reminds the
   administrator, and offers to bring the drive up to date if it is plugged
   in. The drive is not needed for an update, so that it can be kept away
   from the computer.
 - An out-of-date recovery drive can also be put right from any computer,
-  by downloading the newer environment and keeping the same key file.
+  by downloading the newer Recovery and keeping the same key file.
 
 ## Programs
 
@@ -1281,9 +1295,9 @@ What it cannot do:
 - Before a program is removed, the administrator is told which people
   have drafts or saves in it, and is asked to confirm.
 - When a program is removed:
-  - a person's choice of default program is cleared where the program
-    removed was that choice, and xOS asks the next time such a file is
-    opened;
+  - a person's choice of default program that points at the program
+    removed counts as no choice, and xOS asks the next time such a file
+    is opened;
   - files of a subtype the program defined are kept, since they are the
     person's own. They show the subtype's name, and nothing opens them
     until a program that can is installed;
@@ -1553,6 +1567,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - The launcher lists the installed programs by scanning `/Programs` for
   each program's `Info` folder. There is no separate set of shortcuts or
   launcher entries to keep in step with what is installed.
+- The environments and search find out what is installed in the same
+  way, by scanning `/Programs`.
 
 ### Search
 
@@ -1707,6 +1723,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   own, so that the kernel stays small.
 - Where the kernel, or the passing of messages, needs a small addition to
   make this possible, the addition is allowed.
+- The kernel keeps its own records in a small buffer of fixed size, and
+  Logging empties it. The buffer holds what the kernel records before
+  Logging has started.
 - That program is a service, Logging. It collects the records and saves
   them, and it runs the whole time xOS is on.
 - A person reads the records in a program of its own, Logs, which ships

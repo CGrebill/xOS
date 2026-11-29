@@ -107,7 +107,7 @@ A program begins with five capabilities and no others:
 | Capability                                                    | Checked by |
 | ------------------------------------------------------------- | ---------- |
 | To read its own `Data` and `Info`                             | Filesystem |
-| To read and write the person's folder in its own `Settings`, all but `Logs` | Filesystem |
+| To read and write the person's folder in its own `Settings`, all but `Logs` and `Access` | Filesystem |
 | To show its interface                                         | Display    |
 | To ask for anything more                                      | Access     |
 | To send its records, and only send                            | Logging    |
@@ -164,6 +164,12 @@ Does:
 - Starts the first programs, starts and ends programs at Supervisor's
   word, checks a program's file before using any of it, and restarts
   Supervisor when Supervisor stops.
+- Keeps the files of the first programs in memory, so that the driver for
+  the drive and Filesystem can be restarted when the drive cannot be
+  read.
+- Keeps its own records in a small buffer, which Logging empties.
+- Ends the program holding the most memory itself, as a last line of
+  defence, when memory has run out completely and Parking has not acted.
 - Tells xOS's own services what only it can know: when a program stops or
   crashes, how much of the processor and of memory each has used, and
   when memory is running short.
@@ -176,6 +182,7 @@ Does:
 
 Does not:
 
+- Hold Supervisor or Access. It enforces, and they decide.
 - Hold drivers, the filesystem, the network or parking. Nothing that is
   installed is ever added to it.
 - Look at messages, or copy them from one side to the other.
@@ -253,8 +260,9 @@ Does:
   Supervisor.
 - Works out which program opens a file, asks where there is no default,
   and has a link or a file opened in another program.
-- Keeps the one list of who has been given what, in each person's folder
-  in `/System/Settings`, and tells the service concerned.
+- Keeps the record of who has been given what, inside each program's
+  folder, in folders closed to the program, and tells the service
+  concerned.
 - Revokes a capability, lets one expire, and drops everything a removed
   program had been given.
 - Has connections made: between a program and a service, between a
@@ -324,7 +332,7 @@ Does:
   with them the launcher and the system tray.
 - States in its `Info` folder the rules Display follows when it draws a
   program, such as where a program's menus go.
-- Finds the installed programs by scanning `/Programs`.
+- Finds the installed programs by scanning `/Programs`, as search does.
 - Shows the power menu.
 
 Does not:
@@ -470,10 +478,9 @@ Does not:
 - Have to provide saving. When its program is parked, or its person signs
   out, it is ended, and it starts clean the next time.
 
-### The recovery environment and the installer
+### Recovery and the installer
 
-- The recovery environment is a small xOS of its own, started from a USB
-  drive. From it an administrator sets new passwords, rolls back to a
+- Recovery is a small xOS of its own, started from a USB drive. From it an administrator sets new passwords, rolls back to a
   snapshot, installs xOS again while keeping files, restores from a
   backup, and ties a drive to a new computer. It is the only place the
   recovery key is accepted.
@@ -656,7 +663,7 @@ capabilities, which hold however the program was built.
 ## Gaps
 
 What the design still lacks is listed in
-[OpenDecisions.md](OpenDecisions.md). Three of its items shape this
+[OpenDecisions.md](OpenDecisions.md). Two of its items shape this
 document:
 
 - Many jobs are given to "xOS" in the outline without a part being named:
@@ -665,10 +672,6 @@ document:
   record, and others. They are gathered under
   [Who does what](OpenDecisions.md#who-does-what), and no part above is
   given them until the owner decides.
-- No walk-through shows the kernel's own records reaching Logging. A
-  program's records go through the library, by the capability every
-  program starts with. The kernel is not a program and has no such
-  capability.
 - No walk-through shows the Debugger at work. Only the kernel can stop a
   program or see its memory, so the Debugger needs something from the
   kernel, and what that is has not been decided.

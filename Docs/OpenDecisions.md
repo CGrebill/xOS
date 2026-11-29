@@ -37,9 +37,7 @@ share a job without a stated reason. Until the owner decides,
 
 ### System prompts and passwords
 
-- Which part asks what is asked when a program is installed, and where
-  the answers are kept. Access's list is kept for each person, and these
-  answers are for the whole computer.
+- Which part asks what is asked when a program is installed.
 - Whether a system prompt can appear when the person has done nothing, as
   when a background service started at sign-in reaches for something for
   the first time.
@@ -90,16 +88,12 @@ share a job without a stated reason. Until the owner decides,
 
 - Which part does each of these: checking a program file's signature,
   the checks made at install, comparing what programs offer and need,
-  the warning before a program is removed, clearing a default program,
-  and deleting a removed program's snapshot. The outline names Updates
+  the warning before a program is removed, and deleting a removed
+  program's snapshot. The outline names Updates
   only for unpacking, fetching and taking the snapshot.
 - What happens when an administrator puts a folder into `/Programs` by
   hand, in Files or the Terminal: whether it is checked and asked about
   as a program file is, and when.
-- Where the things kept about a program outside its folder go, now that
-  everything that says a program is installed is in its folder: what
-  Access has given it, and each person's choice of it as a default
-  program.
 - Which part gives the warning before a program is removed, when the
   removing is the deleting of a folder.
 - Which part installs a driver into `/System`, updates xOS itself, and
@@ -119,8 +113,11 @@ share a job without a stated reason. Until the owner decides,
   and "the place picked for backups" are one setting or two.
 - Which part sends the snapshot from before an update to the other drive
   once the update has worked.
-- Where the small recovery program that rolls back at startup lives, what
-  starts it, and how it knows that the person is an administrator.
+- The small recovery program that starts when xOS cannot start: where it
+  lives, what notices that xOS could not start and starts it, how it
+  knows that the person is an administrator, what it shows a person who
+  is not, and what its other choices are. Whether it is Recovery itself,
+  kept on the drive with less reach than it has from a recovery drive.
 - Whether keeping three applies to the snapshots of one program, and to
   snapshots kept on another drive.
 - Whether a new recovery key opens backups that were made before it, on
@@ -363,9 +360,6 @@ share a job without a stated reason. Until the owner decides,
 - Where the system tray sits in each of the two environments.
 - How an environment and Display talk: how an environment learns which
   windows are open, and has its bars kept in front.
-- The word "environment" now means two things: the recovery environment,
-  and the two environments of the desktop. The recovery one is to have
-  another name, not yet chosen.
 
 ### Terminal
 
@@ -373,8 +367,6 @@ share a job without a stated reason. Until the owner decides,
 
 ## Logging, tracing and debugging
 
-- How the kernel hands over its records, and what small addition to the
-  kernel that needs.
 - How the records are read before there is a desktop to show them on, and
   before there is a filesystem to keep them in.
 

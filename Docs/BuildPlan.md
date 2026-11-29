@@ -266,6 +266,10 @@ keyboard.
 - The kernel telling xOS's own services what only it can know, and
   restarting Supervisor when it stops, waiting longer each time and
   giving up after ten tries.
+- The kernel keeping the files of the first programs in memory, so that
+  the driver for the drive and Filesystem can be restarted when the drive
+  cannot be read.
+- The kernel's small buffer for its own records, which Logging empties.
 - The mark a proper shutdown leaves, and Logging recording at the next
   startup when it is missing.
 - The kernel writing its last message to the firmware's small storage,
@@ -296,8 +300,6 @@ desktop has, so these drivers are written once and serve both.
 **Decide first.**
 
 - What a driver's or a service's `Info` contains and how it is written.
-- How the kernel hands its records to Logging, and what small addition to
-  the kernel that needs.
 - How the records are read before there is a desktop to show them on, and
   before there is a filesystem to keep them in.
 - Everything under "Who does what" in the open decisions that concerns
@@ -442,8 +444,8 @@ files.
 - Updates: unpacking a program file into `/Programs`, checking the
   signature, taking a snapshot first, and replacing `Data` and `Info`
   while leaving `Settings` alone.
-- Updating xOS itself the same way, with the choice at startup to roll
-  back.
+- Updating xOS itself the same way, with the small recovery program
+  that starts when xOS cannot, and offers to roll back.
 - The first built-in programs: Files, Settings, Text Editor, Terminal,
   Activity and Logs. Logs is the window onto the records Logging has been
   keeping since stage 5.
@@ -484,7 +486,8 @@ network, in stage 13.
 **Done when.** A text file is written, saved and reopened. A program is
 installed from a program file, updated, and removed by deleting its
 folder, leaving nothing behind. An update with the wrong signature is
-refused. A bad update to xOS is rolled back at startup.
+refused. After a bad update to xOS, the recovery program starts and
+rolls it back.
 
 **Size.** Large.
 
@@ -499,6 +502,8 @@ refused. A bad update to xOS is rolled back at startup.
   the library, since stage 7. Nothing is added to the kernel.
 - The exceptions a person lists, which are never parked, and refusing
   more memory when every program left is an exception.
+- The kernel ending the program holding the most memory itself, when
+  memory has run out completely and Parking has not acted.
 - Asking programs to give back memory they can rebuild, before any
   program is parked.
 - Never parking a driver or an xOS service, and Supervisor restarting
@@ -578,7 +583,7 @@ encrypted.
   giving each folder a new key when a person stops being one.
 - The `All Users` place in Files, seen only by administrators.
 - `/System` closed to anyone who is not an administrator.
-- Recovery: the recovery environment, started from a USB drive in the
+- Recovery: a small xOS of its own, started from a USB drive in the
   format UEFI reads, and the recovery key beside it, which is tied to the
   installation and not to the computer. From it: setting new passwords,
   rolling back to a snapshot, installing xOS again while keeping files,

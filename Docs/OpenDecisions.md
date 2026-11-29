@@ -40,25 +40,15 @@ built until it is settled. Each item says what pulls against what.
   built-in programs too, since each is updated on its own. Nothing says
   what a program's own snapshot covers.
 
-### Before stage 8, people and the desktop
-
-- **Words in an area a program draws for itself.** Such a program hands
-  Display the names of what can be acted on. Nothing says how it is held
-  to keeping the words a person sees out of its code.
-
 ### Before stage 9, programs
 
-- **The licence, and programs by other people.** xOS is under the GPL,
-  version 3 only. Every program is joined to xOS's library, and a small
-  part of the library is built into each. With no exception stated, that
-  may oblige every program to be under compatible terms. This needs
-  checking by someone who knows the law.
+- **The wording of the library's exception.** A program may use xOS's
+  library whatever its own licence. The words are to be taken from an
+  exception already in use elsewhere, and need checking by someone who
+  knows the law.
 
 ### Before stage 10, parking
 
-- **Memory that is full of exceptions.** A program listed as an
-  exception is never parked. Nothing says what happens when memory runs
-  out and every program left is an exception.
 - **How much memory xOS keeps reserved.** The number waits until stage 10
   is built and it can be measured.
 

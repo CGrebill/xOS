@@ -63,6 +63,9 @@ xOS is a modern operating system for a modern computer.
 - xOS is licensed under the GNU General Public License, version 3 only. It
   is not offered under any later version. Whether xOS ever moves to another
   version is for the owner to decide.
+- An exception is stated for xOS's library: a program may use the
+  library whatever licence the program itself is under. xOS itself stays
+  under the GPL.
 
 ## Hardware
 
@@ -617,6 +620,9 @@ Programs that work together:
   can close them. Parking keeps their work when they do not.
 - Exceptions can be set in the system's settings. A program listed as an
   exception is never parked.
+- When memory runs out and every program left is an exception, the
+  program asking for more memory is refused. xOS notifies the person that
+  memory is full, and names the exceptions holding it.
 - Drivers and xOS services are never parked. Each says so in its `Info`
   folder. xOS honours that only for drivers and xOS services, which live
   in `/System`. For an ordinary program, a person sets an exception in the
@@ -1562,6 +1568,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   label in every program.
 - A screen reader, larger text and high contrast therefore work wherever
   the system draws the interface. A program has only to name its parts.
+- What a program draws for itself, Display cannot read. Keeping the words
+  a person sees there out of the program's code is that program's own
+  business, and xOS does not hold it to that.
 - A program that draws an area for itself, as a game or the browser does,
   hands Display the names of whatever a person can act on in that area.
   An area with no names is announced by the screen reader as one it

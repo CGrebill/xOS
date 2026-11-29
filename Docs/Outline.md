@@ -622,13 +622,13 @@ Programs that work together:
   time. Whatever it was halfway through starts again.
 - A program can say that it is busy with something the person is waiting
   for, such as a long piece of work. A busy program is parked last.
-- xOS keeps some memory reserved for itself at all times: enough that
-  parking and xOS's services always have memory to work in, and not so
-  much that it slows the computer.
 - Being busy only delays. Busy programs are parked after everything else,
   the one untouched longest first, and none is exempt. Activity shows
   which programs say they are busy, and for how long. A person can switch
   the ability off for any program in the settings.
+- xOS keeps some memory reserved for itself at all times: enough that
+  parking and xOS's services always have memory to work in, and not so
+  much that it slows the computer.
 - Parking exists so that the computer stays usable and no data is lost.
 
 ### How a program is parked
@@ -777,8 +777,7 @@ What it cannot do:
   inside each program's `Settings`, which holds their settings, their
   saves and what each program saved of where it was, their folder inside
   the `Settings` of each of a program's background services, and their
-  folder
-  inside `/System/Settings`.
+  folder inside `/System/Settings`.
 - Administrators hold a key to every person's folder.
 - Each person has a lock that anyone can close and only that person can
   open. When a person is made an administrator, an existing administrator

@@ -21,8 +21,8 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
 
 ```
   Programs    Files, Settings, Terminal, Converter, Text Editor,
-              Browser, Activity, Backup, Logs, and whatever else is
-              installed in /Programs
+              Browser, Activity, Backup, and whatever else is installed
+              in /Programs
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Parking   Network
               Sound   Supervisor   Accounts   Updates
@@ -219,10 +219,8 @@ person acted. There are two exceptions, and both are fixed by what is in
 These are things the design needs that no decision covers yet.
 
 - **Logging, tracing and debugging.** They are first class in xOS and,
-  where possible, the work of a separate program. The kernel takes no part
-  in them. A person reads the records in the Logs program: their own
-  programs' records, or every record if they are an administrator. What is
-  not decided is which part collects the records, how drivers, services
-  and programs hand theirs over, where the records are kept, and what
-  debugging a running program means. No walk-through above shows them,
-  because the path a record takes is not decided.
+  where possible, the work of a separate program. Nothing else about them
+  is decided: which part collects the records, how the kernel and the
+  services hand theirs over, where records are kept, and who may read
+  them. No walk-through above shows them, because there is nothing decided
+  to show.

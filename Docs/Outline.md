@@ -887,7 +887,6 @@ xOS ships with these programs. They live in `/Programs` like any other:
     Browser/        the web browser
     Activity/       what is running, and how much each device is being used
     Backup/         backs up to another drive
-    Logs/           shows the records of what xOS and its programs have done
 ```
 
 - Activity has one tab that shows what is running, and marks which programs
@@ -1021,24 +1020,17 @@ Open:
 - Logging, tracing and debugging are first class in xOS. They are a native
   part of the system, built in from the start and not added on afterwards.
 - Where it is possible, they are the work of a separate program.
-- The kernel takes no part in them. The list of what the kernel does stays
-  as it is, and the kernel goes on reporting only by writing on the
-  screen.
-- A person reads the records in a program of its own, Logs. It ships with
-  xOS, in `/Programs/Logs/`.
-- A person sees the records of their own programs. An administrator sees
-  every record. No program can read the records of another.
 
 Open:
 
-- Which part of xOS collects the records.
+- Which part of xOS collects the records, and where they are kept.
+- How the kernel takes part. It reports only by writing on the screen, and
+  the list of what it does has no logging or tracing in it.
 - How drivers, services and programs hand over their records.
-- Where the records are kept, and for how long.
-- What becomes of the things only the kernel can see, such as which thread
-  ran when and what a program asked the kernel for, now that the kernel
-  keeps no record of them.
+- Who may read which records.
 - What debugging a running program means, when no program has a line to
   another.
+- Which program a person reads the records in.
 
 ## Installing xOS
 

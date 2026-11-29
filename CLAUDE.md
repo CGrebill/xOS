@@ -49,6 +49,10 @@ The work continues at stage 4. A stage is not finished until the owner has
 seen it work on the real desktop as well as in QEMU. Until the owner
 reports that, do not call a stage finished.
 
+Logging, tracing and debugging are first class in xOS, and no stage has a
+place for them yet. The outline and the build plan say what is decided and
+what is open. Settle with the owner where they go before building further.
+
 Each stage lists what the owner has to decide before it starts; ask those
 questions first. A stage with no such list still has decisions in it: ask
 about every name, every path, every word a person sees and everything

@@ -5,6 +5,18 @@ decisions of its own. Every statement here follows from a decision recorded
 in [Outline.md](Outline.md). Where those decisions leave a gap, the gap is
 listed at the end and nothing is assumed in its place.
 
+It describes xOS as it is designed, not as far as it has been built. How
+much has been built is recorded in [BuildPlan.md](BuildPlan.md).
+
+## Contents
+
+- [The parts](#the-parts)
+- [How a program reaches the kernel](#how-a-program-reaches-the-kernel)
+- [How the parts talk](#how-the-parts-talk)
+- [What each service does](#what-each-service-does)
+- [Walking through it](#walking-through-it)
+- [Gaps](#gaps)
+
 ## The parts
 
 ```
@@ -29,6 +41,23 @@ Only the kernel runs with the full power of the processor. Everything
 above it, drivers and services included, is an ordinary program. One of
 them failing does not take the others down.
 
+One part is not in the picture because it is gone by the time the rest
+runs. Starter is what UEFI starts. It puts the kernel in memory and hands
+the computer to it.
+
+## How a program reaches the kernel
+
+A program reaches the kernel through the library. It is joined, when it
+starts, to the one copy of the library in `/System/Data/Library/`, and the
+library hands it a list of what it offers. The parts of the library that
+never change are the very same memory in every program. Each program has a
+copy of its own of the parts that do.
+
+Through the library a program can ask the kernel for four things: to start
+another thread, to end the thread that asks, to end the whole program, and
+to rest for a length of time. Everything else a program does, it does by
+talking to a service.
+
 ## How the parts talk
 
 Two parts can talk only if the kernel has connected them, and the kernel
@@ -40,15 +69,17 @@ connects them only when a capability says it may.
 - The kernel does not look at the messages. Its part is to make the
   connection when a capability is given and to remove it when the
   capability is revoked.
+- Two programs are never connected to each other. A program is connected
+  only to services and drivers.
 
 A program begins with four connections and no others:
 
-| Connection                         | Leads to     |
-| ---------------------------------- | ------------ |
-| Its own `Data` and `Info`, to read | Filesystem   |
+| Connection                                                   | Leads to   |
+| ------------------------------------------------------------ | ---------- |
+| Its own `Data` and `Info`, to read                           | Filesystem |
 | The person's folder in its own `Settings`, to read and write | Filesystem |
-| Its interface                      | Display      |
-| Asking for anything more           | Access       |
+| Its interface                                                | Display    |
+| Asking for anything more                                     | Access     |
 
 Every other connection a program ever holds was made by Access, because a
 person acted. There are two exceptions, and both are fixed by what is in
@@ -96,18 +127,21 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 ### Starting the computer
 
-1. UEFI starts the first piece of xOS. This piece lives in the one small
-   part of the drive that is not encrypted, because UEFI can start nothing
-   else. The security chip checks that it has not been tampered with.
-2. That piece shows the sign-in screen. The rest of the drive is still
+1. UEFI starts Starter. Starter lives in the one small part of the drive
+   that is not encrypted, because UEFI can start nothing else. The
+   security chip checks that it has not been tampered with.
+2. Starter shows the sign-in screen. The rest of the drive is still
    locked.
 3. A person signs in. Their password, together with the security chip,
    unlocks the drive.
-4. The kernel starts. Supervisor starts the services and the drivers from
-   `/System/Data`.
-5. That person's folder in `/Users` is unlocked.
-6. Display shows the desktop, in that person's mode.
-7. If the computer was hibernated, every program that was open is brought
+4. Starter puts the kernel in memory, makes its first map of memory, and
+   hands the computer to it.
+5. The kernel starts the first programs, the ones it is handed as it
+   starts. From there on, starting things is Supervisor's work: it starts
+   the services and the drivers from `/System/Data`.
+6. That person's folder in `/Users` is unlocked.
+7. Display shows the desktop, in that person's mode.
+8. If the computer was hibernated, every program that was open is brought
    back from its frozen copy.
 
 ### Opening a document
@@ -159,7 +193,8 @@ person acted. There are two exceptions, and both are fixed by what is in
 ### Installing a program
 
 1. An administrator opens a program file.
-2. Updates unpacks it into a new folder in `/Programs`.
+2. Trusting the file, this first time, is the administrator's judgment.
+   Updates unpacks it into a new folder in `/Programs`.
 3. The launcher finds it there by its `Info` folder. The file types it
    understands are read from the same place.
 4. Removing it is deleting the folder. The launcher entry, the file types,
@@ -181,5 +216,11 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 ## Gaps
 
-None at present. Every step in the walk-throughs follows from a recorded
-decision.
+These are things the design needs that no decision covers yet.
+
+- **Logging, tracing and debugging.** They are first class in xOS and,
+  where possible, the work of a separate program. Nothing else about them
+  is decided: which part collects the records, how the kernel and the
+  services hand theirs over, where records are kept, and who may read
+  them. No walk-through above shows them, because there is nothing decided
+  to show.

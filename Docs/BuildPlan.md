@@ -13,8 +13,10 @@ owner decides it before that stage begins.
 
 - [Rules for the work](#rules-for-the-work)
 - [How big this is](#how-big-this-is)
+- [Where the work stands](#where-the-work-stands)
 - [Milestones](#milestones)
 - [The stages](#the-stages)
+- [Not yet placed](#not-yet-placed)
 - [What comes after](#what-comes-after)
 
 ## Rules for the work
@@ -60,16 +62,47 @@ Three stages are huge: Wi-Fi, the graphics card and the browser. The plan
 puts them late on purpose, so that xOS is a working system on the owner's
 desktop before any of them begins.
 
+## Where the work stands
+
+Stages 0 to 3 are finished. Each was seen to work in QEMU and, from stage
+1 on, on the owner's desktop started from a USB drive. The work continues
+at stage 4.
+
+| Stage | What it is                         | Where it stands |
+| ----- | ---------------------------------- | --------------- |
+| 0     | The workshop                       | Finished        |
+| 1     | First light                        | Finished        |
+| 2     | The kernel's core                  | Finished        |
+| 3     | Programs outside the kernel        | Finished        |
+| 4     | Connections                        | Next            |
+| 5     | Supervisor and the first drivers   | Not begun       |
+| 6     | Filesystem                         | Not begun       |
+| 7     | Display and the interface          | Not begun       |
+| 8     | People, Access and the desktop     | Not begun       |
+| 9     | Programs                           | Not begun       |
+| 10    | Parking                            | Not begun       |
+| 11    | Search, Converter and Backup       | Not begun       |
+| 12    | Locks and the installer            | Not begun       |
+| 13    | The network and Wi-Fi              | Not begun       |
+| 14    | Sound                              | Not begun       |
+| 15    | The graphics card                  | Not begun       |
+| 16    | The browser                        | Not begun       |
+
+A finished stage is kept below as it was planned, with a note of what was
+decided and built. The outline holds the decisions themselves.
+
 ## Milestones
 
-| After stage | What exists                                                    |
-| ----------- | -------------------------------------------------------------- |
-| 1           | xOS starts in QEMU and on the real desktop and writes a line.  |
+| After stage | What exists                                                   |
+| ----------- | ------------------------------------------------------------- |
+| 1           | xOS starts in QEMU and on the real desktop and writes a line. |
 | 5           | Programs, drivers and messages work. Keys typed on the real desktop reach xOS. |
 | 9           | A desktop in QEMU: sign in, open programs, edit a file, install and remove a program. |
 | 12          | xOS is installed on the SATA SSD of the real desktop, encrypted. |
-| 13          | The real desktop is on the network.                            |
-| 16          | xOS has a browser. Daily use becomes possible.                 |
+| 13          | The real desktop is on the network.                           |
+| 16          | xOS has a browser. Daily use becomes possible.                |
+
+The first of these has been reached.
 
 ## The stages
 
@@ -82,7 +115,7 @@ desktop before any of them begins.
 - The layout of this repository.
 - The Rust toolchain, set to build for x86-64-v3 with no operating system
   underneath.
-- A script that starts QEMU as a UEFI computer with an x86-64-v3 processor.
+- The means to start QEMU as a UEFI computer with an x86-64-v3 processor.
 - The means to run tests in QEMU without a window, reading what xOS
   reports.
 
@@ -98,14 +131,22 @@ QEMU starts with another.
 
 **Size.** Small.
 
+**Finished.** What builds, starts and tests xOS is one program written in
+Rust, the Workshop, run through `cargo build-xos`, `cargo start-xos`,
+`cargo test-xos` and `cargo prepare-usb`. Tests read what xOS reports off
+pictures of QEMU's screen. Rust libraries written by other people are
+allowed, each approved by name; none is used so far. The decisions are in
+the outline, under [Building xOS](Outline.md#building-xos) and
+[Language](Outline.md#language).
+
 ### Stage 1: first light
 
 **Goal.** xOS starts and writes one line on the screen.
 
 **Builds.**
 
-- The starting piece: a small UEFI program that loads the kernel into
-  memory and hands over to it.
+- The starting piece, Starter: a small UEFI program that loads the kernel
+  into memory and hands over to it.
 - The beginning of the kernel.
 - The last-resort screen writer, drawing text onto the basic picture that
   UEFI provides. It needs no driver, so it works on any graphics card.
@@ -114,6 +155,11 @@ QEMU starts with another.
 started from a USB drive.
 
 **Size.** Small.
+
+**Finished.** The kernel writes "The xOS kernel has started." in white
+letters on a black screen. The decisions are in the outline, under
+[Starter](Outline.md#starter) and
+[What the kernel writes on the screen](Outline.md#what-the-kernel-writes-on-the-screen).
 
 ### Stage 2: the kernel's core
 
@@ -132,6 +178,10 @@ started from a USB drive.
 caused on purpose produces a readable last-resort message.
 
 **Size.** Medium.
+
+**Finished.** Every core counts the seconds on a line of its own. The
+kernel can be told to make a test of itself, named Fault, which causes the
+fault. The decisions are in the outline, under [Kernel](Outline.md#kernel).
 
 ### Stage 3: programs outside the kernel
 
@@ -158,6 +208,15 @@ gets no more than its share, and one that crashes leaves the other
 running.
 
 **Size.** Medium.
+
+**Finished.** A program's executable file is in a form of xOS's own. The
+first programs and the library come packed together in the First Programs
+file, which Starter loads beside the kernel. A program can make four calls
+to the kernel, through the library. Seven tests check the sharing, the
+levels, waiting, the wall between a program and the kernel, the vector
+registers, and threads coming and going. The decisions are in the outline,
+under [Kernel](Outline.md#kernel) and
+[The executable file and the library](Outline.md#the-executable-file-and-the-library).
 
 ### Stage 4: connections
 
@@ -377,14 +436,13 @@ encrypted.
 **Builds.**
 
 - Encryption of the whole drive.
-- Signing in before xOS starts: the starting piece shows the sign-in
-  screen and unlocks the drive, with the security chip taking part.
+- Signing in before xOS starts: Starter shows the sign-in screen and
+  unlocks the drive, with the security chip taking part.
 - A separate lock for everything that is one person's, with administrators
   holding a key to each.
 - `/System` closed to anyone who is not an administrator.
 - The recovery key: kept until moved, carried on a USB drive in the format
-  UEFI reads, usable only from the starting piece and only on this
-  computer.
+  UEFI reads, usable only from Starter and only on this computer.
 - The installer: started from a USB drive, asking for the drive and the
   first person.
 
@@ -481,6 +539,15 @@ the card works, which makes this possible. It does not make it small.
 advertisements blocked.
 
 **Size.** Huge.
+
+## Not yet placed
+
+These are decided, and no stage above has a place for them yet.
+
+- **Logging, tracing and debugging.** They are first class in xOS: a
+  native part of the system and, where possible, the work of a separate
+  program. Where they enter the stages has not been decided. The owner
+  wants it settled before the work goes much further.
 
 ## What comes after
 

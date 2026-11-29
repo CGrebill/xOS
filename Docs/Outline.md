@@ -4,7 +4,10 @@ This is the map of xOS: each area of the design, what has been decided in
 it, and what is still open. Decisions are recorded as the owner states them.
 Nothing here is decided by convention or by default.
 
-Areas that have not been discussed at all are listed at the end, under
+Within an area, things still to be settled are listed under "Open". Where
+an open item says "as first built", it describes what the code does today,
+which the owner has not yet confirmed or changed. Areas that have not been
+discussed at all are listed at the end, under
 [Not yet decided](#not-yet-decided), so that nothing is missing silently.
 
 ## Contents
@@ -14,8 +17,8 @@ Areas that have not been discussed at all are listed at the end, under
 - [License](#license)
 - [Hardware](#hardware)
 - [Language](#language)
-- [Kernel](#kernel)
 - [Starter](#starter)
+- [Kernel](#kernel)
 - [Drivers and services](#drivers-and-services)
 - [Access control and message passing](#access-control-and-message-passing)
 - [Memory](#memory)
@@ -26,6 +29,7 @@ Areas that have not been discussed at all are listed at the end, under
 - [Web browser](#web-browser)
 - [Backups](#backups)
 - [Interface](#interface)
+- [Logging, tracing and debugging](#logging-tracing-and-debugging)
 - [Installing xOS](#installing-xos)
 - [Updating xOS](#updating-xos)
 - [Building xOS](#building-xos)
@@ -62,14 +66,23 @@ xOS is a modern operating system for a modern computer.
 
 - xOS runs on x86-64-v3 processors only.
 
-x86-64-v3 is the third level of the standard x86-64 feature levels. On top
-of the baseline it guarantees AVX, AVX2, BMI1, BMI2, FMA, F16C, LZCNT, MOVBE
-and OSXSAVE. In practice that means Intel processors from Haswell (2013) and
-AMD processors from Excavator (2015) and Zen (2017) onward. Some low-end
-chips newer than that lack AVX2 and are not supported.
-
+  x86-64-v3 is the third level of the standard x86-64 feature levels. On
+  top of the baseline it guarantees AVX, AVX2, BMI1, BMI2, FMA, F16C,
+  LZCNT, MOVBE and OSXSAVE. In practice that means Intel processors from
+  Haswell (2013) and AMD processors from Excavator (2015) and Zen (2017)
+  onward. Some low-end chips newer than that lack AVX2 and are not
+  supported.
+- Programs use all of x86-64-v3, including its vector instructions: every
+  level of SSE, AVX, AVX2, FMA and F16C.
+- The kernel's own code uses them too.
 - xOS starts by UEFI only. It does not support the older BIOS way of
   starting a computer.
+
+Open:
+
+- What xOS does about processors that can be made to leak memory from one
+  side of the wall between programs to the other. As first built it does
+  nothing about them.
 
 ### The first real computer
 
@@ -77,21 +90,23 @@ After QEMU, the first real computer xOS is made to run on is the owner's
 desktop. The makes and models of its parts are kept in a document that
 stays on the owner's computer and is not part of the repository.
 
-xOS is installed on a SATA SSD of its own. The computer has another drive,
-which xOS leaves alone.
+What is known of that computer here:
 
-What that means for xOS:
-
-- The processor is x86-64-v3, and it has a security chip built in. The
-  chip may need switching on in the motherboard's settings.
-- The processor has no graphics of its own, so the picture always comes
+- Its processor is x86-64-v3, and has a security chip built in. The chip
+  may need switching on in the motherboard's settings.
+- Its processor has no graphics of its own, so the picture always comes
   from the graphics card.
+- Its motherboard has a wired network port and built-in sound.
+- Its wired network port cannot be tested. On this computer the network
+  means Wi-Fi.
+- It has two drives. xOS is installed on a SATA SSD of its own, and leaves
+  the other drive alone.
+
+What follows from it:
+
 - xOS can show a basic picture on the graphics card with no driver, by
   using what UEFI provides. Anything smooth needs a real driver for the
   card.
-- The motherboard also has a wired network port and built-in sound.
-- This computer's wired port cannot be tested. On this computer the
-  network means Wi-Fi.
 - Drivers for this computer are written in this order:
   1. the basic picture, through UEFI;
   2. the SATA drive;
@@ -105,176 +120,27 @@ What that means for xOS:
 - The network service itself is built and tested in QEMU first, on QEMU's
   virtual network card.
 
-- Programs use all of x86-64-v3, including its vector instructions: every
-  level of SSE, AVX, AVX2, FMA and F16C.
-- The kernel's own code uses them too.
-
-Open:
-
-- What xOS does about processors that can be made to leak memory from one
-  side of the wall between programs to the other. As first built it does
-  nothing about them.
-
 ## Language
 
 - xOS is written in Rust.
+- The code follows Rust's own naming convention: Pascal case for the names
+  of types, and lower case with underscores for functions and variables.
 - Programs for xOS are written in Rust to begin with. xOS provides one
   library that a program uses to describe its interface, ask for
   capabilities and exchange messages. Other languages can be added later by
   wrapping that same library.
-- The code follows Rust's own naming convention: Pascal case for the names
-  of types, and lower case with underscores for functions and variables.
 - xOS may use Rust libraries written by other people, beyond the core
   library that comes with the Rust compiler, where a library is small, well
   kept and does one job. Each one is put to the owner by name, with what it
   does and its licence, and is approved before it is added.
 
-## Kernel
-
-- xOS is a microkernel.
-- The kernel shares out processor time fairly, by priority. There are three
-  levels:
-  1. the parts of xOS itself, meaning the desktop and the other essentials.
-     They always get time, so that the system always responds;
-  2. the program the person is using;
-  3. everything else, sharing equally.
-- The share is counted per program, not per thread. A program that starts a
-  hundred threads gets the same share as a program with one.
-- Shares matter only when there is not enough to go round. A core that
-  would otherwise sit idle goes to whoever can use it.
-- When the program the person is using and everything else both want more
-  than there is, everything else has one tenth of what the parts of xOS
-  itself leave, shared equally, and the program in use has the rest.
-- Until there is a desktop to say which program is in use, the First
-  Programs file says which level each program is at.
-- The kernel may take on more than the bare minimum, but only functions
-  that belong at that low a level.
-- The kernel does these things and nothing else:
-  - hands out processor time;
-  - hands out memory;
-  - connects programs so that they can pass messages, and wakes whoever a
-    message is for;
-  - routes hardware interrupts and timers;
-  - freezes a program and captures it whole, for parking. The kernel owns
-    every program's memory, so only it can do this in one consistent piece;
-  - writes to the screen as a last resort, to say what happened when
-    everything else has failed.
-- Everything else runs outside the kernel as ordinary programs: drivers, the
-  filesystem, networking, and the rest of parking, which is choosing what to
-  park and writing it to storage.
-- The last-resort writer draws white letters on a black screen. It clears
-  the screen first, then writes from the top left.
-- Its letters are Spleen, at 16 dots by 32: letters drawn as dots, every
-  one the same width, made by Frederic Cambus. Spleen is not xOS's own
-  work. It is used under its own licence, the BSD 2-Clause licence, and its
-  copyright notice is kept with the letters.
-- The kernel reports by writing on the screen and in no other way. It does
-  not write to a serial port.
-- When the kernel has started, it writes this line: "The xOS kernel has
-  started."
-- When the screen is full, the last-resort writer clears it and starts again
-  from the top.
-- xOS calls each thing that can run code at one moment a core. A processor
-  whose cores each run two things at once has, as xOS counts them, twice as
-  many cores as its maker says.
-- Cores are numbered from 1.
-- The kernel's definitions of the firmware's tables, called ACPI, are
-  written new, from the ACPI specification. They are not taken from a
-  library.
-- The kernel starts the first programs, the ones it is handed as it
-  starts, and no others. From there on, starting programs is Supervisor's.
-- A program can make four calls to the kernel:
-
-  ```
-  Start Thread    starts another thread of the program
-  End Thread      ends the thread that asks
-  End Program     ends the whole program that asks
-  Wait            rests the thread that asks for a length of time
-  ```
-
-- Programs have no call for writing on the screen. The kernel itself
-  reports what each program is given.
-- While the kernel has programs to run, it writes a line for each under its
-  first line, rewritten every second: how much of the whole processor the
-  program had over the last second and how many threads it has, or that it
-  has ended, or that the kernel stopped it and why:
-
-  ```
-  The xOS kernel has started.
-  Few Threads: 50% of the processor, 32 threads
-  Waiting: ended.
-  Crash: stopped. It reached for memory that is not there (page fault).
-  ```
-
-- A fault in a program stops that program and nothing else.
-- Until the kernel has programs to run, every core counts the seconds on
-  the screen, one line for each core under the kernel's first line:
-
-  ```
-  The xOS kernel has started.
-  Core 1: 5 seconds
-  Core 2: 5 seconds
-  ```
-
-- A core whose line the screen has no room for is not shown. The last line
-  then says how many are not.
-- When the kernel fails, every core stops, the screen is cleared so that the
-  message stands alone, and the last-resort writer says what happened and
-  where. What happened is said in plain words, with the processor's own
-  name for a fault in brackets. Where is the place in the kernel, and the
-  core:
-
-  ```
-  The xOS kernel has stopped.
-
-  What happened: The kernel reached for memory that is not there (page
-  fault).
-  Where: the instruction at FFFFFFFF80003E40, reaching for
-  0000000000000008, on core 3.
-  ```
-
-  A failure the kernel notices for itself is reported the same way, with
-  the file and the line of the kernel's code as the place.
-- The kernel can be told, as it starts, to make a test of itself. The one
-  test so far is named Fault: the cores count for five seconds, and then
-  the kernel causes a fault on purpose.
-
-Open:
-
-- The wording of what the kernel says for each kind of fault other than the
-  one shown above, and for each failure it notices for itself.
-- The wording of the line that says how many cores are not shown. As first
-  built it is "And 9 more cores."
-- Whether the kernel uses again the memory that UEFI's own services used.
-  As first built it leaves that memory alone.
-- What the kernel does when one of the processor's cores does not start.
-  As first built it stops and says so.
-- Which clocks the kernel can tell the time by. As first built it reads one
-  kind, the one called HPET, and stops with a message on a computer that
-  has none.
-- How many cores the kernel can start. As first built it is 255, and it
-  stops with a message on a computer whose firmware has set the interrupt
-  controller up for more.
-- Where the notices of other people's work, such as Spleen's, are shown in
-  xOS itself.
-- The wording of what the kernel says of a program it stopped, for each
-  kind of fault other than the one shown above.
-- How many programs the kernel can run and how many threads one program can
-  have. As first built they are 64 and 1024.
-- Where the tenth kept for everything else can be changed.
-- What a program shows when it notices for itself that it cannot go on. As
-  first built it ends, and its line says "ended".
-- Whether a program built against one version of the library has to work
-  with every later one. As first built, nothing in the list of what the
-  library offers is moved or taken away, and new things are added at the
-  end, which would allow it. xOS has no backwards compatibility, so this
-  is not assumed.
-
 ## Starter
 
 - The starting piece of xOS is named Starter. UEFI starts it. It finds the
-  screen, puts the kernel in memory, makes the kernel's first map of
-  memory, and hands the computer to the kernel.
+  screen, reads the kernel from the drive it was itself started from, puts
+  the kernel in memory, makes the kernel's first map of memory, tells UEFI
+  that xOS is taking over, and hands the computer to the kernel.
+- Starter reads the drive and never writes to it.
 - Starter's definitions of UEFI's tables are written new, from the UEFI
   specification. They are not taken from a library.
 - Until xOS has its own filesystem, the kernel is a file of its own on the
@@ -293,17 +159,261 @@ Open:
                          make of itself
   ```
 
-- Starter hands the kernel what the test file says, and the First Programs
-  file whole.
 - Until xOS has its own filesystem, the first programs and the library
-  come packed together in the First Programs file.
+  come packed together in the First Programs file. Each thing in it has a
+  name, of up to 64 characters, and a level. The library is marked by
+  having no level.
+- Starter hands the kernel the name in the test file, and the First
+  Programs file whole.
+- Starter also hands the kernel the screen, the list of memory that is
+  free, and where the firmware's tables are.
 
 Open:
 
 - What Starter does on a computer whose processor is not x86-64-v3. As
   first built it does not check, and on such a computer it stops without a
   word where it switches on the vector registers.
-- The wording of what Starter says when it cannot start xOS.
+- The wording of what Starter says when it cannot start xOS. As first
+  built it writes "xOS cannot start." and a reason, in the firmware's own
+  letters, leaves it up for ten seconds, and then gives the computer back
+  to the firmware. The reasons as first built are in
+  `Starter/Source/main.rs`.
+- The form of the kernel's own file. As first built it is the form Rust's
+  tools produce, called ELF, which Starter reads. Only programs and the
+  library are in xOS's own form.
+- How long the name of a test can be. As first built Starter hands on its
+  first 32 characters and drops the rest without a word.
+- What Starter does with a file that is there but cannot be read. As first
+  built, an unreadable kernel or First Programs file stops it with a
+  message, and an unreadable test file is taken as no test.
+
+## Kernel
+
+- xOS is a microkernel.
+- The kernel may take on more than the bare minimum, but only functions
+  that belong at that low a level.
+- The kernel does these things and nothing else:
+  - hands out processor time;
+  - hands out memory;
+  - connects programs so that they can pass messages, and wakes whoever a
+    message is for;
+  - routes hardware interrupts and timers;
+  - freezes a program and captures it whole, for parking. The kernel owns
+    every program's memory, so only it can do this in one consistent piece;
+  - writes to the screen as a last resort, to say what happened when
+    everything else has failed.
+- Everything else runs outside the kernel as ordinary programs: drivers, the
+  filesystem, networking, and the rest of parking, which is choosing what to
+  park and writing it to storage.
+- The kernel's definitions of the firmware's tables, called ACPI, are
+  written new, from the ACPI specification. They are not taken from a
+  library.
+
+Open:
+
+- Whether the kernel uses again the memory that UEFI's own services used.
+  As first built it leaves that memory alone, but for one page: the page
+  low in memory that the other cores are started in may be one of them.
+- Which clocks the kernel can tell the time by. As first built it reads one
+  kind, the one called HPET, and stops with a message on a computer that
+  has none.
+- Which firmware tables the kernel can read. As first built it reads only
+  the newer form of ACPI's tables, the one that has existed for as long as
+  x86-64-v3 processors have, and stops with a message on a computer that
+  offers only the older form.
+- What the kernel does when there is no memory left to hand out. As first
+  built it stops, with a message. Parking is the answer decided for this,
+  and parking is not built yet.
+
+### Sharing out processor time
+
+- The kernel shares out processor time fairly, by priority. There are three
+  levels:
+  1. the parts of xOS itself, meaning the desktop and the other essentials.
+     They always get time, so that the system always responds;
+  2. the program the person is using;
+  3. everything else, sharing equally.
+- The share is counted per program, not per thread. A program that starts a
+  hundred threads gets the same share as a program with one.
+- Shares matter only when there is not enough to go round. A core that
+  would otherwise sit idle goes to whoever can use it.
+- When the program the person is using and everything else both want more
+  than there is, everything else has one tenth of what the parts of xOS
+  itself leave, shared equally, and the program in use has the rest.
+- Until there is a desktop to say which program is in use, the First
+  Programs file says which level each program is at.
+
+Open:
+
+- Where the tenth kept for everything else can be changed. As first built
+  it is fixed in the kernel's code.
+- How programs at the same level share. As first built they share equally
+  at every level, and any number of programs can be at any level.
+- Whether the parts of xOS itself can be held to a limit. As first built
+  they have all the time they ask for, so that one of them wanting every
+  core would leave nothing for anything else.
+- Whether a program that did not use its share is owed it later. As first
+  built it is not, beyond one second's worth.
+- How long a thread runs before the kernel looks again at who should have
+  the core. As first built it is a hundredth of a second.
+
+### Cores
+
+- xOS calls each thing that can run code at one moment a core. A processor
+  whose cores each run two things at once has, as xOS counts them, twice as
+  many cores as its maker says.
+- Cores are numbered from 1.
+
+Open:
+
+- How many cores the kernel can use. As first built it is 255. Cores past
+  that number are left unused, without a word. On a computer whose firmware
+  has set the interrupt controller up in the way that more cores need, the
+  kernel stops with a message.
+- What the kernel does when one of the processor's cores does not start.
+  As first built it stops and says so.
+
+### Programs and the kernel
+
+- The kernel starts the first programs, the ones it is handed as it
+  starts, and no others. From there on, starting programs is Supervisor's.
+- A program can make four calls to the kernel:
+
+  ```
+  Start Thread    starts another thread of the program
+  End Thread      ends the thread that asks
+  End Program     ends the whole program that asks
+  Wait            rests the thread that asks for a length of time
+  ```
+
+- Programs have no call for writing on the screen. The kernel itself
+  reports what each program is given.
+- Nothing a program hands the kernel is trusted. A program that asks for
+  something the kernel does not offer is stopped.
+- A fault in a program stops that program and nothing else. The one
+  exception is trouble that the hardware itself reports: that stops the
+  kernel, whatever was running.
+
+Open:
+
+- How many programs the kernel can run, how many threads one program can
+  have, and how large a program can be. As first built they are 64
+  programs, 1024 threads, and a gigabyte of memory laid out by the
+  program's file.
+- How a program is given more memory as it runs. As first built it cannot
+  be. It has what its file lays out, and a stack of 64 kilobytes for each
+  thread, all of it handed over when the program or the thread starts.
+- Whether a program is told when a thread it asked for was not started. As
+  first built the kernel answers, and the library does not pass the answer
+  on, so a program that has as many threads as it may is not told.
+- Whether the kernel refuses a call that does not come through the
+  library. As first built it answers a call made from anywhere in the
+  program's own memory.
+- What a program shows when it notices for itself that it cannot go on. As
+  first built it ends, and its line says "ended."
+- What the kernel does when the First Programs file, the library in it or
+  a program in it is damaged, or when the file holds more programs than
+  the kernel can run. As first built it stops, with a message that says
+  which.
+
+### What the kernel writes on the screen
+
+- The kernel reports by writing on the screen and in no other way. It does
+  not write to a serial port.
+- The writing is done by the last-resort writer. It draws white letters on
+  a black screen. It clears the screen first, then writes from the top
+  left. When the screen is full, it clears it and starts again from the
+  top.
+- Its letters are Spleen, at 16 dots by 32: letters drawn as dots, every
+  one the same width, made by Frederic Cambus. Spleen is not xOS's own
+  work. It is used under its own licence, the BSD 2-Clause licence, and its
+  copyright notice is kept with the letters.
+- When the kernel has started, it writes this line: "The xOS kernel has
+  started."
+- When the kernel is handed no programs to run, every core counts the
+  seconds on the screen, one line for each core under the kernel's first
+  line:
+
+  ```
+  The xOS kernel has started.
+  Core 1: 5 seconds
+  Core 2: 5 seconds
+  ```
+
+- A core whose line the screen has no room for is not shown. The last line
+  then says how many are not.
+- When the kernel is handed programs to run, it writes a line for each
+  under its first line, rewritten every second: how much of the whole
+  processor the program had over the last second and how many threads it
+  has, or that it has ended, or that the kernel stopped it and why:
+
+  ```
+  The xOS kernel has started.
+  Few Threads: 50% of the processor, 32 threads
+  Waiting: ended.
+  Crash: stopped. It reached for memory that is not there (page fault).
+  ```
+
+- A program's line is the one that matches its place in the First Programs
+  file, and the name on it is the name the file gives. A program that has
+  ended or been stopped keeps its line.
+
+Open:
+
+- The wording of the line that says how many cores are not shown. As first
+  built it is "And 9 more cores."
+- The wording of what the kernel says of a program it stopped, for each
+  kind of fault other than the one shown above, and for each thing a
+  program can wrongly ask of the kernel. The words as first built are in
+  `System/Kernel/Source/failure.rs` and `System/Kernel/Source/calls.rs`.
+- What is shown of a program whose line the screen has no room for. As
+  first built nothing is, and no line says how many are not shown, as one
+  does for cores.
+- What the last-resort writer can draw. As first built it has letters for
+  the 95 plain characters of English and draws any other as a question
+  mark. It keeps a word whole, moving it to the next line when it does not
+  fit.
+- Where the notices of other people's work, such as Spleen's, are shown in
+  xOS itself.
+
+### When the kernel fails
+
+- When the kernel fails, every core stops, the screen is cleared so that the
+  message stands alone, and the last-resort writer says what happened and
+  where. What happened is said in plain words, with the processor's own
+  name for a fault in brackets. Where is the place in the kernel, and the
+  core:
+
+  ```
+  The xOS kernel has stopped.
+
+  What happened: The kernel reached for memory that is not there (page
+  fault).
+  Where: the instruction at FFFFFFFF80003E40, reaching for
+  0000000000000008, on core 3.
+  ```
+
+- A failure the kernel notices for itself is reported the same way, with
+  the file and the line of the kernel's code as the place.
+- Only the first failure is reported. After its message the kernel rests
+  for good. Nothing restarts.
+
+Open:
+
+- The wording of what the kernel says for each kind of fault other than the
+  one shown above, and for each failure it notices for itself. The words as
+  first built are in `System/Kernel/Source/failure.rs`, and beside each
+  check the kernel makes of itself.
+
+### Testing itself
+
+- The kernel can be told, as it starts, to make a test of itself. The one
+  test so far is named Fault: the cores count for five seconds, and then
+  the kernel causes a fault on purpose.
+- The Fault test is made only when the kernel is handed no programs to
+  run.
+- A test file that names a test the kernel does not know stops the kernel,
+  with a message.
 
 ## Drivers and services
 
@@ -326,6 +436,9 @@ Open:
   it. xOS ships those files where a device needs one. They are not open
   source, and they are not part of xOS's code.
 
+The services are listed under
+[The folders of drivers and services](#the-folders-of-drivers-and-services).
+
 ## Access control and message passing
 
 - What a program may do is controlled by capabilities.
@@ -337,25 +450,26 @@ Open:
 - A capability is a key. A program can use only the things it holds a
   capability for. A program does not get to do something merely because the
   person running it could.
+- A capability is also what lets a program talk to something at all. A
+  program cannot send a message to a service unless it holds the capability
+  for that service. Having access to the network and being able to message
+  the network service are the same fact. The kernel enforces it, in one
+  place, so a service cannot forget to.
+
+What a program starts with:
+
 - A program starts with four capabilities and nothing else:
   - to read its own `Data` and `Info`;
   - to read and write the current person's folder inside its own
     `Settings`;
   - to show its interface;
   - to talk to the one service that gives out capabilities.
+
+How a program is given more:
+
 - Only xOS gives a program a capability, and only when a person acts.
   Programs never pass capabilities to each other. If a program holds
   something, a person gave it.
-- The built-in programs need more than the four to do their jobs: the file
-  manager has to see a person's files, the settings application has to
-  change settings, the conversion program has to read drives in other
-  formats, and the terminal has to reach everything. They ship with those
-  capabilities already given. Each lists them in its `Info` folder, like
-  any other program.
-- A driver or a service lists the capabilities it needs in its `Info`
-  folder. Supervisor gives it exactly those when starting it. No person
-  acts. Because drivers and services live in `/System`, only an
-  administrator or an update to xOS can change what they are given.
 - One service gives out every capability. A program asks it for what it
   wants, such as the window for picking a file, or the camera. That service
   decides, asks the person where that is called for, and keeps the record
@@ -367,6 +481,9 @@ Open:
 - Opening a file from the file manager counts as the person picking it, and
   so does dragging a file onto a program's window. In both cases xOS hands
   the program the capability.
+- A capability for a file lasts until the person revokes it or it expires.
+  The program keeps it with that person's settings, so a list of recent
+  files works. It shows in the settings like any other capability.
 - A program lists the larger things it may want, such as the network, the
   camera and the microphone, in its `Info` folder. It can never use one it
   has not listed.
@@ -383,14 +500,19 @@ Open:
 - The settings show each capability a program has been given. There the
   person can keep it or revoke it, and choose whether it expires on its own
   and when.
-- A capability for a file lasts until the person revokes it or it expires.
-  The program keeps it with that person's settings, so a list of recent
-  files works. It shows in the settings like any other capability.
-- A capability is also what lets a program talk to something at all. A
-  program cannot send a message to a service unless it holds the capability
-  for that service. Having access to the network and being able to message
-  the network service are the same fact. The kernel enforces it, in one
-  place, so a service cannot forget to.
+
+What is given without a person acting:
+
+- The built-in programs need more than the four to do their jobs: the file
+  manager has to see a person's files, the settings program has to change
+  settings, the conversion program has to read drives in other formats, and
+  the terminal has to reach everything. They ship with those capabilities
+  already given. Each lists them in its `Info` folder, like any other
+  program.
+- A driver or a service lists the capabilities it needs in its `Info`
+  folder. Supervisor gives it exactly those when starting it. No person
+  acts. Because drivers and services live in `/System`, only an
+  administrator or an update to xOS can change what they are given.
 
 ### Between programs
 
@@ -415,17 +537,17 @@ Open:
 ## Memory
 
 - There is no swap.
-- When memory runs out, the application the person has gone longest without
+- When memory runs out, the program the person has gone longest without
   interacting with is parked: it is frozen whole and written to storage.
-- What an application is doing on its own does not count, because most
-  programs are always doing something.
+- What a program is doing on its own does not count, because most programs
+  are always doing something.
 - Exceptions can be set in the system's settings.
 - Parking exists so that the computer stays usable and no data is lost.
-- A parked application looks as though it has closed. A notification tells
-  the person it was parked and offers two choices: save and close the
-  application, or reopen it.
-- Save and close keeps the frozen copy on storage, so the application can be
-  reopened later exactly where it was. The application is not woken to save.
+- A parked program looks as though it has closed. A notification tells the
+  person it was parked and offers two choices: save and close the program,
+  or reopen it.
+- Save and close keeps the frozen copy on storage, so the program can be
+  reopened later exactly where it was. The program is not woken to save.
 - The person can close other programs to free memory before reopening it.
 - The frozen copy is kept in the program's own folder, with that person's
   settings for the program.
@@ -467,10 +589,10 @@ Open:
 - Administrators hold a key to every person's folder.
 - There is one exception to everything being encrypted. UEFI can only start
   a file from a small part of the drive that is not encrypted and is in a
-  format UEFI dictates. The piece of xOS that shows the sign-in screen and
-  unlocks the rest lives there. The security chip checks that this piece
-  has not been tampered with. xOS writes to this part of the drive itself
-  when it updates that piece, although the format is not its own.
+  format UEFI dictates. Starter, the piece of xOS that shows the sign-in
+  screen and unlocks the rest, lives there. The security chip checks that
+  Starter has not been tampered with. xOS writes to this part of the drive
+  itself when it updates Starter, although the format is not its own.
 
 ### Snapshots
 
@@ -496,78 +618,90 @@ Open:
   recorded here.
 - A path stays unsplit for as long as possible.
 - Everything is placed with what it belongs to.
-- The top level is:
 
-  ```
-  /System      xOS itself
-  /Programs    one folder per program
-  /Users       one folder per person
-  /Volumes     other storage: extra drives and removable storage
-  ```
+#### The top level
+
+```
+/System      xOS itself
+/Programs    one folder per program
+/Users       one folder per person
+/Volumes     other storage: extra drives and removable storage
+```
 
 - `/Volumes` holds only drives in xOS's own format. A drive in another
   system's format does not appear there.
 
-- A program's folder is laid out as:
+#### A program's folder
 
-  ```
-  /Programs/Example Program/
-      Data/        the program itself: the executable and the files it ships with
-      Settings/    one folder per person: their settings and whatever else
-                   the program keeps for them
-      Info/        information about the program, including the file
-                   types it understands
-  ```
+```
+/Programs/Example Program/
+    Data/        the program itself: the executable and the files it ships with
+    Settings/    one folder per person: their settings and whatever else
+                 the program keeps for them
+    Info/        information about the program, including the file
+                 types it understands
+```
 
 - A program's settings are kept apart for each person, inside the program's
   own folder. For example:
   `/Programs/Example Program/Settings/User1/`
-- A person's folder in `/Users` starts with a set of standard folders. They
-  are created automatically and are ordinary folders in every way. The
-  person can delete them. They are:
 
-  ```
-  /Users/User1/
-      Desktop/
-      Documents/
-      Downloads/
-      Music/
-      Pictures/
-      Videos/
-  ```
+#### A person's folder
+
+```
+/Users/User1/
+    Desktop/
+    Documents/
+    Downloads/
+    Music/
+    Pictures/
+    Videos/
+```
+
+- A person's folder in `/Users` starts with this set of standard folders.
+  They are created automatically and are ordinary folders in every way. The
+  person can delete them.
+
+#### The system's folder
+
+```
+/System/
+    Data/
+        Kernel/      the kernel
+        Library/     the library every program is joined to when it
+                     starts
+        Drivers/     the programs that run the hardware
+        Services/    the programs that provide the rest of xOS
+    Settings/        settings for the whole computer, and one folder
+                     per person for that person's system settings
+    Info/            information about this installation
+```
 
 - Inside `/System`, the system's own files are grouped by function in a
   data folder. The set is kept minimal. There are no catch-all folders kept
-  out of convention. The layout is:
-
-  ```
-  /System/
-      Data/
-          Kernel/      the kernel
-          Library/     the library every program is joined to when it
-                       starts
-          Drivers/     the programs that run the hardware
-          Services/    the programs that provide the rest of xOS
-      Settings/        settings for the whole computer, and one folder
-                       per person for that person's system settings
-      Info/            information about this installation
-  ```
-
+  out of convention.
+- `/System` holds only what the computer cannot run without. The built-in
+  programs a person sees, such as the file manager and the settings
+  program, live in `/Programs` like every other program.
+- `/System` is closed to anyone who is not an administrator. They cannot
+  open it, see inside it or change it. xOS enforces this itself; it is not
+  done by encryption, because xOS has to read `/System` to run.
 - A person's system settings, such as their mode and their default
   programs, are kept in their own folder inside the system's settings. For
   example: `/System/Settings/User1/`
-- Each driver and each service has its own folder, laid out as:
 
-  ```
-  /System/Data/Services/Network/
-      Data/    the service itself and the files it ships with
-      Info/    what it is and the capabilities it needs
-  ```
+#### The folders of drivers and services
 
-  A driver's folder is the same. A file from the hardware's maker, where
-  one is needed, sits in the driver's `Data`. There is no `Settings` folder
-  here, because the settings of drivers and services live in
-  `/System/Settings`.
+```
+/System/Data/Services/Network/
+    Data/    the service itself and the files it ships with
+    Info/    what it is and the capabilities it needs
+```
+
+- Each driver and each service has its own folder, laid out like this. A
+  file from the hardware's maker, where one is needed, sits in the driver's
+  `Data`. There is no `Settings` folder here, because the settings of
+  drivers and services live in `/System/Settings`.
 - The services are:
 
   ```
@@ -586,13 +720,6 @@ Open:
                      snapshot first
   ```
 
-- `/System` is closed to anyone who is not an administrator. They cannot
-  open it, see inside it or change it. xOS enforces this itself; it is not
-  done by encryption, because xOS has to read `/System` to run.
-- `/System` holds only what the computer cannot run without. The built-in
-  applications a person sees, such as the file manager and the settings
-  application, live in `/Programs` like every other program.
-
 ### File names
 
 - Capital letters do not make two names different. `Report` and `report`
@@ -607,22 +734,28 @@ Open:
 - A file's permissions say which people can see it, change it and so on.
   They are about people. What a program may do is a separate matter, decided
   by capabilities.
-- Files that cross between xOS and other systems are handled by a conversion
-  program, which turns an extension into a type and back. It converts only
-  the files the user chooses. It may be possible to set it to convert
-  automatically.
-- A drive in another system's format is touched only by the conversion
-  program. The rest of xOS does not read or write it.
+
+### File types
+
 - Each program declares the file types it understands in its `Info` folder.
   Installing a program teaches the system its types. Deleting the program's
   folder removes them.
-- When several programs understand a type, the person picks which one opens
-  it by default. The choice is kept in their settings. Where there is no
-  default, xOS asks which program to use.
 - xOS ships one list of names for the common file types. Every program uses
   those names, so that two programs that understand the same kind of file
   mean the same type. A program names a new type only for a format of its
   own.
+- When several programs understand a type, the person picks which one opens
+  it by default. The choice is kept in their settings. Where there is no
+  default, xOS asks which program to use.
+
+### Files from other systems
+
+- Files that cross between xOS and other systems are handled by a conversion
+  program, which turns an extension into a type and back. It converts only
+  the files the person chooses. It may be possible to set it to convert
+  automatically.
+- A drive in another system's format is touched only by the conversion
+  program. The rest of xOS does not read or write it.
 
 ## Users
 
@@ -652,36 +785,38 @@ Open:
 - The recovery key is never shown on the screen. xOS keeps it securely on
   the system until an administrator moves it somewhere safe, such as a USB
   drive or cloud storage.
+- Once an administrator has moved the key, xOS deletes its own copy.
 - The sign-in screen offers a choice to recover from the key. Recovering
   blanks every password.
-- Recovery is possible only from the piece of xOS that runs before the
-  drive is unlocked. It cannot be done from inside a running xOS.
-- A recovery key works only on the computer it was made for. If that
-  computer fails, the key cannot open its drive in another one. This cost
-  is accepted. Backups are the answer to a failed computer.
-- Once an administrator has moved the key, xOS deletes its own copy.
 - At the sign-in screen the key is given on a USB drive, and in no other
   way. It is not typed in. This lets the key be as long as it needs to be.
 - The USB drive that carries the key is in the format UEFI reads, so that
   any computer can prepare one from a copy of the key.
+- Recovery is possible only from Starter, the piece of xOS that runs before
+  the drive is unlocked. It cannot be done from inside a running xOS.
+- A recovery key works only on the computer it was made for. If that
+  computer fails, the key cannot open its drive in another one. This cost
+  is accepted. Backups are the answer to a failed computer.
 
 ## Programs
 
-- A program's executable file, the file the processor actually runs, is in
-  a form of xOS's own. It holds only what xOS uses: a short header, the
-  pieces of the program, the places in it that hold an address, and the
-  contents of the pieces.
-- A program reaches the kernel through one library. There is one copy of
-  it, in `/System/Data/Library/`, shared by every program, and each
-  program is joined to it when it starts. The library hands the program a
-  list of what it offers.
 - A program is fully self-contained. Everything that belongs to a program
   lives in that program's own folder.
+- What a program writes for a person that is not one of that person's own
+  files, such as a browser's cache or a game's saves, is kept with that
+  person's settings for the program.
+- When a program a person is using crashes, a notification says so and
+  offers to reopen it. The program is not restarted automatically.
+
+### Installing, updating and removing
+
 - Installing a program is putting its folder in `/Programs`. Removing a
   program is deleting that folder. Nothing is left behind.
 - Only an administrator can install or remove a program.
 - A program arrives as a single file, in a format of xOS's own. xOS unpacks
   it into `/Programs`. There is no store.
+- Program files are expected to come as downloads from wherever each program
+  is published. xOS has no repository of programs, and may never have one.
 - Every program file is signed by its author. The first time a program is
   installed, trusting it is the administrator's judgment. After that, xOS
   refuses an update whose signature does not match the installed program's.
@@ -692,13 +827,36 @@ Open:
   never touches `Settings`, so a person's settings, saves and frozen copy
   survive an update.
 - Before a program is updated, a snapshot of that program is taken.
-- When a program a person is using crashes, a notification says so and
-  offers to reopen it. The program is not restarted automatically.
-- Program files are expected to come as downloads from wherever each program
-  is published. xOS has no repository of programs, and may never have one.
-- What a program writes for a person that is not one of that person's own
-  files, such as a browser's cache or a game's saves, is kept with that
-  person's settings for the program.
+
+### The executable file and the library
+
+- A program's executable file, the file the processor actually runs, is in
+  a form of xOS's own. It holds only what xOS uses: a short header, the
+  pieces of the program, the places in it that hold an address, and the
+  contents of the pieces.
+- The kernel does not trust a program's file. It checks all of the file
+  before it uses any of it.
+- A program reaches the kernel through one library. There is one copy of
+  it, in `/System/Data/Library/`, shared by every program, and each
+  program is joined to it when it starts. The parts of the library that
+  never change are the very same memory in every program. Each program has
+  a copy of its own of the parts that do.
+- The library hands the program a list of what it offers. So far the list
+  is the four calls.
+- The library's own file is in the same form as a program's.
+- When a program's `main` comes back, the whole program ends, its other
+  threads with it.
+
+Open:
+
+- Whether a program built against one version of the library has to work
+  with every later one. As first built, nothing in the list of what the
+  library offers is moved or taken away, and new things are added at the
+  end, which would allow it. xOS has no backwards compatibility, so this
+  is not assumed.
+
+### Software written for other systems
+
 - Running software written for other systems is the job of a compatibility
   layer. The compatibility layer is an ordinary program, as Wine is on
   Linux. It is not part of xOS itself.
@@ -722,7 +880,7 @@ xOS ships with these programs. They live in `/Programs` like any other:
 ```
 /Programs/
     Files/          the file manager
-    Settings/       the settings application
+    Settings/       the settings program
     Terminal/       the terminal
     Converter/      the conversion program
     Text Editor/    a plain text editor
@@ -731,10 +889,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
     Backup/         backs up to another drive
 ```
 
-Activity has one tab that shows what is running, and marks which programs
-are in the background and which are parked. Its other tabs show how much
-each device is being used: the processor, the graphics card, the memory,
-the drives and so on.
+- Activity has one tab that shows what is running, and marks which programs
+  are in the background and which are parked. Its other tabs show how much
+  each device is being used: the processor, the graphics card, the memory,
+  the drives and so on.
 
 ## Web browser
 
@@ -761,6 +919,9 @@ the drives and so on.
   without effort, and the system can change how everything looks at once.
 - A program that has to draw for itself, such as a game, a video player or
   an image editor, is given a blank area to draw in.
+
+### The two modes
+
 - xOS has two modes:
   - one that works like Windows, with a taskbar along the bottom that holds
     the launcher, and each program's menus inside its own window;
@@ -768,8 +929,11 @@ the drives and so on.
     by all programs, and a dock along the bottom.
 - The two modes differ only where they obviously have to. Everything else
   is the same in both. A window's buttons are on the right in both.
-- The mode is each person's own setting. It can be switched without logging
+- The mode is each person's own setting. It can be switched without signing
   out.
+
+### Look
+
 - The design language is that of WinUI 3.
 - The typeface is Inter: simple, clean, minimal and modern, and free to
   ship. The typeface WinUI 3 itself uses belongs to Microsoft and cannot be
@@ -822,12 +986,12 @@ Open:
 - Only administrators can use the terminal.
 - A command is named after what it does, wherever that is possible. Nobody
   should have to look up what a command's name means.
-- A command is an action followed by the thing it acts on: `list files`,
-  `list programs`, `install program`, `park program`. A person should be
+- A command is an action followed by the thing it acts on: `List Files`,
+  `List Programs`, `Install Program`, `Park Program`. A person should be
   able to guess a command they have never used.
 - Capital letters do not matter in a command. `list files`, `List Files`
-  and `LIST FILES` are the same command. Documentation writes commands in
-  Pascal case with the words apart: `List Files`.
+  and `LIST FILES` are the same command. Documents write commands in Pascal
+  case with the words apart: `List Files`.
 - A path that has spaces in it is typed inside quotes.
 - A path that ends in `/` names a folder. A path that does not names a
   file. The path itself says which it is, so the command does not have to:
@@ -851,6 +1015,23 @@ Open:
 - A screen reader, larger text and high contrast therefore work across all
   programs, without each program having to do anything.
 
+## Logging, tracing and debugging
+
+- Logging, tracing and debugging are first class in xOS. They are a native
+  part of the system, built in from the start and not added on afterwards.
+- Where it is possible, they are the work of a separate program.
+
+Open:
+
+- Which part of xOS collects the records, and where they are kept.
+- How the kernel takes part. It reports only by writing on the screen, and
+  the list of what it does has no logging or tracing in it.
+- How drivers, services and programs hand over their records.
+- Who may read which records.
+- What debugging a running program means, when no program has a line to
+  another.
+- Which program a person reads the records in.
+
 ## Installing xOS
 
 - xOS takes the whole of the drive it is installed on. It does not share a
@@ -867,9 +1048,12 @@ Open:
 
 - xOS is updated the same way as a program: by a single file, downloaded
   from wherever xOS is published.
-- A snapshot of the system is taken first, as described under Snapshots.
+- A snapshot of the system is taken first, as described under
+  [Snapshots](#snapshots).
 
 ## Building xOS
+
+### The repository
 
 - The repository mirrors xOS's own hierarchy. The source of a thing sits
   where the thing will sit in xOS. The repository leaves out the `Data`
@@ -886,7 +1070,7 @@ Open:
           Drivers/     one folder per driver
           Services/    one folder per service
       Programs/        one folder per built-in program
-      Tests/           programs made to test xOS, one folder each
+      Tests/           programs made to test xOS
       Workshop/        what builds, starts and tests xOS; never part of xOS
       Build/           what building produces; not kept in git
       Local/           what stays on the owner's computer; not kept in git
@@ -894,7 +1078,14 @@ Open:
 
 - Starter sits at the top, outside `System`, because in xOS it lives
   outside `/System`, on the part of the drive that UEFI reads.
-- A folder is created when a stage first uses it.
+- A folder is created when a stage first uses it. `System/Drivers`,
+  `System/Services` and `Programs` do not exist yet.
+- A test program has a folder of its own in `Tests`. Trespass is the one
+  exception: it is one folder holding fifteen small programs, one for each
+  thing a program must not be able to do.
+- Inside `Build`, the Workshop keeps two folders of its own: `Drive`, laid
+  out as the drive xOS is started from, and `QEMU`, for QEMU's own files
+  and the latest picture of its screen.
 - Each part is laid out as:
 
   ```
@@ -914,6 +1105,9 @@ Open:
 - These files keep the names that git and Rust's tools dictate:
   `.gitignore`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and
   `.cargo/config.toml`.
+
+### The tools
+
 - xOS is built with nightly Rust, the experimental build Rust puts out
   each day, pinned to one exact date. Only nightly can build for a
   description of xOS of its own.
@@ -922,6 +1116,18 @@ Open:
   UEFI.
 - The library is one package with two halves: the library itself, and the
   small part built into each program that finds it.
+- xOS uses no Rust library written by someone else so far.
+- Building and testing need Rust, installed with rustup, and QEMU with its
+  UEFI firmware, which on Ubuntu are the packages `qemu-system-x86` and
+  `ovmf`.
+
+Open:
+
+- Whether xOS is built in the form meant for speed. As first built every
+  part is built in the form meant for finding mistakes.
+
+### The Workshop
+
 - The Workshop is one program, written in Rust. It is run through four
   commands, each an action followed by the thing, with a hyphen where the
   space would be:
@@ -935,13 +1141,36 @@ Open:
                        plugged in, to start a real computer from
   ```
 
+- `cargo build-xos` builds the kernel and Starter, and lays out
+  `Build/Drive` with no test and no programs. The library and the test
+  programs are built only when programs are wanted, which is by `cargo
+  test-xos` and `cargo prepare-usb programs`.
+- `cargo start-xos` starts xOS with no programs and no test, so what shows
+  is the cores counting.
+- QEMU is started as a UEFI computer with four cores, two gigabytes of
+  memory and a screen of 1920 by 1080. Its processor is the plainest QEMU
+  has, with exactly what x86-64-v3 adds and nothing newer, so that xOS
+  cannot come to lean on anything more. QEMU runs on the computer's own
+  processor where the computer allows it, and in software where it does
+  not. `Build/Drive` is shown to it as a USB drive.
+
+#### Preparing a USB drive
+
 - `cargo prepare-usb` lays a USB drive out with its list of partitions in
-  the form called GPT, holding one partition in the format FAT32. The
+  the form called GPT, holding a partition in the format FAT32. The
   owner's desktop offers to start from a drive laid out this way. It did
   not offer to start from one whose list was in the older form, MBR.
-- `cargo prepare-usb` erases the USB drive when it is not already laid out
-  that way. It does so only after the person has typed a word to confirm,
-  and only when exactly one USB drive is plugged in.
+- A drive that is already laid out that way is not erased. xOS's files on
+  it are replaced, and anything else on it is left alone.
+- Any other drive is erased first. That is done only after the person has
+  typed the word `erase` to confirm, and only when exactly one USB drive
+  is plugged in.
+- Some drives are left alone whatever is typed: the drive Windows starts
+  from, a drive Windows cannot write to, and a drive larger than 256
+  gigabytes, which is more likely a hard drive than a USB stick.
+- On a drive larger than 32 gigabytes the partition is 31 gigabytes, the
+  most Windows will make in FAT32, and the rest of the drive is left
+  empty.
 - `cargo prepare-usb` has Windows do its work, so it runs only where the
   Workshop is inside WSL on Windows.
 - `cargo prepare-usb` can be followed by `fault` or `programs`. With
@@ -950,8 +1179,46 @@ Open:
   the First Programs file, with two programs that share the processor and
   one that crashes. With neither, both files are taken off the drive.
 
+#### The tests
+
 - An automatic test learns what xOS said by looking at the screen. The
-  Workshop takes pictures of QEMU's screen and reads the letters off them.
+  Workshop takes a picture of QEMU's screen ten times a second and reads
+  the letters off it, by matching them against the kernel's own letters.
+- `cargo test-xos` makes ten tests, starting QEMU afresh for each:
+  1. the kernel starts and four cores count the seconds, in step with the
+     clock;
+  2. the same with one core;
+  3. the cores count, and then the kernel causes a fault on purpose and
+     says what happened and where;
+  4. two programs share the processor equally though one has three times
+     the threads, and a third crashes without harm to them;
+  5. a program with one thread has one core, and the cores it cannot use
+     go to a program that can;
+  6. the three levels: a part of xOS first, then nine tenths to the program
+     in use and one tenth to the rest;
+  7. a program waits, using nothing, and then ends;
+  8. ten programs each try something forbidden and are stopped, and seven
+     others beside them are left unharmed;
+  9. eight threads each keep a number of their own in the vector registers,
+     beside a program that wants every core;
+  10. a program starts and ends threads without stopping.
+- The test programs are:
+
+  ```
+  Tests/
+      Coming And Going/    starts threads without stopping, each ending at once
+      Crash/               waits a second, then reaches for memory that is
+                           not there
+      Few Threads/         32 threads, each using all the time it is given
+      Many Threads/        100 threads, each using all the time it is given
+      One Thread/          one thread using all the time it is given
+      Trespass/            fifteen programs, one for each thing a program
+                           must not be able to do, or to harm the kernel by
+                           doing
+      Vectors/             eight threads, each checking for ever that its
+                           own number is still in the vector registers
+      Waiting/             waits three seconds, then ends
+  ```
 
 ## Not yet decided
 

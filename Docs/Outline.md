@@ -423,6 +423,10 @@ Open:
 - A notification is shown every time one fails and is restarted.
 - When one keeps failing, each restart waits a little longer than the one
   before.
+- A program that was talking to a driver or a service that crashed is
+  connected to it again by the library, once it has been restarted. The
+  program does not have to notice. Anything that was halfway through comes
+  back to the program as an ordinary error.
 - This behaviour can be changed in the settings, for drivers and for
   services.
 - A driver that does not ship with xOS comes as a single signed file, as a
@@ -1096,6 +1100,10 @@ Open:
 - The notable things are always written down: every start, stop and
   crash, every capability given or refused, every error, and whatever each
   part chooses to record.
+- The library writes the notable things down for every program, without
+  the program asking: that it started, ended or crashed, and each
+  capability it was given or refused. A program can add records of its
+  own.
 - A person sees the records of their own programs. An administrator sees
   every record, the system's included.
 - Records are kept with what they belong to:
@@ -1115,8 +1123,10 @@ Open:
 
 Open:
 
-- How the kernel, the drivers, the services and the programs hand over
-  their records, and what small addition to the kernel that needs.
+- How the kernel hands over its records, and what small addition to the
+  kernel that needs.
+- How the library reaches Logging. A program starts with four capabilities
+  and nothing else, and none of them leads to Logging.
 
 ### Debugger
 
@@ -1158,20 +1168,8 @@ Open:
   from wherever xOS is published.
 - A snapshot of the system is taken first, as described under
   [Snapshots](#snapshots).
-- An update is treated as a special occasion. When a person goes to update
-  xOS, they are asked to close every parked program first.
-- Another person on the computer may have programs parked while they are
-  not signed in. The administrator making the update can discard those,
-  after a clear warning that whatever was not saved in them will be lost.
-- The same is asked before one program is updated, of that one program
-  only: if it is parked, the person is asked to close it first.
-
-Open:
-
-- Whether those three rules are still wanted. They were made when a parked
-  program was a copy of its memory, which an update could leave unable to
-  wake. A parked program is now what it saved through the library, which
-  an update does not disturb.
+- Nothing is asked about parked programs before an update, to xOS or to
+  one program. What a parked program saved is not disturbed by an update.
 
 ## Building xOS
 

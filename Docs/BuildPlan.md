@@ -257,6 +257,10 @@ keyboard.
 - Logging: the service that collects and saves the records of what xOS
   does. It is built here, as early as it can be, so that every driver and
   service written afterwards records what it does from its first day.
+- The library writing the notable things about every program to Logging,
+  without the program asking.
+- The library connecting a program again to a driver or a service that
+  crashed and has been restarted.
 - Routing hardware interrupts from the kernel to a driver.
 - The SATA drive driver.
 - The USB driver, with keyboard and mouse.
@@ -267,8 +271,10 @@ desktop has, so these drivers are written once and serve both.
 **Decide first.**
 
 - What a driver's or a service's `Info` contains and how it is written.
-- How the kernel, the drivers and the services hand their records to
-  Logging, and what small addition to the kernel that needs.
+- How the library reaches Logging, when a program starts with four
+  capabilities and none of them leads there.
+- How the kernel hands its records to Logging, and what small addition to
+  the kernel that needs.
 - How the records are read before there is a desktop to show them on, and
   before there is a filesystem to keep them in.
 
@@ -418,8 +424,6 @@ refused. A bad update to xOS is rolled back at startup.
   from what it saved. It is the same after a restart.
 - Hibernate. Sleep is added on the real desktop, since it depends on the
   hardware.
-- Whatever is still to be asked about parked programs before an update,
-  which the outline has as open.
 
 **Done when.** With QEMU given little memory, opening one program too many
 parks the least recently used one, and it reopens where it was. A program

@@ -65,6 +65,16 @@ another thread, to end the thread that asks, to end the whole program, and
 to rest for a length of time. Everything else a program does, it does by
 talking to a service.
 
+The library also does three things for every program, without the
+program asking:
+
+- It saves the program's interface, so that a program that is parked or
+  has crashed can pick up where it was.
+- It connects the program again to a driver or a service that crashed and
+  has been restarted.
+- It writes the notable things about the program to Logging: that it
+  started, ended or crashed, and each capability it was given or refused.
+
 ## How the parts talk
 
 Two parts can talk only if the kernel has connected them, and the kernel
@@ -206,8 +216,11 @@ person acted. There are two exceptions, and both are fixed by what is in
    program.
 2. Supervisor notices, and starts the driver again. Display shows a
    notification saying so.
-3. If it fails again, Supervisor waits a little longer before the next
-   restart, and longer again each time after.
+3. Each program that was talking to the driver is connected to it again
+   by the library. The program does not have to notice. Anything that was
+   halfway through comes back to it as an ordinary error.
+4. If the driver fails again, Supervisor waits a little longer before the
+   next restart, and longer again each time after.
 
 ### Installing a program
 
@@ -239,12 +252,12 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 These are things the design needs that no decision covers yet.
 
-- **How a record reaches Logging.** The kernel, the drivers, the services
-  and the programs all have things to record, and all of the code for
-  collecting them is in the Logging service. How each part hands its
-  records over is not decided, nor what small addition to the kernel that
-  needs. No walk-through above shows a record being made, because that
-  path is not decided.
+- **How a record reaches Logging.** The library writes the notable things
+  down for every program. But a program begins with four connections, and
+  none of them leads to Logging, so how the library reaches it is not
+  decided. Nor is how the kernel hands over its own records, or what small
+  addition to the kernel that needs. No walk-through above shows a record
+  being made, because that path is not decided.
 - **How the Debugger reaches a program.** The Debugger records every step
   of a program, or pauses it to look inside. Only the kernel can stop a
   program or see its memory, so the Debugger needs something from the

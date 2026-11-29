@@ -558,8 +558,10 @@ Programs that work together:
   says in its `Info` folder that it can be extended, and the extending
   program names it there.
 - The question is asked once, when the program is installed. Nobody is
-  asked again when the two are first connected. The connection shows in
-  the settings, where it can be switched off.
+  asked again when the two are first connected.
+- The connection shows in the settings. Each person can switch it off for
+  themselves.
+- xOS's own programs cannot be extended.
 
 ### Message passing
 
@@ -881,6 +883,8 @@ What it cannot do:
 - A person's system settings, such as their mode and their default
   programs, are kept in their own folder inside the system's settings. For
   example: `/System/Settings/User1/`
+- That folder is the person's own to see and change, through the Settings
+  program. The rest of `/System` stays closed to them.
 - Access keeps its list of what each person's programs have been given
   there too. It is under that person's lock, and goes when the person is
   removed:
@@ -1101,6 +1105,8 @@ What it cannot do:
 
 - Installing a program is putting its folder in `/Programs`. Removing a
   program is deleting that folder. Nothing is left behind.
+- Before a program is removed, the administrator is told which people
+  have drafts or saves in it, and is asked to confirm.
 - Only an administrator can install or remove a program.
 - A program arrives as a single file, in a format of xOS's own. xOS unpacks
   it into `/Programs`. There is no store.
@@ -1175,6 +1181,19 @@ person uses. It is not asked of drivers and xOS services.
   resources that what it is doing needs. It gives back what it is not
   using. With nothing to do it is suspended, and has none of the
   processor. Memory it does not need is freed.
+
+What these rest on:
+
+- Whether a program builds is checked by its developer's own build.
+  Keeping to the requirements is the developer's responsibility.
+- When a program is installed, xOS checks what the program file itself
+  shows: that every part of its interface has a name, and which SDK it
+  was built with.
+- A program can carry a mark that says it has passed xOS's checks. A
+  program without the mark is unverified.
+- The mark is not paid for. A program is given it when every check
+  passes.
+- The groundwork for the mark is laid from the start.
 
 ### Software written for other systems
 

@@ -441,6 +441,10 @@ files.
   only what was open.
 - Connecting a program to its background service, or to a program that
   extends it, with the question asked at install.
+- The checks made when a program is installed, and the place in a program
+  file for the mark that says it has passed xOS's checks.
+- The warning before a program is removed, naming the people who have
+  drafts or saves in it.
 - Showing, revoking and expiring capabilities in the Settings program.
 - Installing a driver that does not ship with xOS.
 
@@ -450,6 +454,8 @@ network, in stage 13.
 **Decide first.**
 
 - The format of a program file.
+- Where the checks for the verified mark are run, and what the mark
+  changes.
 - Where a program says which version of the SDK it was built with, and
   which versions xOS will run.
 - The first set of terminal commands.

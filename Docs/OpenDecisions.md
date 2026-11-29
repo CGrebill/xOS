@@ -71,32 +71,27 @@ built until it is settled. Each item says what pulls against what.
   is checked each time a shared file is used.
 - **Connected programs pass on what they hold.** Capabilities cannot be
   passed, but contents can. A program can hand a picked file to its
-  extension, and an extension with the network can send it on. One
-  administrator's answer at install covers every other person's files.
-  Nothing says whether a built-in program with wide powers can be
-  extended.
+  extension, and an extension with the network can send it on.
 - **The rest about background services.** Nothing says whether one has to
   provide saving, or how the question asked at install fits with the
   question asked "the first time" for running in the background.
 - **A copy of the password question.** Every interface looks alike, so a
   program could draw a convincing copy of the question that asks for a
   password. Nothing marks the real one as xOS's own.
-- **Each person's settings inside `/System`.** `/System` is closed to
-  anyone who is not an administrator, and each person's own system
-  settings are kept inside it.
-- **What the requirements rest on.** A program that does not provide
-  saving, or names for its parts, "does not build". The build is the
-  developer's own. Nothing at install can tell. "No data is lost" and "the
-  screen reader works in every program" rest on that.
+- **Where the checks for the verified mark are run.** A program is given
+  the mark when every check passes. Nothing says where the checks run, or
+  who holds the key that makes the mark. A key kept inside the SDK or the
+  compiler is on the developer's own computer, where it can be taken out
+  and used to mark anything.
+- **What the mark changes.** Nothing says what a person is shown for an
+  unverified program, or whether a program that fails the checks made at
+  install is refused or is installed as unverified.
 
 ### Before stage 9, programs
 
-- **Removing a program removes other people's work.** Drafts and saves are
-  in the program's folder so that nothing is left behind. An administrator
-  who removes a program destroys them for everyone, unasked. Some things
-  are left behind all the same: each person's choice of default program,
-  files of a subtype the program defined, its snapshot, and its
-  background service.
+- **What removing a program leaves behind.** Each person's choice of
+  default program, files of a subtype the program defined, its snapshot,
+  and its background service.
 - **Files that arrive over the network.** Only Converter turns an
   extension into a type, for files a person chooses. A download, an
   attachment and the contents of an archive all arrive inside other

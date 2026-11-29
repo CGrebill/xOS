@@ -1213,8 +1213,7 @@ xOS ships with these programs. They live in `/Programs` like any other:
   switches it on, for one program at a time.
 - The Debugger can also pause a program and look inside it.
 - Both mean one program watching another. The Debugger is one of the two
-  named exceptions to the rule that no two programs can talk to each
-  other.
+  cases in which xOS itself connects one program to another.
 - Only administrators can use the Debugger.
 - Logs and the Debugger ship with the capabilities their jobs need, like
   the other built-in programs.

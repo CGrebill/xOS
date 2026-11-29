@@ -32,9 +32,9 @@ today, which the owner has not yet confirmed or changed.
 
 ## Hardware
 
-- What xOS does about processors that can be made to leak memory from one
-  side of the wall between programs to the other. As first built it does
-  nothing about them.
+- Which of the processor's own protections against leaking memory the
+  kernel switches on. The list is settled in stage 4. As first built it
+  switches on none.
 
 ## Starter
 
@@ -153,8 +153,6 @@ today, which the owner has not yet confirmed or changed.
   the end.
 - Where a program says which version of the SDK it was built with. As
   first built it does not say.
-- Where the SDK sits in the repository and how it is laid out, and what
-  it shares with the Workshop, which builds, starts and tests xOS itself.
 
 ## Interface
 
@@ -199,15 +197,15 @@ Hardware:
 
 System:
 
-- How the date and the time are shown, and the region.
+- The region, and how a person changes the way dates and times are
+  shown.
 
 Interface:
 
 - The detailed look and layout of the desktop, the launcher, the
   notification pane and the sign-in screen, and of windows and the parts
   interfaces are made of.
-- Keyboard shortcuts, other than those for search, for the history of
-  the clipboard, and the one pressed before a password.
+- Keyboard shortcuts beyond the first set.
 
 Network:
 

@@ -233,6 +233,8 @@ under [Kernel](Outline.md#kernel) and
 **Builds.**
 
 - Capabilities in the kernel.
+- The processor's own protections against leaking memory from one
+  program to another, switched on by the kernel.
 - The calls that only xOS's own named services may make, refused from
   any other program.
 - The kernel refusing a call that does not come through the library, with
@@ -470,8 +472,7 @@ network, in stage 13.
 **Decide first.**
 
 - The format of a program file.
-- The wording of the exception for xOS's library, and what the SDK holds
-  besides the library.
+- The wording of the exception for xOS's library.
 - Where a program says which version of the SDK it was built with, and
   the form of the lists of what a program offers and what it needs.
 
@@ -693,6 +694,6 @@ These are decided, or wanted, but nothing above waits on them:
 - Sleep, battery and the rest of power management.
 - The screen reader, larger text and high contrast.
 - Languages other than English.
-- How the date and the time are shown, and the region.
+- The region, and changing the way dates and times are shown.
 - Graphics cards other than the one in the real desktop.
 - The compatibility program built on Wine. It is a separate project.

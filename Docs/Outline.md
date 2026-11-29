@@ -363,6 +363,9 @@ Once xOS has its own filesystem:
 - Memory is never writable and runnable at the same moment. A program
   that makes code writes it first, and then has that memory made
   runnable.
+- Some processors can be made to leak memory from one program to
+  another. The kernel switches on the protections the processor itself
+  offers against that.
 - A fault in a program stops that program and nothing else. The one
   exception is trouble that the hardware itself reports: that stops the
   kernel, whatever was running.
@@ -684,6 +687,10 @@ Programs that work together:
   is turned into the person's own time zone only when it is shown.
 - The kernel answers what the time is. It already counts time for its own
   timers. Time zones, and how a date is written, are the library's work.
+- A date is shown as day, month and year, with the day of the week:
+  `Sunday 29-11-2026`. The year is left off where it is not needed.
+- The time is shown on the 24-hour clock: `21:30`.
+- A date typed into search is written the same way.
 - The computer's own clock is read as universal time. On a computer that
   also runs Windows, Windows has to be set to do the same, or each system
   shows the wrong hour after the other has run.
@@ -1807,9 +1814,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   Changed: This Week
   Changed: This Month
   Changed: This Year
-  Changed: 2026-11-29
-  Changed: Before 2026-11-29
-  Changed: After 2026-11-29
+  Changed: 29-11-2026
+  Changed: Before 29-11-2026
+  Changed: After 29-11-2026
   ```
 
 - Search covers programs, settings and files. It does not cover what is on
@@ -1866,6 +1873,26 @@ xOS ships with these programs. They live in `/Programs` like any other:
   cleared, can be changed in the settings.
 - A program can mark something it copies as not for the history, as a
   program that holds passwords would.
+
+### Keyboard shortcuts
+
+- The first keyboard shortcuts are:
+
+  ```
+  Meta              opens the launcher
+  Meta + Space      search
+  Meta + V          the history of the clipboard
+  Meta + P          before a password is typed
+  Meta + L          Lock
+  Meta + T          the terminal, for an administrator
+  Meta + Tab        switches between open programs
+  Meta + D          shows the desktop
+  Meta + Q          closes the window in front
+  Meta + Up         maximise
+  Meta + Down       minimise
+  ```
+
+- Copy, cut, paste, undo and save stay on Control with C, X, V, Z and S.
 
 ### Notifications
 
@@ -2104,6 +2131,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
       Programs/        one folder per built-in program
       Tests/           programs made to test xOS
       Workshop/        what builds, starts and tests xOS; never part of xOS
+      SDK/             what a developer builds a program with; never part
+                       of xOS
       Build/           what building produces; not kept in git
       Local/           what stays on the owner's computer; not kept in git
   ```
@@ -2149,6 +2178,24 @@ xOS ships with these programs. They live in `/Programs` like any other:
   and packs it.
 - The SDK holds thorough documentation of how to work with xOS and write
   programs for it, written for people and for AI alike.
+- There is one set of documentation, plain enough to serve both, with one
+  short file on top for an AI assistant to start from. There are not two
+  sets to drift apart.
+- The list of what the library offers is made from the library itself, so
+  that it is never out of date.
+- The SDK and the Workshop are kept apart by who they are for. The SDK is
+  for anyone writing a program for xOS. The Workshop is for those
+  building xOS itself: it starts QEMU and prepares USB drives. The
+  Workshop uses the SDK's tools to build xOS's own programs, so there is
+  one copy of each tool.
+- The SDK is laid out as:
+
+  ```
+  SDK/
+      Docs/     how to write a program for xOS, for people and for AI
+      Tools/    what builds, checks and packs a program
+  ```
+
 
 ### The tools
 

@@ -21,8 +21,8 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
 
 ```
   Programs    Files, Settings, Terminal, Converter, Text Editor,
-              Browser, Activity, Backup, Logs, and whatever else is
-              installed in /Programs
+              Browser, Activity, Backup, Logs, Debugger, and whatever
+              else is installed in /Programs
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Parking   Network
               Sound   Logging   Supervisor   Accounts   Updates
@@ -70,7 +70,8 @@ connects them only when a capability says it may.
   connection when a capability is given and to remove it when the
   capability is revoked.
 - Two programs are never connected to each other. A program is connected
-  only to services and drivers.
+  only to services and drivers. The one exception is the Debugger, which
+  an administrator can point at a program to watch it.
 
 A program begins with four connections and no others:
 
@@ -118,8 +119,10 @@ person acted. There are two exceptions, and both are fixed by what is in
 - **Logging** collects the records of what xOS and its programs do, and
   saves them. The notable things are always recorded: every start, stop
   and crash, every capability given or refused, every error, and whatever
-  each part chooses to write down. The Logs program shows a person the
-  records of their own programs, and shows an administrator all of them.
+  each part chooses to write down. A program's records are kept in that
+  person's folder inside the program's `Settings`, and the system's in
+  `/System/Info/Logs/`. The Logs program shows a person the records of
+  their own programs, and shows an administrator all of them.
 - **Supervisor** starts the drivers, the services and the programs. It
   notices when one crashes. A driver or a service it restarts, waiting a
   little longer each time. A program it does not restart.
@@ -226,10 +229,10 @@ These are things the design needs that no decision covers yet.
 - **How a record reaches Logging.** The kernel, the drivers, the services
   and the programs all have things to record, and all of the code for
   collecting them is in the Logging service. How each part hands its
-  records over is not decided, nor where Logging keeps them. No
-  walk-through above shows a record being made, because that path is not
-  decided.
-- **Debugging.** Recording every single step is to be an option, perhaps
-  through a separate debugger program. What that program is, and how one
-  program can look into another when no program has a line to another, is
-  not decided.
+  records over is not decided, nor what small addition to the kernel that
+  needs. No walk-through above shows a record being made, because that
+  path is not decided.
+- **How the Debugger reaches a program.** The Debugger records every step
+  of a program, or pauses it to look inside. Only the kernel can stop a
+  program or see its memory, so the Debugger needs something from the
+  kernel. What that is has not been decided.

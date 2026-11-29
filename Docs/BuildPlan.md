@@ -16,7 +16,6 @@ owner decides it before that stage begins.
 - [Where the work stands](#where-the-work-stands)
 - [Milestones](#milestones)
 - [The stages](#the-stages)
-- [Not yet placed](#not-yet-placed)
 - [What comes after](#what-comes-after)
 
 ## Rules for the work
@@ -250,6 +249,9 @@ keyboard.
 
 - Supervisor: starts drivers and services, gives each the capabilities its
   `Info` lists, notices a crash, and restarts with a growing wait.
+- Logging: the service that collects and saves the records of what xOS
+  does. It is built here, as early as it can be, so that every driver and
+  service written afterwards records what it does from its first day.
 - Routing hardware interrupts from the kernel to a driver.
 - The SATA drive driver.
 - The USB driver, with keyboard and mouse.
@@ -260,10 +262,15 @@ desktop has, so these drivers are written once and serve both.
 **Decide first.**
 
 - What a driver's or a service's `Info` contains and how it is written.
+- How the kernel, the drivers and the services hand their records to
+  Logging, and what small addition to the kernel that needs.
+- How the records are read before there is a desktop to show them on, and
+  before there is a filesystem to keep them in.
 
 **Done when.** Keys typed reach a test program, a block of the drive can be
-read and written, and a driver stopped on purpose comes back by itself.
-All of it is repeated on the real desktop.
+read and written, and a driver stopped on purpose comes back by itself,
+with its stopping and its restart found in Logging's records. All of it is
+repeated on the real desktop.
 
 **Size.** Large. USB is the larger half.
 
@@ -362,8 +369,9 @@ files.
   while leaving `Settings` alone.
 - Updating xOS itself the same way, with the choice at startup to roll
   back.
-- The first built-in programs: Files, Settings, Text Editor, Terminal and
-  Activity.
+- The first built-in programs: Files, Settings, Text Editor, Terminal,
+  Activity and Logs. Logs is the window onto the records Logging has been
+  keeping since stage 5.
 - The terminal's commands, each an action followed by a thing.
 - Default programs for each file type, and asking where there is none.
 - What happens when a program crashes.
@@ -540,20 +548,11 @@ advertisements blocked.
 
 **Size.** Huge.
 
-## Not yet placed
-
-These are decided, and no stage above has a place for them yet.
-
-- **Logging, tracing and debugging.** They are first class in xOS: a
-  native part of the system, with all of their code in a service of its
-  own, Logging, and a built-in program, Logs, to read the records in.
-  Where they enter the stages has not been decided. The owner wants it
-  settled before the work goes much further.
-
 ## What comes after
 
 These are decided, or wanted, but nothing above waits on them:
 
+- The Debugger. It is decided, and no stage has been chosen for it.
 - Bluetooth, the last driver in the order for the real desktop.
 - Sleep, battery and the rest of power management.
 - The screen reader, larger text and high contrast.

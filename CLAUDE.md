@@ -49,9 +49,10 @@ The work continues at stage 4. A stage is not finished until the owner has
 seen it work on the real desktop as well as in QEMU. Until the owner
 reports that, do not call a stage finished.
 
-Logging, tracing and debugging are first class in xOS, and no stage has a
-place for them yet. The outline and the build plan say what is decided and
-what is open. Settle with the owner where they go before building further.
+Logging, tracing and debugging are first class in xOS. The Logging service
+is built in stage 5, so that everything written after it records what it
+does. The Logs program comes in stage 9. No stage has been chosen for the
+Debugger.
 
 Each stage lists what the owner has to decide before it starts; ask those
 questions first. A stage with no such list still has decisions in it: ask

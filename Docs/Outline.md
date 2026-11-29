@@ -518,6 +518,9 @@ What is given without a person acting:
 
 - There is no direct line between two programs. They cannot talk to each
   other.
+- There is one named exception. The Debugger, which only an administrator
+  can use, watches the program it is pointed at. See
+  [Debugger](#debugger).
 - What a person needs to move between programs goes through xOS. Copying
   hands the thing to xOS. A program receives it only at the moment the
   person pastes into it, so no program can quietly read what was copied.
@@ -674,7 +677,8 @@ What is given without a person acting:
         Services/    the programs that provide the rest of xOS
     Settings/        settings for the whole computer, and one folder
                      per person for that person's system settings
-    Info/            information about this installation
+    Info/            information about this installation, and the
+                     records of what the system has done
 ```
 
 - Inside `/System`, the system's own files are grouped by function in a
@@ -890,6 +894,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
     Activity/       what is running, and how much each device is being used
     Backup/         backs up to another drive
     Logs/           shows the records of what xOS and its programs have done
+    Debugger/       records every step of a program, or pauses it to look
+                    inside
 ```
 
 - Activity has one tab that shows what is running, and marks which programs
@@ -1043,19 +1049,49 @@ Open:
 - The notable things are always written down: every start, stop and
   crash, every capability given or refused, every error, and whatever each
   part chooses to record.
-- Recording every single step is an option, not the rule. It may be the
-  work of a separate debugger program.
 - A person sees the records of their own programs. An administrator sees
   every record, the system's included.
+- Records are kept with what they belong to:
+
+  ```
+  /Programs/Example Program/Settings/User1/Logs/    that person's records
+                                                    for that program
+  /System/Info/Logs/                                the records of the
+                                                    kernel, the drivers and
+                                                    the services
+  ```
+
+- A program's records are therefore under that person's lock, and go when
+  the program or the person is removed. Nothing is left behind.
+- The settings hold a limit on how long records are kept. A new
+  installation keeps them for 30 days.
 
 Open:
 
-- Whether there is a debugger program, and what it does.
 - How the kernel, the drivers, the services and the programs hand over
-  their records.
-- Where the records are kept, and for how long.
-- What debugging a running program means, when no program has a line to
-  another.
+  their records, and what small addition to the kernel that needs.
+
+### Debugger
+
+- xOS ships with a debugger, a program of its own:
+
+  ```
+  /Programs/Debugger/
+  ```
+
+- Recording every single step is an option, not the rule. The Debugger
+  switches it on, for one program at a time.
+- The Debugger can also pause a program and look inside it.
+- Both mean one program watching another. The Debugger is the one named
+  exception to the rule that no program has a line to another.
+- Only administrators can use the Debugger.
+- Logs and the Debugger ship with the capabilities their jobs need, like
+  the other built-in programs.
+
+Open:
+
+- How the Debugger pauses a program and looks inside it, and what small
+  addition to the kernel that needs.
 
 ## Installing xOS
 

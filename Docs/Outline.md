@@ -576,7 +576,9 @@ Programs that work together:
   names the other in its `Info` folder.
 - Access connects a program to one that extends it only where the program
   says in its `Info` folder that it can be extended, and the extending
-  program names it there.
+  program names it there. What the one offers has to meet what the other
+  needs: see
+  [The executable file and the library](#the-executable-file-and-the-library).
 - The question is asked once, when the program is installed. Nobody is
   asked again when the two are first connected.
 - Capabilities cannot be passed between connected programs, but contents
@@ -1253,7 +1255,8 @@ What it cannot do:
   the newer program file and replaces the program's `Data` and `Info`. It
   never touches `Settings`, so a person's settings, their saves and what
   the program saved of where it was survive an update.
-- Before a program is updated, a snapshot of that program is taken.
+- Before a program is updated, a snapshot of that program is taken. It
+  covers the program's `Data` and `Info`, and never its `Settings`.
 
 ### The executable file and the library
 
@@ -1274,9 +1277,25 @@ What it cannot do:
   the library is xOS's own business and can change with any update: the
   kernel's calls, and the messages that pass between programs and
   services.
-- Every program says which version of the SDK it was built with. xOS can
-  then say that a program needs rebuilding, in place of promising that an
-  old program works for ever.
+- Every program says which version of the SDK it was built with. That
+  is kept as a record. Whether a program can run is worked out from what
+  it needs and what is offered, as set out next.
+- A program's `Info` folder holds two lists. One names what the program
+  offers for others to use. The other names what the program needs, and
+  from whom: from xOS's library, or from another program.
+- Each thing on a list has a name and a whole number. The number goes up
+  when the thing changes in a way that breaks what relied on it. A
+  program can go on offering an earlier number beside the new one.
+- A need is met where the name and the number are both offered.
+- The list of what a program needs is written by the SDK when the program
+  is built. xOS hands a program only what that list names.
+- The list of what a program offers is written by its developer.
+- xOS compares the lists when a program is installed, before any update
+  to a program or to xOS, and after xOS is rolled back.
+- Before an update that would leave some program's needs unmet, xOS tells
+  the administrator which programs will stop working, and with what.
+- A program whose needs are not met is not started. xOS says what is
+  missing, and offers to roll the program back to its own snapshot.
 - The library's own file is in the same form as a program's.
 - When a program's `main` comes back, the whole program ends, its other
   threads with it.

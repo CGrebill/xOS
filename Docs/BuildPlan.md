@@ -448,6 +448,8 @@ files.
   only what was open.
 - Connecting a program to its background service, or to a program that
   extends it, with the question asked at install.
+- The lists of what a program offers and what it needs, compared at
+  install, before an update and after a rollback.
 - The checks made when a program is installed, the record of whether a
   program keeps to the requirements, and the place in a program file for
   a signed mark.
@@ -464,7 +466,7 @@ network, in stage 13.
 - The format of a program file.
 - What being unverified changes for a program.
 - Where a program says which version of the SDK it was built with, and
-  which versions xOS will run.
+  the form of the lists of what a program offers and what it needs.
 - The first set of terminal commands.
 
 **Done when.** A text file is written, saved and reopened. A program is

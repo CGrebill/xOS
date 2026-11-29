@@ -33,13 +33,6 @@ other, and for things the design quietly relies on without saying so. What
 was found is here, grouped by the stage of the build plan that cannot be
 built until it is settled. Each item says what pulls against what.
 
-### Before stage 6, the filesystem
-
-- **The rest of rolling back.** A program updated since an update to xOS
-  may need a newer xOS than the one rolled back to. That holds for the
-  built-in programs too, since each is updated on its own. Nothing says
-  what a program's own snapshot covers.
-
 ### Before stage 9, programs
 
 - **The wording of the library's exception.** A program may use xOS's
@@ -210,10 +203,10 @@ choice is a deliberate one.
 
 ### The executable file and the library
 
-- Which versions of the SDK a version of xOS will run, and what a person
-  is shown for a program built with one it will not. As first built,
-  nothing in the list of what the library offers is moved or taken away,
-  and new things are added at the end.
+- The form of the two lists in a program's `Info` folder, of what it
+  offers and what it needs. As first built, nothing in the list of what
+  the library offers is moved or taken away, and new things are added at
+  the end.
 - Where a program says which version of the SDK it was built with. As
   first built it does not say.
 - What the SDK holds besides the library, and where it sits in the

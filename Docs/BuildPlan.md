@@ -246,7 +246,8 @@ under [Kernel](Outline.md#kernel) and
   finished with it.
 - Waking whoever a message is for.
 - The library's part in it: sending, receiving, and waiting for an answer
-  without stopping.
+  without stopping. Holding a message when a connection is full, and
+  sending it once there is room.
 
 **Decide first.**
 
@@ -254,7 +255,6 @@ under [Kernel](Outline.md#kernel) and
   kernel switches on.
 - How a program is given more memory as it runs, and what the kernel does
   when there is none left to hand out, until parking is built.
-- What becomes of a message when the memory it travels through is full.
 
 **Done when.** Two programs exchange messages once given a capability, a
 third without one cannot reach either, and revoking the capability cuts

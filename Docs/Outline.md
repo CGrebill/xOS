@@ -687,6 +687,10 @@ Programs that work together:
 - Anything large, such as the contents of a file or a picture, goes in a
   piece of shared memory of its own, which the message points at. Nothing
   large is ever copied.
+- The shared memory of a connection is a fixed size. When it is full, a
+  send is refused. The library holds the message and sends it as soon as
+  the service has made room. Nothing is lost, and a program that floods a
+  service fills only its own connection.
 - When a program hands over something large, the kernel freezes it: the
   program can read that memory and cannot change it, until the service
   has finished with it. What a service checked is then what it uses.

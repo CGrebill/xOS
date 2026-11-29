@@ -180,8 +180,6 @@ Each item says what happens, in a real situation, and not how to cure it.
 
 ### Messages
 
-- **Shared memory that is full.** Nothing says what happens when the
-  memory a message travels through is full.
 - **Logging and the kernel's buffer.** Logging empties it, and Logging is
   not among the services the kernel obeys.
 - **The parts of xOS, and what counts as one program.** Nothing says

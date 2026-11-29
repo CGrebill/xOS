@@ -297,7 +297,12 @@ keyboard.
 - Routing hardware interrupts from the kernel to a driver.
 - The kernel setting the fence for each device, so that a device can
   write only to the memory its driver has been given. xOS does not start
-  without the fence.
+  without the fence. The Workshop starts QEMU with its own virtual fence.
+- A driver's `Info` listing the devices it runs, and Supervisor matching
+  each device to its driver.
+- Supervisor asking each driver and service for a sign of life, and
+  treating silence as a crash.
+- Supervisor telling the kernel which programs are parts of xOS.
 - The date and the time: one universal time, handed over by Starter and
   answered by the kernel.
 - Charging the work a service does to the program it is done for.
@@ -384,6 +389,9 @@ it.
 
 - How a program describes its interface as data.
 - The detailed look of windows and of the parts interfaces are made of.
+- That the licences of Inter and of the Fluent icons allow them to be
+  shipped with xOS.
+- Which key combination restarts Display.
 
 **Done when.** A test program describes a window with text, a button and a
 list. The window appears, responds, and changes with everything else when
@@ -450,11 +458,20 @@ files.
 - Updates: unpacking a program file into `/Programs`, checking the
   signature, asking Filesystem for a snapshot first, and replacing `Data`
   and `Info` while leaving `Settings` alone.
-- Updating xOS itself the same way, with Repair, the small repair service
-  that starts from the snapshot when xOS could not start, and the note in
-  the firmware's storage by which a failed start is known. Repair's check
-  that the person is an administrator comes with stage 12, when signing
-  in moves in front of startup.
+- Updating xOS itself the same way, the built-in programs with it, with
+  Repair, the small repair service that starts from the snapshot when
+  xOS has failed to start twice in a row, and the note in the firmware's
+  storage that counts failed starts. Repair's check that the person is
+  an administrator comes with stage 12, when signing in moves in front
+  of startup.
+- The version number inside what is signed, and refusing a program file
+  or an update that is not newer.
+- A number on every form a part of xOS keeps on the drive, and an update
+  converting what is kept only once it has been seen to work.
+- One system prompt at install, with a check box for each thing asked.
+- The limit on how much a program's `Settings` and records can hold, and
+  the drive space xOS reserves for itself.
+- A capability for a file expiring 30 days after its last use.
 - The SDK's tool that packs a program into a program file, and the first
   of the SDK's documentation.
 - The first built-in programs: Files, Settings, Text Editor, Terminal
@@ -495,8 +512,8 @@ network, in stage 13.
 **Done when.** A text file is written, saved and reopened. A program is
 installed from a program file, updated, and removed by deleting its
 folder, leaving nothing behind. An update with the wrong signature is
-refused. After a bad update to xOS, Repair starts and
-rolls it back.
+refused. After a bad update to xOS has failed to start twice, Repair
+starts and rolls it back.
 
 **Size.** Large.
 
@@ -556,7 +573,9 @@ brings back everything that was open.
   extension on the way out.
 - Backup: making a backup, which is a snapshot, of everything or of what
   is picked, and bringing things back from one. To another drive, all of
-  it is copied the first time and after that only what has changed.
+  it is copied the first time and after that only what has changed. Its
+  background service, which does the sending while its window is not
+  open.
 - Debugger: recording every step of one program, and pausing a program to
   look inside it. Only administrators can use it.
 
@@ -590,6 +609,13 @@ encrypted.
 - A separate lock for everything that is one person's, with administrators
   holding a key to each. Handing the keys to a new administrator, and
   giving each folder a new key when a person stops being one.
+- Filesystem locking a person's things at signing out, and handing the
+  kernel the key of the person signed in.
+- A backup drive's own lock.
+- Replacing Starter safely: the new one written beside the current one,
+  checked, and switched to with one small write.
+- The record of an administrator's reach shown to the person reached, in
+  Logs, with a notification at their next sign-in.
 - The `All Users` place in Files, seen only by administrators.
 - `/System` closed to anyone who is not an administrator.
 - Recovery: a full copy of xOS with a usable desktop, started from a
@@ -599,7 +625,8 @@ encrypted.
   again while keeping files, and restoring from a backup.
 - The installer writing the recovery key to the USB drive it was started
   from, a new recovery drive made from the settings, and Access refusing
-  to hand the key to any program.
+  to hand the key to any program. The passphrase that can lock the key
+  file, and Recovery checked against xOS's signature when it starts.
 - After an update, the reminder that the recovery drive is out of date.
 - The installer: started from a USB drive, asking for the drive, the
   first person and the keyboard layout, and warning once where the
@@ -610,8 +637,11 @@ encrypted.
 - Which established, examined code does the encrypting and the signing.
   Each library is put to the owner by name.
 - What the installer is, and where it lives.
-- What the security chip's check covers, and what of Starter's part of
-  the drive is trusted.
+- What the security chip measures, and how its release is tied to xOS's
+  signing key.
+- Which parts start with Repair, where it gets its keys from, and how it
+  knows that a person is an administrator.
+- The name of the second Starter on Starter's part of the drive.
 
 QEMU can stand in for the security chip, so all of this is built and
 tested there first.
@@ -640,10 +670,14 @@ computer's other drives are found exactly as they were.
 - Joining a protected wireless network.
 - Fetching updates, for programs and for xOS, from where each is
   published.
+- Setting the clock from the network.
 
 **Decide first.**
 
 - How wired and wireless connections are set up by the person.
+- That the licence of each piece of driver code brought in can be
+  combined with xOS's.
+- By what route the time Network fetches reaches the kernel.
 
 **Done when.** In QEMU, a program with the capability fetches a page and a
 program without it cannot. On the real desktop, xOS joins the owner's
@@ -661,7 +695,9 @@ huge part, and it is the first driver that cannot be tried in QEMU.
 - The Sound service.
 - The driver for the motherboard's built-in sound. QEMU can stand in for
   sound hardware of the same kind.
-- The microphone as a capability.
+- The microphone as a capability, and playing sound asked about the
+  first time.
+- A notification's sound, played by Sound when Display asks.
 
 **Done when.** A program plays a sound in QEMU and on the real desktop,
 and a program without the capability cannot record.
@@ -733,3 +769,5 @@ These are decided, or wanted, but nothing above waits on them:
 - The region, and changing the way dates and times are shown.
 - Graphics cards other than the one in the real desktop.
 - The compatibility program built on Wine. It is a separate project.
+- A place for tools that start one another, so that xOS can be developed
+  on xOS.

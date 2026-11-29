@@ -67,6 +67,9 @@ xOS is a modern operating system for a modern computer.
 - An exception is stated for xOS's library: a program may use the
   library whatever licence the program itself is under. xOS itself stays
   under the GPL.
+- Driver code written by others can be used where its licence is
+  compatible. It runs as an ordinary driver, outside the kernel and
+  behind the fence.
 
 ## Hardware
 
@@ -193,6 +196,11 @@ Once xOS has its own filesystem:
 - Starter hands the kernel the keys to the drive, and who signed in, once
   the person has signed in. The kernel gives both to Filesystem and to
   nothing else, and Filesystem tells Accounts whose lock it opened.
+- What Starter hands the kernel is in a fixed form that carries a number,
+  so that any Starter can start a kernel from before it or after it.
+- Starter treats everything it reads from its own part of the drive as
+  untrusted: the names, the layout, the kernel's note, which snapshot to
+  start from, and each person's locked key.
 
 ## Kernel
 
@@ -236,17 +244,21 @@ Once xOS has its own filesystem:
     empties;
   - ends the program holding the most memory itself, as a last line of
     defence, when memory has run out completely and Resources has not
-    acted;
+    acted. It never ends a driver or an xOS service, and ends a program
+    a person has listed as an exception only when nothing else is left;
   - tells xOS's own services what only it can know: when a program stops
     or crashes, how much of the processor and of memory each program has
     used, and when memory is running short;
   - keeps the keys to the drive, which Starter hands it, and gives them to
     Filesystem each time Filesystem starts, and to nothing else. The
-    kernel never restarts, so the keys are not lost when Filesystem is;
+    kernel never restarts, so the keys are not lost when Filesystem is.
+    It keeps the key of the person signed in the same way: Filesystem
+    hands it over at signing in, and has it forgotten at signing out;
   - writes to the screen as a last resort, to say what happened when
     everything else has failed, and leaves what it said in the firmware's
-    small storage. It leaves a note there too as it starts, which is
-    cleared once the desktop is up.
+    small storage. It leaves a note there too as it starts, which
+    counts the starts that have failed in a row and is cleared once the
+    desktop is up.
 - Everything else runs outside the kernel as ordinary programs: drivers, the
   filesystem, networking and parking.
 - The kernel's definitions of the firmware's tables, called ACPI, are
@@ -272,8 +284,8 @@ Once xOS has its own filesystem:
   itself leave, shared equally, and the program in use has the rest.
 - The program the person is using means any program the person can see in
   front or can hear. A program that is playing sound is treated as in
-  use. Sound tells Display which programs are playing, and Display alone
-  tells the kernel.
+  use, and silence does not count as sound. Sound tells Display which
+  programs are playing, and Display alone tells the kernel.
 - Work a service does for a program is charged to that program. It counts
   against that program's share and runs at that program's level, not at
   the service's. A program that floods a service with work slows only
@@ -316,6 +328,9 @@ Once xOS has its own filesystem:
 - Supervisor gives every program the five capabilities it starts with. A
   built-in program is also given the ones it ships with, once Updates has
   checked xOS's signature at install.
+- Each time Supervisor has something started, it tells the kernel whether
+  it is a part of xOS, which sets its level, and which program a
+  background service counts with.
 - Before Access is running, Supervisor makes the connections the first
   parts need.
 - Every request to end a program goes to Supervisor. Display asks when a
@@ -474,6 +489,11 @@ Display's, and the kernel writes on it only as a last resort.
   driver that crashes.
 - When a driver or a service crashes, Supervisor restarts it
   automatically, and xOS carries on.
+- Supervisor asks each driver and each service for a sign of life. One
+  that stays silent is treated as one that crashed.
+- One key combination goes from the keyboard's driver straight to
+  Supervisor, and not through Display. It restarts Display, for when
+  Display has stopped answering.
 - A notification is shown every time one fails and is restarted.
 - When one keeps failing, each restart waits a little longer than the one
   before.
@@ -489,6 +509,10 @@ Display's, and the kernel writes on it only as a last resort.
 - A driver installed this way is like any other driver: an ordinary program
   outside the kernel, holding only the capabilities its `Info` folder
   lists. Nothing installed is ever added to the kernel.
+- A driver's `Info` folder lists the devices it runs. Supervisor matches
+  a device to its driver by that list, and a driver is given no device
+  that is not on it. An administrator installing a driver is shown the
+  list.
 - Some hardware does not work until a file from its maker is loaded onto
   it. xOS ships those files where a device needs one. They are not open
   source, and they are not part of xOS's code.
@@ -557,6 +581,9 @@ How a program is given more:
 - Opening a file from Files counts as the person picking it, and
   so does dragging a file onto a program's window. In both cases xOS hands
   the program the capability.
+- Access owns the window for picking a file and gives the capability.
+  Display draws the window. When a file is dragged onto a window, Display
+  tells Access what was dropped where, and Access gives the capability.
 - A capability for a file points at the file itself, by way of its
   metadata, and not at its name or its path. It follows the file when the
   file is renamed or moved, and ends when the file is deleted. A different
@@ -575,9 +602,14 @@ How a program is given more:
 - A capability for a file lasts until the person revokes it or it expires.
   Access keeps it, so a program's list of recent files works. It shows in
   Settings like any other capability.
+- On a new installation, a capability for a file expires 30 days after
+  the program last used it. Settings can change that.
+- Reopening a file from a program's list of recent files counts as the
+  person picking it. A capability that has expired is given again by that
+  click.
 - A program lists the larger things it may want, such as the network, the
-  camera and the microphone, in its `Info` folder. It can never use one it
-  has not listed.
+  camera, the microphone and playing sound, in its `Info` folder. It can
+  never use one it has not listed.
 - The first time a program reaches for one of those, xOS asks the person,
   and remembers the answer.
 - Having background services, and starting one when a person signs in,
@@ -595,11 +627,19 @@ How a program is given more:
 
 What every program may do without asking:
 
-- Any program can play a sound and show a notification. Neither is asked
-  about. Each can be switched off, program by program, in Settings.
+- Any program can show a notification. It is not asked about. It can be
+  switched off, program by program, in Settings.
+- The sound of a notification comes from the notification itself and not
+  from the program. Display has Sound play it as it shows the
+  notification.
+- Playing any other sound is asked about the first time, as the camera
+  is.
 - A program can have a link or a file opened in another program, but only
   as the result of the person's own click, and only through xOS. The
   program that asked is given nothing back.
+- When a program that has not been given the network asks to have a link
+  opened, a system prompt shows the whole address first, since an address
+  can carry anything the program holds.
 
 What is given without a person acting:
 
@@ -719,6 +759,7 @@ Programs that work together:
 - As xOS starts, Starter asks UEFI for the time and hands it to the
   kernel. A driver for the computer's clock is made when it is needed: to
   set the clock, to read it again after Sleep, and to wake at a set time.
+- The clock is set from the network. Network fetches the time.
 
 ## Memory
 
@@ -740,12 +781,19 @@ Programs that work together:
 - A driver or an xOS service states a limit on its memory in its `Info`
   folder. Resources notices one that goes over and asks Supervisor, which
   restarts it as it does after a crash.
+- Memory a service holds for a program counts as that program's. Each
+  service counts what it holds for each program and tells Resources. The
+  library does the counting for a service.
+- A service limits how much it will hold for any one program. It is
+  restarted for going over its own limit only on memory that is its own.
 - A background service does not have to provide saving. When its program
   is parked, or its person signs out, it is ended, and it starts clean
   the next time. Whatever it was halfway through starts again.
 - When memory has run out completely and Resources has not acted, the
   kernel ends the program holding the most memory itself. Resources decides
-  in every ordinary case.
+  in every ordinary case. The kernel never ends a driver or an xOS
+  service, and ends a program listed as an exception only when nothing
+  else is left.
 - xOS keeps some memory reserved for itself at all times: enough that
   parking and xOS's services always have memory to work in, and not so
   much that it slows the computer. Resources keeps the reserve.
@@ -765,6 +813,9 @@ Programs that work together:
 - Supervisor owns whether a part is running: starting, ending and
   restarting. Resources owns how much each part uses. Neither does the
   other's work.
+- Each driver reports to Resources how much its device is being used, and
+  Supervisor tells Resources what is running. Activity gets every figure
+  from Resources.
 - Parking exists so that the computer stays usable and no data is lost.
 
 ### How a program is parked
@@ -839,6 +890,10 @@ What the library does:
 - When memory has run out there is no wait at all. What was saved within
   the last five seconds is used.
 - It writes safely, so that a saved state is never left half written.
+- A draft too large to write whole every five seconds is kept as the
+  document and a running list of the changes since, with the whole
+  written now and then. Where the copy on the drive is older than five
+  seconds, the library tells the person how old it is.
 - The saved state is therefore already on the drive when a program has to
   be parked. Parking never waits on a program.
 - On reopening, the library hands the saved state back, with the exact
@@ -893,6 +948,15 @@ What it cannot do:
 - Saving a file is all or nothing. If the power goes halfway through, the
   whole of the old file is there and none of the new one.
 - Hardware is not shown as files.
+- xOS keeps some of the drive's space reserved for itself, so that
+  saving, recording and the snapshot before an update still work when
+  the drive is full. Filesystem keeps the reserve.
+- Each program has a limit on how much its `Settings` folder and its
+  records can hold. Filesystem holds a program to it, and a program at
+  its limit is refused more. Settings shows the limits and can change
+  them.
+- Activity shows how much of the drive programs, file versions and
+  snapshots hold.
 - xOS has no hidden files. Nothing is hidden. Everything has its own place
   instead.
 
@@ -911,9 +975,22 @@ What it cannot do:
 - In a computer with no security chip, the drive is opened by the
   password alone, and nothing checks that Starter has not been tampered
   with. The installer warns of this.
+- What the chip releases depends on Starter being signed with xOS's own
+  key, and not on one exact Starter, so that an update to Starter does
+  not lock the drive.
+- An update to the motherboard's firmware can change what the chip
+  measures. The drive then stays locked until it is opened from the
+  recovery drive.
+- xOS does not rely on the firmware's Secure Boot. Where that is switched
+  on, the owner switches it off or gives the firmware xOS's key.
 - Each person's folder in `/Users` has its own lock on top of that. It is
   encrypted with that person's password and stays locked until they sign
   in, even while someone else is using the computer.
+- Filesystem locks everything that is a person's when that person signs
+  out. When the next person signs in, Accounts checks the password,
+  Filesystem opens that person's lock, and Filesystem hands the kernel
+  that person's key in place of the earlier one. A restart of Filesystem
+  is then always given the key of the person signed in.
 - The same lock covers everything else that is that person's: their folder
   inside each program's `Settings`, which holds their settings, their
   saves and what each program saved of where it was, their folder inside
@@ -930,7 +1007,7 @@ What it cannot do:
   stays copied.
 - A shared item has a key of its own, which the people it is shared with
   hold too. It stays where it is, in its owner's folder, and can be read
-  while its owner is signed out.
+  while its owner is signed out. Accounts makes that key and keeps it.
 - There is one exception to everything being encrypted. UEFI can only start
   a file from a small part of the drive that is not encrypted and is in a
   format UEFI dictates. Starter, the piece of xOS that shows the sign-in
@@ -964,23 +1041,32 @@ What it cannot do:
 - A snapshot of the system is taken automatically before every update to
   xOS.
 - That snapshot covers xOS itself and nothing else: what is in
-  `/System/Data`. The settings, the people and the records are never
-  rolled back.
+  `/System/Data`, and the `Data` and `Info` of the built-in programs,
+  which are updated with it. The settings, the people and the records are
+  never rolled back.
 - A snapshot taken before an update holds only what the update changes.
 - Where snapshots are kept on another drive, the one taken before an
   update is kept on the system's own drive until the update has been seen
-  to work. It is then sent to the other drive and its space is freed. The
-  person is notified of each step.
+  to work. It is then sent to the other drive. The person is notified of
+  each step.
+- The newest snapshot of xOS always stays on the system's own drive as
+  well, whatever the limit and wherever snapshots are sent, so that
+  Repair has one to start from. Earlier ones are freed there once they
+  have been sent.
 - An update has been seen to work once xOS has been through a full power
-  cycle on it: started, shut down properly, and started again. The
-  notification then offers to keep the snapshot on the system's drive for
-  longer.
+  cycle on it: started, shut down properly, and started again. Updates
+  judges that, and tells Backup, which does the sending.
 - Older versions of files stay on the system's own drive, since one is
   made at every save.
-- When xOS cannot start after a person has signed in at Starter, a small
-  repair service, Repair, starts in its place. It checks that the person
-  signing in is an administrator, and then offers a few choices. One of them
-  is to roll back the update that broke the system, and restart.
+- When xOS fails to start twice in a row after a person has signed in at
+  Starter, a small repair service, Repair, starts in its place. One
+  failed start is simply tried again, since a power cut during a start is
+  not a fault. Repair checks whether the person signing in is an
+  administrator, and then offers a few choices. One of them is to roll
+  back the update that broke the system, and restart.
+- Repair is crude on purpose, a last resort. It draws its choices
+  itself, in the letters the kernel uses as a last resort, and does not
+  use Display. Nothing more is kept beside Starter for its sake.
 - Repair is built into xOS and is not Recovery. It is much smaller, and
   does only this. It is an xOS service, in `/System/Data`, because that
   is what the snapshot from before an update covers:
@@ -990,26 +1076,37 @@ What it cannot do:
   ```
 
 - Starter starts it from the snapshot taken before the update, which the
-  update cannot have broken.
+  update cannot have broken. Where there is no snapshot at all, as on a
+  new installation, Repair starts from the current `/System`.
 - xOS knows that it could not start by a note the kernel leaves in the
   firmware's small storage as it starts. The note is cleared once the
   desktop is up. Where Starter finds the note still there at the next
-  start, the start before failed.
-- A person who is not an administrator is told that xOS could not start
-  and that an administrator is needed, and can only shut down.
+  start, the start before failed. The note counts how many starts in a
+  row have failed.
+- A person who is not an administrator is told that xOS could not start,
+  and can try starting again or shut down. Rolling back needs an
+  administrator.
 - Repair's choices for an administrator are to roll back and restart, to
   try starting again, and to shut down.
 - Supervisor tells the kernel that the desktop is up, once the
   environment has started, and the kernel clears the note.
 - Only an administrator can roll back. Starter does not do it, since
   Starter never writes.
-- The Starter from before the update is kept beside the current one, so
-  that a rollback has one that matches. It is small.
+- A new Starter is written beside the current one, under a second name,
+  and checked. The switch from one to the other is one small write, to
+  the firmware's list of what to start, so a power cut never leaves a
+  damaged Starter as the only one. Updates does both.
+- The earlier Starter stays as the fallback, so that a rollback has one
+  that matches. It is small.
 - Snapshots follow the same rule as file versions. A new installation keeps
   three. Settings can change the limit, or set it to keep them forever,
   or to keep none.
 - The limit counts for each thing: three of xOS, and three of each
-  program. It is the same on another drive.
+  program.
+- Backups on another drive have a limit of their own in Settings. A new
+  installation keeps three there as well.
+- The last snapshot sent to a backup drive is kept on the system's drive
+  whatever the limit, so that the next one can be sent as changes only.
 
 ### File versions
 
@@ -1023,6 +1120,9 @@ What it cannot do:
 - A version is made each time the file is saved. Saving is the person's
   own deliberate step, the writing of the file itself. A program's working
   draft is not the file and makes no version.
+- Saves a program makes close together count as one version, so that a
+  program cannot push out the copies a person made by saving many times
+  over.
 
 ### Directory hierarchy
 
@@ -1253,9 +1353,13 @@ What it cannot do:
 
 - Every account belongs to a real person. There is no account for something
   that is not a person.
+- The word a person sees for the people who use the computer is Users, as
+  in `/Users` and `All Users`.
 - An administrator's reach into what is another person's is always a
   deliberate step, and it is recorded. No power is used without a trace.
   Filesystem does the recording.
+- The person reached can read that record in Logs, and a notification
+  tells them of it when they next sign in.
 - Each person signs in with their own password, at a sign-in screen. The
   screen shows the names of the people who use the computer.
 - Once xOS is running, a password is typed only after the person presses
@@ -1264,14 +1368,23 @@ What it cannot do:
   typed into.
 - Wherever xOS asks for a password, it shows on screen that the Meta key
   and P are to be pressed, so nobody has to remember it.
+- The Meta key and P always take over the whole screen with xOS's own
+  answer: the box for the password where something is asking for one,
+  and otherwise a plain statement that nothing is.
+- Starter's sign-in screen is the one place a password is typed without
+  those keys. A program that fills the screen could draw a copy of that
+  screen, and xOS cannot prevent it.
 - Only one person is signed in at a time. For another person to use the
   computer, the first signs out.
 - Signing out closes all of the person's programs. They are closed
   completely, but only after each has been stopped safely and its
-  unfinished work has been saved to the drive.
+  unfinished work has been saved to the drive. xOS warns of this first,
+  and the person confirms.
 - A person can be marked as an administrator. Changes that affect the whole
   computer are made by administrators, and xOS asks them to confirm.
 - Only an administrator can add a person.
+- Accounts refuses a name that xOS uses for a folder of its own, such as
+  `Access`.
 - Accounts does everything about people: adding and removing a person,
   making and unmaking an administrator, setting a new password, and
   keeping each person's key and the administrators' copies. It asks
@@ -1297,6 +1410,9 @@ What it cannot do:
   `/Users`, their folder in `/System/Settings`, and their folder inside
   the `Settings` of every program and of every background service, which
   holds what they had given each one. Nothing is left behind.
+- What a backup holds of a removed person stays in it. Removing a person
+  offers to remove them from the backups too, which is done the next time
+  the backup drive is connected.
 
 ### Forgotten passwords
 
@@ -1335,7 +1451,12 @@ What it cannot do:
   straight to a USB drive, by xOS itself.
 - A recovery key is made only by the installation it opens. The installer
   makes the first one, and writes it to the USB drive it was started
-  from. That drive is then the installation's recovery drive.
+  from. That drive is then the installation's recovery drive, and the
+  installer says so plainly before it writes.
+- Where that drive cannot be written to, the installation goes on, and
+  xOS reminds the administrator to make a recovery drive.
+- Recovery is checked against xOS's signature when it is started, so an
+  altered one does not run.
 - A new recovery drive is made later from Settings, by an
   administrator. Updates writes Recovery to a USB drive. Filesystem makes
   the new key and writes it, since the key opens the drive and Filesystem
@@ -1345,6 +1466,9 @@ What it cannot do:
   that drive afterwards is the administrator's to decide.
 - The key is given on the USB drive, and in no other way. It is not typed
   in. This lets the key be as long as it needs to be.
+- The key file can be locked with a passphrase, which the installer
+  offers and Recovery asks for. Someone who finds the drive then has the
+  file and not the key.
 - The USB drive is in the format UEFI reads, so that any computer can
   prepare one, from Recovery and a copy of the key file. That is
   copying files onto a USB drive and needs nothing made for it. The key
@@ -1399,6 +1523,10 @@ What it cannot do:
   service: a program in its own right, with its own folder and its own
   capabilities, that belongs to the program it came with. While it runs
   it shows in the system tray.
+- Tools that start one another, as a build tool starts a compiler, have
+  no place on xOS yet, since no program can start another of its own
+  accord. That is left until after the stages of the build plan. Until
+  then xOS is developed on another system.
 - A program that wants a part of its work to hold less than the program
   itself holds puts that part in a background service. Nothing else in
   xOS runs as a separate part of a program.
@@ -1435,6 +1563,9 @@ What it cannot do:
   the folder came to be gone.
 - Before a program is removed, the administrator is told which people
   have drafts or saves in it, and is asked to confirm.
+- Removing a program removes everything in it, saves included. Keeping
+  them is the person's own responsibility: they are backed up before the
+  program is removed.
 - When a program is removed:
   - a person's choice of default program that points at the program
     removed counts as no choice, and xOS asks the next time such a file
@@ -1442,20 +1573,24 @@ What it cannot do:
   - files of a subtype the program defined are kept, since they are the
     person's own. They show the subtype's name, and nothing opens them
     until a program that can is installed;
-  - the program's snapshots are deleted;
+  - the snapshots taken before its updates are deleted. A backup a
+    person made of it is kept;
   - its background services are removed with it.
 - A program and its background services arrive in one program file. They
   are installed, updated and removed as one.
 - A program can have more than one background service. Each is named
   plainly in the system prompt shown at install.
 - Only an administrator can install or remove a program.
+- Everything asked at install is asked in one system prompt. Each thing
+  asked for has a check box of its own, and the administrator gives one
+  yes or no to the whole. What is left unchecked is not given.
 - Updates does all the work around a program file: checking the
   signature, the checks made at install, comparing what programs offer
   and need, and asking what is asked at install, through Access. It also
   installs drivers, updates xOS, and updates Starter.
 - Only Files and the Terminal can delete a folder in `/Programs`. Both do
   it through Updates, which gives the warning, deletes the folder, and
-  has Filesystem delete the program's snapshots.
+  has Filesystem delete the snapshots taken before the program's updates.
 - A folder put into `/Programs` by hand has nothing in its
   `Settings/Access/` folder, so Access can tell that it was never
   approved. The first attempt to start it runs the same checks and system
@@ -1593,6 +1728,8 @@ How a program is held to these:
 - A program is verified when it has kept to the requirements on this
   computer. That is worked out from the record of what it has done. Until
   then it is unverified.
+- The mark is kept for the whole computer and not for each person. The
+  days counted are days on which anyone used the program.
 - Nobody hands the mark out and nothing is paid for it, so there is no key
   to steal.
 - A place is kept in the program file for a signed mark, in case checks
@@ -1601,7 +1738,9 @@ How a program is held to these:
   and brought back correctly, and has gone a set time in use with no
   failure. On a new installation that time is seven different days on
   which the program was used. Settings can change it.
-- A failure takes the mark away, and an update starts the count again.
+- A failure takes the mark away. An update signed by the same author
+  keeps it, so the notification is shown only for programs that are new
+  to the computer.
 - Whether a program is verified shows on its page in Settings and in
   Activity. It is not shown in the launcher.
 - An unverified program is not held back in any way. When a person
@@ -1671,6 +1810,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Activity has a tab that watches resources: how much of each is in use,
   drawn as graphs over time.
 - Activity is also where a person can park or close a program by hand.
+- Activity and the Terminal ask Resources to park a program and
+  Supervisor to close one. A person can do either to their own programs.
+  Only an administrator can touch a driver or a service.
 
 ## Web browser
 
@@ -1686,13 +1828,19 @@ xOS ships with these programs. They live in `/Programs` like any other:
   the engine holds almost nothing. On xOS the walled-off parts are
   background services of the Browser. Each holds only what its own
   `Info` folder lists.
-- The browser should also be able to download videos.
+- The browser can download videos. A downloaded video is a file that
+  arrived over the network, so it goes through Converter, and the setting
+  that converts files as they arrive applies to it.
 
 ## Backups
 
 - xOS has backups built in.
 - A backup is a snapshot: see [Snapshots](#snapshots).
 - Backing up is done by a program of its own, `/Programs/Backup/`.
+- Backup has a background service of its own, which does the sending
+  while Backup's window is not open: the snapshot from before an update,
+  and bringing a backup drive over to a new key. It starts when a person
+  signs in.
 - A backup that goes to another drive goes to one in xOS's own format,
   in `/Volumes`.
 - The place picked for backups can be a whole drive or a part of one. It
@@ -1707,6 +1855,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - What is copied to another drive stays locked, exactly as it sits on the
   system's drive. Each person's part opens with their password, and the
   recovery key opens all of it.
+- A backup drive has a lock of its own on top of that: a long key that
+  Filesystem makes and keeps on the system's drive. Without that key or
+  the recovery key nothing on the backup drive opens, so a weak password
+  does not give it up. On another computer a backup is opened only with
+  the recovery key.
 - After a new recovery key is made, Backup brings an older backup drive
   over to it the next time that drive is connected. Until then that
   drive opens with each person's password, and the earlier key opens
@@ -1865,9 +2018,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
   Restart and Shut Down. The environment shows it.
 - Accounts owns the session: signing in and out, Lock, and locking after
   the set time.
-- Supervisor carries out Restart, Shut Down and Sleep. It starts
-  everything, so it stops everything, in order, and leaves the mark of a
-  proper shutdown. Before Sleep, Accounts locks.
+- Supervisor carries out Restart, Shut Down and Sleep, and powers off
+  after Hibernate. It starts everything, so it stops everything, in
+  order, and leaves the mark of a proper shutdown. Before Sleep, Accounts
+  locks.
 - What starts when a person signs in goes through the one door: Accounts
   tells Access which programs start, and Access asks Supervisor. After
   Hibernate, Resources has the list of what it parked, and asks Access
@@ -1917,6 +2071,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   ```
 
 - Copy, cut, paste, undo and save stay on Control with C, X, V, Z and S.
+- Display catches every shortcut, since it holds the keyboard, and passes
+  each on to the part it is for.
 
 ### Notifications
 
@@ -1932,7 +2088,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   - Updates, when an update is there to install, when an update would
     stop a program working, and when a recovery drive is out of date;
   - Backup, for the steps of a snapshot going to another drive;
-  - Access, when a person starts an unverified program.
+  - Access, when a person starts an unverified program;
+  - Filesystem, when an administrator has reached into what is a
+    person's, at that person's next sign-in.
 
 ### System prompts
 
@@ -1986,7 +2144,7 @@ xOS ships with these programs. They live in `/Programs` like any other:
 
   List Services    Start Service      Stop Service      Restart Service
 
-  List People      Add Person         Remove Person
+  List Users       Add User           Remove User
 
   Show Records     Show Activity
 
@@ -2066,8 +2224,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   being parked as it was.
 - The records reach Logging through a capability every program starts
   with, which lets it send records and nothing more.
-- A person sees the records of their own programs. An administrator sees
-  every record, the system's included.
+- A person sees the records of their own programs, and the record of any
+  administrator's reach into what is theirs. An administrator sees every
+  record, the system's included.
 - Records are kept with what they belong to:
 
   ```
@@ -2110,9 +2269,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
   any other drive in the computer, so a system on another drive is left
   exactly as it was.
 - The installer starts from a USB drive.
-- The installer asks for three things and nothing else: which drive to
-  install on, a name and a password for the first person, and the
-  keyboard layout. That first person is an administrator.
+- The installer asks for three things: which drive to install on, a name
+  and a password for the first person, and the keyboard layout. That
+  first person is an administrator. It offers one thing more, to lock the
+  recovery key with a passphrase.
 - The installer writes the recovery key to the USB drive it was started
   from: see [Recovery](#recovery).
 - In a computer with no security chip, the installer warns of it once,
@@ -2124,15 +2284,25 @@ xOS ships with these programs. They live in `/Programs` like any other:
   from wherever xOS is published.
 - xOS looks for updates by itself, to xOS and to each program, and tells
   an administrator. Nothing is installed until an administrator says so.
-- Each built-in program is updated on its own, like any other program in
-  `/Programs`, and not together with xOS.
+- The built-in programs are a core part of xOS. They are always updated
+  together with the rest of xOS, and never on their own.
+- An update to xOS, and a program file, carry a version number inside
+  what is signed. Updates refuses one that is not newer than what is
+  installed. Going back to an older version is done by rolling back,
+  which only an administrator can do.
+- Everything a part of xOS keeps on the drive in a form of its own
+  carries a number for that form. An update that changes a form goes on
+  writing the earlier one until the update has been seen to work, and
+  only then converts what is kept. A rollback therefore never leaves
+  older code reading a newer form.
 - A snapshot of the system is taken first, as described under
   [Snapshots](#snapshots).
 - Nothing is asked about parked programs before an update, to xOS or to
   one program. What a parked program saved is not disturbed by an update.
 - A restart for an update is treated like Hibernate. Everything open is
   parked first and brought back afterwards, so an update never costs a
-  person their place.
+  person their place. Updates asks Resources to park, and asks Access to
+  reopen.
 - A program that is updated while it is open is parked, updated and
   reopened in the same way.
 
@@ -2265,6 +2435,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   cannot come to lean on anything more. QEMU runs on the computer's own
   processor where the computer allows it, and in software where it does
   not. `Build/Drive` is shown to it as a USB drive.
+- From stage 5, QEMU is started with its own virtual fence for devices,
+  since xOS does not start without one.
 
 #### Preparing a USB drive
 

@@ -19,7 +19,6 @@ today, which the owner has not yet confirmed or changed.
 - [Access control and message passing](#access-control-and-message-passing)
 - [Memory](#memory)
 - [Filesystem](#filesystem)
-- [Users](#users)
 - [Programs](#programs)
 - [Interface](#interface)
 - [Logging, tracing and debugging](#logging-tracing-and-debugging)
@@ -150,12 +149,67 @@ today, which the owner has not yet confirmed or changed.
 
 ## Access control and message passing
 
-### Capabilities
+### Message passing
 
-- Whether an administrator is asked each time the Debugger is pointed at
-  a program. The outline says the Debugger is given its power by Access
-  after an administrator has agreed, and also that it ships with its
-  capabilities already given.
+- The shape of a message, and how a service says whose work it is doing.
+
+## Memory
+
+- How much memory xOS keeps reserved. The number waits until stage 10 is
+  built and it can be measured.
+
+## Filesystem
+
+- Which other systems' formats the conversion program reads first.
+- Whether the conversion program can be set to convert without being
+  asked each time.
+
+## Programs and the kernel
+
+- How many programs the kernel can run, how many threads one program can
+  have, and how large a program can be. As first built they are 64
+  programs, 1024 threads, and a gigabyte of memory laid out by the
+  program's file.
+- How a program is given more memory as it runs. As first built it cannot
+  be. It has what its file lays out, and a stack of 64 kilobytes for each
+  thread, all of it handed over when the program or the thread starts.
+- Whether a program is told when a thread it asked for was not started. As
+  first built the kernel answers, and the library does not pass the answer
+  on, so a program that has as many threads as it may is not told.
+- What a program shows when it notices for itself that it cannot go on. As
+  first built it ends, and its line says "ended."
+- What the kernel does when the First Programs file, the library in it or
+  a program in it is damaged, or when the file holds more programs than
+  the kernel can run. As first built it stops, with a message that says
+  which.
+
+### What the kernel writes on the screen
+
+- The wording of the line that says how many cores are not shown. As first
+  built it is "And 9 more cores."
+- The wording of what the kernel says of a program it stopped, for each
+  kind of fault other than the one the outline shows, and for each thing a
+  program can wrongly ask of the kernel. The words as first built are in
+  `System/Kernel/Source/failure.rs` and `System/Kernel/Source/calls.rs`.
+- What is shown of a program whose line the screen has no room for. As
+  first built nothing is, and no line says how many are not shown, as one
+  does for cores.
+- What the last-resort writer can draw. As first built it has letters for
+  the 95 plain characters of English and draws any other as a question
+  mark. It keeps a word whole, moving it to the next line when it does not
+  fit.
+- Where the notices of other people's work, such as Spleen's, are shown in
+  xOS itself.
+
+### When the kernel fails
+
+- The wording of what the kernel says for each kind of fault other than the
+  one the outline shows, and for each failure it notices for itself. The
+  words as first built are in `System/Kernel/Source/failure.rs`, and
+  beside each
+  check the kernel makes of itself.
+
+## Access control and message passing
 
 ### Message passing
 
@@ -165,8 +219,6 @@ today, which the owner has not yet confirmed or changed.
 
 - How much memory xOS keeps reserved. The number waits until stage 10 is
   built and it can be measured.
-- Whether an exception from parking is set for the whole computer or by
-  each person for themselves.
 
 ## Filesystem
 
@@ -221,8 +273,6 @@ today, which the owner has not yet confirmed or changed.
 
 ### The two environments
 
-- What the two environments are called, and so the names of their folders
-  in `/System/Data/Services/`.
 - Where the system tray sits in each of the two environments.
 - How an environment and Display talk: how an environment learns which
   windows are open, and has its bars kept in front.

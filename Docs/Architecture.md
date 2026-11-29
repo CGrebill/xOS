@@ -28,7 +28,7 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Resources   Network
               Sound   Logging   Supervisor   Accounts   Updates
-              Repair   Search, and the two environments
+              Repair   Search   Taskbar   Dock
   Drivers     one program for each piece of hardware
  ------------------------------------------------------------------
   Library     one copy, joined to every program above this line when it
@@ -360,7 +360,7 @@ Does not:
   tray. Those are the environment's.
 - Read what a program draws for itself in a blank area.
 
-### The two environments
+### The two environments, Taskbar and Dock
 
 Does:
 

@@ -677,8 +677,8 @@ Programs that work together:
   Parking a program ends its background services with it.
 - There is no other order. A person with programs open that fill memory
   can close them. Parking keeps their work when they do not.
-- Exceptions can be set in the system's settings. A program listed as an
-  exception is never parked.
+- Exceptions can be set in the settings. Each person sets their own. A
+  program listed as an exception is never parked.
 - When memory runs out and every program left is an exception, the
   program asking for more memory is refused. xOS notifies the person that
   memory is full, and names the exceptions holding it.
@@ -1129,10 +1129,9 @@ What it cannot do:
       Repair/        starts when xOS cannot, and offers to roll back
       Search/        searches programs, settings and files, and keeps
                      the list of what is inside files
+      Taskbar/       the environment that works like Windows
+      Dock/          the environment that works like macOS
   ```
-
-- The two environments are services as well. Their names, and so their
-  folders, are not yet chosen.
 
 ### File names
 
@@ -1654,11 +1653,18 @@ xOS ships with these programs. They live in `/Programs` like any other:
 
 - xOS has no modes. The desktop is the work of an environment: an xOS
   service of its own, in `/System`, apart from Display.
-- xOS has two environments:
-  - one that works like Windows, with a taskbar along the bottom that holds
-    the launcher, and each program's menus inside its own window;
-  - one that works like macOS, with a single menu bar along the top shared
-    by all programs, and a dock along the bottom.
+- xOS has two environments, each named after the thing that defines it:
+  - Taskbar, which works like Windows, with a taskbar along the bottom
+    that holds the launcher, and each program's menus inside its own
+    window;
+  - Dock, which works like macOS, with a single menu bar along the top
+    shared by all programs, and a dock along the bottom.
+
+  ```
+  /System/Data/Services/Taskbar/
+  /System/Data/Services/Dock/
+  ```
+
 - An environment provides the taskbar, or the dock and the menu bar, and
   with them the launcher, the system tray, the notification pane and the
   power menu. Display still shows each notification as it arrives.
@@ -1682,6 +1688,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   right in both.
 - Which environment a person uses is their own setting. It can be
   switched without signing out.
+- The first person of a new installation starts with Taskbar. A person
+  added later starts with the environment of the administrator who added
+  them.
 - An environment is an xOS service, so Supervisor restarts one that
   crashes, as it restarts any service. The windows stay up meanwhile.
 
@@ -1939,6 +1948,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   cases in which xOS itself connects one program to another.
 - Only administrators can use the Debugger. Access refuses to start it
   for anyone else.
+- An administrator is asked each time the Debugger is pointed at a
+  program. The Debugger ships with the capability to be a debugger. The
+  reach into one program is given afresh each time.
 - Logs and the Debugger ship with the capabilities their jobs need, like
   the other built-in programs.
 

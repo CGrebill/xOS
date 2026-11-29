@@ -546,8 +546,10 @@ These are decided, and no stage above has a place for them yet.
 
 - **Logging, tracing and debugging.** They are first class in xOS: a
   native part of the system and, where possible, the work of a separate
-  program. Where they enter the stages has not been decided. The owner
-  wants it settled before the work goes much further.
+  program. The kernel takes no part in them, and a person reads the
+  records in a built-in program, Logs. Where they enter the stages has not
+  been decided. The owner wants it settled before the work goes much
+  further.
 
 ## What comes after
 

@@ -169,10 +169,6 @@ Each item says what happens, in a real situation, and not how to cure it.
 - **A draft too large to write in five seconds.** A large picture or a
   video project cannot be written whole every five seconds, and the last
   write before closing is cut off after a short fixed time.
-- **Whose work a service is doing.** Messages are asynchronous, so a
-  service takes a second program's message while still at work for the
-  first, and is then counted as working for the second. A driver's work
-  for Filesystem is counted to Filesystem, at the top level.
 - **The kernel's last line of defence.** Nothing says whether it spares
   drivers, services and a person's exceptions, as Resources does.
 - **Where "verified" is kept.** It is worked out for this computer, and a

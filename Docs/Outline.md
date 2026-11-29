@@ -695,10 +695,13 @@ Programs that work together:
   program can read that memory and cannot change it, until the service
   has finished with it. What a service checked is then what it uses.
 - Each connection belongs to one program, so the kernel knows who is at
-  the other end. When a service takes a message off a connection, the
-  kernel counts the service's work toward that program until the service
-  takes the next one. The service does not have to say whose work it is
-  doing.
+  the other end. Each time a service picks up a piece of work, it names
+  the connection the work came from, and the kernel counts the service's
+  work toward that program. The kernel checks that the service holds that
+  connection, so a service cannot charge a program it is not serving.
+- When a service asks a driver for something, the name travels with the
+  request, so that the driver's work is charged to the same program.
+- The library does the naming for a service. Nobody writes it by hand.
 
 ## Date and time
 

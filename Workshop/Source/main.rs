@@ -12,30 +12,36 @@
 //!                      plugged in, to start a real computer from
 //! ```
 //!
-//! `cargo prepare-usb` can be followed by the name of a test, as in `cargo
-//! prepare-usb fault`. The drive then tells the kernel to make that test of
-//! itself.
+//! `cargo prepare-usb` can be followed by `fault` or `programs`. The drive
+//! then has the kernel cause a fault on purpose, or run the programs that
+//! show it sharing the processor.
 //!
 //! QEMU is a program that stands in for a whole computer. UEFI is the
 //! firmware a modern computer starts with, and OVMF is the UEFI firmware
 //! made for QEMU.
 
+mod packing;
 mod screen;
 mod usb_drive;
 
 use std::env;
 use std::fs;
 use std::io;
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitCode};
 use std::thread;
 use std::time::{Duration, Instant};
 
-/// The parts of xOS, each with Rust's name for what it is built for.
+/// The description of xOS that Rust builds for: an x86-64-v3 processor, with
+/// xOS as the operating system. The kernel, the library and every program
+/// are built for it.
+const XOS: &str = "System/Library/x86_64-xos.json";
+
+/// The parts of xOS that the Workshop builds by name.
 ///
-/// The kernel is built for an x86-64 processor with no operating system
-/// underneath. The starting piece is built to be started by UEFI.
-const KERNEL: Part = Part { package: "kernel", target: "x86_64-unknown-none", file: "kernel" };
+/// The starting piece is the one part not built for xOS: it is built to be
+/// started by UEFI, which Rust has a name for.
+const KERNEL: Part = Part { package: "kernel", target: XOS, file: "kernel" };
 const STARTER: Part = Part { package: "starter", target: "x86_64-unknown-uefi", file: "starter.efi" };
 
 /// The folder QEMU shows to xOS as its drive. The same files, copied to a
@@ -48,6 +54,50 @@ const DRIVE: &str = "Build/Drive";
 const STARTER_ON_DRIVE: &str = "EFI/BOOT/BOOTX64.EFI";
 const KERNEL_ON_DRIVE: &str = "xOS/Kernel";
 const TEST_ON_DRIVE: &str = "xOS/Test";
+
+/// Where on the drive the first programs go, packed together, when the
+/// kernel is to have programs to run.
+const FIRST_PROGRAMS_ON_DRIVE: &str = "xOS/First Programs";
+
+/// The library every program is joined to. It travels in the First Programs
+/// file until xOS has a filesystem.
+const LIBRARY: Part = Part { package: "xos", target: XOS, file: "library" };
+
+/// A program for the First Programs file: the name it goes by on the
+/// screen, the level it is given processor time at, and the name of the
+/// file it is built as. The programs are the test programs in `Tests`.
+type Program = (&'static str, u64, &'static str);
+
+/// The programs that are all built from the one package, `trespass`. Every
+/// other test program is a package of its own, of the same name as its
+/// file.
+const TRESPASS: &[&str] = &[
+    "reads_kernel",
+    "writes_kernel",
+    "runs_kernel_instruction",
+    "jumps_into_kernel",
+    "asks_for_nothing",
+    "thread_in_kernel",
+    "thread_nowhere",
+    "stack_nowhere",
+    "changes_gs",
+    "crowd_crashes",
+    "keeper",
+    "sets_flag",
+    "stack_beyond",
+    "waits_for_ever",
+    "starts_after_stop",
+];
+
+/// The programs that show what stage 3 has to: two programs that both want
+/// every core, one with far more threads than the other, and a third that
+/// crashes.
+const PROGRAMS: &[Program] =
+    &[("Few Threads", 3, "few_threads"), ("Many Threads", 3, "many_threads"), ("Crash", 3, "crash")];
+
+/// What the kernel says of a program it stopped for reaching for memory
+/// that is not there.
+const REACHED_FOR_NOTHING: &str = "It reached for memory that is not there (page fault).";
 
 /// The test the kernel can be told to make of itself, as the test file
 /// names it: count for five seconds, then cause a fault on purpose.
@@ -93,7 +143,11 @@ const STOPPED: &str = "The xOS kernel has stopped.";
 const WHAT_HAPPENED: &str =
     "What happened: The kernel reached for memory that is not there (page fault).";
 
-/// How long a test may take, and how often it looks at the screen.
+/// How long QEMU's firmware is given to start xOS, how long a test may take
+/// once the kernel has written its first words, and how often a test looks
+/// at the screen. The first is generous, because the firmware's pace
+/// depends on how busy this computer is and says nothing about xOS.
+const TIME_TO_START: Duration = Duration::from_secs(120);
 const TIME_LIMIT: Duration = Duration::from_secs(40);
 const LOOK_EVERY: Duration = Duration::from_millis(100);
 
@@ -115,10 +169,12 @@ The workshop is run through one of these:
     cargo prepare-usb    builds xOS, then puts it on the USB drive that is
                          plugged in, to start a real computer from
 
-To have the kernel on the USB drive make a test of itself, name the test:
+To have the USB drive show something more, name it:
 
-    cargo prepare-usb fault    the cores count for five seconds, then the
-                               kernel causes a fault on purpose";
+    cargo prepare-usb fault       the cores count for five seconds, then
+                                  the kernel causes a fault on purpose
+    cargo prepare-usb programs    the kernel runs three programs: two that
+                                  share the processor, and one that crashes";
 
 fn main() -> ExitCode {
     let mut words = env::args().skip(1);
@@ -128,9 +184,12 @@ fn main() -> ExitCode {
         (Some("build"), None) => build(),
         (Some("start"), None) => build().and_then(|()| start()),
         (Some("test"), None) => build().and_then(|()| test()),
-        (Some("prepare-usb"), None) => build().and_then(|()| prepare_usb(None)),
-        (Some("prepare-usb"), Some(test)) if test.eq_ignore_ascii_case(FAULT) => {
-            build().and_then(|()| prepare_usb(Some(FAULT)))
+        (Some("prepare-usb"), None) => build().and_then(|()| prepare_usb(Showing::Counting)),
+        (Some("prepare-usb"), Some(what)) if what.eq_ignore_ascii_case("fault") => {
+            build().and_then(|()| prepare_usb(Showing::Fault))
+        }
+        (Some("prepare-usb"), Some(what)) if what.eq_ignore_ascii_case("programs") => {
+            build().and_then(|()| prepare_usb(Showing::Programs))
         }
         _ => Err(USAGE.to_string()),
     });
@@ -166,8 +225,19 @@ struct Part {
 impl Part {
     fn build(&self) -> Result<(), String> {
         let cargo = env::var_os("CARGO").unwrap_or_else(|| "cargo".into());
-        let status = Command::new(cargo)
-            .args(["build", "--package", self.package, "--target", self.target])
+        let mut build = Command::new(cargo);
+        build.args(["build", "--quiet", "--package", self.package, "--target", self.target]);
+        if self.target == XOS {
+            // Rust comes with its core library ready-made only for the
+            // systems it knows. For xOS that library is built afresh, with
+            // its own means of copying and clearing memory, which a program
+            // with nothing underneath it has to bring.
+            build
+                .arg("-Zjson-target-spec")
+                .arg("-Zbuild-std=core,compiler_builtins")
+                .arg("-Zbuild-std-features=compiler-builtins-mem");
+        }
+        let status = build
             .status()
             .map_err(|error| format!("cargo could not be run: {error}"))?;
         if !status.success() {
@@ -177,8 +247,15 @@ impl Part {
     }
 
     /// Copies what building produced to its place on the drive.
+    /// Where building puts the part. Rust names the folder after what the
+    /// part was built for, which for xOS is the name of its description.
+    fn built(&self) -> PathBuf {
+        let built_for = Path::new(self.target).file_stem().expect("a target has a name");
+        Path::new("Build").join(built_for).join("debug").join(self.file)
+    }
+
     fn put_on_drive(&self, place: &str) -> Result<(), String> {
-        let built = Path::new("Build").join(self.target).join("debug").join(self.file);
+        let built = self.built();
         let place = Path::new(DRIVE).join(place);
         let folder = place.parent().expect("a place on the drive is inside a folder");
         fs::create_dir_all(folder)
@@ -188,13 +265,40 @@ impl Part {
     }
 }
 
-/// Builds every part of xOS and lays the drive out, with no test file.
+/// Builds every part of xOS and lays the drive out, with no test file and
+/// no programs.
 fn build() -> Result<(), String> {
     KERNEL.build()?;
     STARTER.build()?;
     STARTER.put_on_drive(STARTER_ON_DRIVE)?;
     KERNEL.put_on_drive(KERNEL_ON_DRIVE)?;
-    put_test_on_drive(None)
+    put_test_on_drive(None)?;
+    put_programs_on_drive(None)
+}
+
+/// Builds the given programs and the library, converts each into xOS's own
+/// form, packs them together and puts the result on the drive as the First
+/// Programs file. Given nothing, takes that file off the drive.
+fn put_programs_on_drive(programs: Option<&[Program]>) -> Result<(), String> {
+    let place = Path::new(DRIVE).join(FIRST_PROGRAMS_ON_DRIVE);
+    let changed = |error: io::Error| format!("{} could not be changed: {error}", place.display());
+    let Some(programs) = programs else {
+        return if place.exists() { fs::remove_file(&place).map_err(changed) } else { Ok(()) };
+    };
+
+    let read = |part: &Part| {
+        let built = part.built();
+        fs::read(&built).map_err(|error| format!("{} could not be read: {error}", built.display()))
+    };
+    LIBRARY.build()?;
+    let mut packed = vec![("Library", packing::THE_LIBRARY, packing::convert(&read(&LIBRARY)?, packing::LIBRARY)?)];
+    for (name, level, file) in programs {
+        let package = if TRESPASS.contains(file) { "trespass" } else { file };
+        let part = Part { package, target: XOS, file };
+        part.build()?;
+        packed.push((name, *level, packing::convert(&read(&part)?, packing::PROGRAM)?));
+    }
+    fs::write(&place, packing::pack(&packed)?).map_err(changed)
 }
 
 /// Puts the test file on the drive, naming a test, or takes it off.
@@ -208,18 +312,43 @@ fn put_test_on_drive(test: Option<&str>) -> Result<(), String> {
     done.map_err(|error| format!("{} could not be changed: {error}", place.display()))
 }
 
-/// Puts xOS on the USB drive that is plugged in, with or without a test.
-fn prepare_usb(test: Option<&str>) -> Result<(), String> {
-    put_test_on_drive(test)?;
-    let result = match test {
-        Some(_) => usb_drive::prepare(DRIVE, &[STARTER_ON_DRIVE, KERNEL_ON_DRIVE, TEST_ON_DRIVE], &[]),
-        None => usb_drive::prepare(DRIVE, &[STARTER_ON_DRIVE, KERNEL_ON_DRIVE], &[TEST_ON_DRIVE]),
-    };
+/// What a USB drive can be prepared to show, besides xOS as it is.
+enum Showing {
+    /// xOS with no programs: every core counts the seconds.
+    Counting,
+    /// The same, and then a fault caused on purpose.
+    Fault,
+    /// The programs that show what stage 3 has to.
+    Programs,
+}
+
+/// Puts xOS on the USB drive that is plugged in, set up to show one thing.
+fn prepare_usb(showing: Showing) -> Result<(), String> {
+    // Each of the two files that need not be there is either put on the
+    // drive or taken off it.
+    let mut wanted = vec![STARTER_ON_DRIVE, KERNEL_ON_DRIVE];
+    let mut not_wanted = vec![];
+    match showing {
+        Showing::Counting => not_wanted.extend([TEST_ON_DRIVE, FIRST_PROGRAMS_ON_DRIVE]),
+        Showing::Fault => {
+            put_test_on_drive(Some(FAULT))?;
+            wanted.push(TEST_ON_DRIVE);
+            not_wanted.push(FIRST_PROGRAMS_ON_DRIVE);
+        }
+        Showing::Programs => {
+            put_programs_on_drive(Some(PROGRAMS))?;
+            wanted.push(FIRST_PROGRAMS_ON_DRIVE);
+            not_wanted.push(TEST_ON_DRIVE);
+        }
+    }
+    let result = usb_drive::prepare(DRIVE, &wanted, &not_wanted);
     put_test_on_drive(None)?;
+    put_programs_on_drive(None)?;
     result?;
-    match test {
-        Some(test) => println!("The drive tells the kernel to make this test of itself: {test}."),
-        None => println!("The drive asks the kernel for no test."),
+    match showing {
+        Showing::Counting => println!("Started from the drive, every core counts the seconds."),
+        Showing::Fault => println!("Started from the drive, the cores count for five seconds, and then the kernel causes a fault on purpose."),
+        Showing::Programs => println!("Started from the drive, the kernel runs three programs: two that share the processor, and one that crashes."),
     }
     Ok(())
 }
@@ -238,8 +367,179 @@ fn test() -> Result<(), String> {
     counting(CORES)?;
     counting(1)?;
     fault(CORES)?;
+    sharing()?;
+    spare_cores()?;
+    levels()?;
+    waiting()?;
+    the_wall()?;
+    vector_registers()?;
+    coming_and_going()?;
     println!("\nEvery test passed. The last picture of the screen is at {PICTURE}");
     Ok(())
+}
+
+/// What a program's line on the screen says.
+#[derive(Debug, PartialEq)]
+enum Line {
+    /// How many hundredths of the whole processor it had in the last
+    /// second, and how many threads it has.
+    Running(u64, u64),
+    Ended,
+    /// The kernel stopped it, for the reason given.
+    Stopped(String),
+}
+
+/// If the screen shows the kernel's first line, then one line for each of
+/// the named programs in order, and nothing else, this gives what each
+/// program's line says.
+fn program_lines(lines: &[String], names: &[&str]) -> Option<Vec<Line>> {
+    let (first, rest) = lines.split_first()?;
+    if first != FIRST_LINE || rest.len() < names.len() || !rest[names.len()..].iter().all(String::is_empty) {
+        return None;
+    }
+    names
+        .iter()
+        .zip(rest)
+        .map(|(name, line)| {
+            let said = line.strip_prefix(&format!("{name}: "))?;
+            if said == "ended." {
+                return Some(Line::Ended);
+            }
+            if let Some(reason) = said.strip_prefix("stopped. ") {
+                return Some(Line::Stopped(reason.to_string()));
+            }
+            let (share, threads) = said.split_once("% of the processor, ")?;
+            let (threads, unit) = threads.split_once(' ')?;
+            let threads: u64 = threads.parse().ok()?;
+            (unit == if threads == 1 { "thread" } else { "threads" })
+                .then_some(Line::Running(share.parse().ok()?, threads))
+        })
+        .collect()
+}
+
+/// Whether a share of the processor is within a few hundredths of what it
+/// should be.
+fn near(share: u64, wanted: u64) -> bool {
+    share.abs_diff(wanted) <= 4
+}
+
+/// Runs xOS with the given programs and watches their lines until `right`
+/// is satisfied with them, and stays satisfied for a second and a half.
+/// `expected` says in words what that is.
+fn programs_test(
+    title: &str,
+    expected: &str,
+    programs: &[Program],
+    right: impl Fn(&[Line]) -> bool,
+) -> Result<(), String> {
+    programs_test_for(Duration::from_millis(1500), title, expected, programs, right)
+}
+
+/// The same, where the lines have to stay right for a given length of time.
+fn programs_test_for(
+    how_long: Duration,
+    title: &str,
+    expected: &str,
+    programs: &[Program],
+    right: impl Fn(&[Line]) -> bool,
+) -> Result<(), String> {
+    println!("\nTest: {title}");
+    let names: Vec<&str> = programs.iter().map(|(name, _, _)| *name).collect();
+    // QEMU reads the drive's folder a moment after it starts, so the
+    // programs stay there until the test is over.
+    put_programs_on_drive(Some(programs))?;
+    let result = Running::start(CORES).and_then(|mut qemu| {
+        // When the lines were first seen to be right, without having been
+        // seen to be wrong since.
+        let mut right_since: Option<Instant> = None;
+        loop {
+            let seen = qemu.look()?;
+            match program_lines(&seen, &names) {
+                Some(lines) if right(&lines) => {
+                    if right_since.get_or_insert_with(Instant::now).elapsed() >= how_long {
+                        println!("Passed. The screen showed this and nothing else:\n\n{}", indented(&seen));
+                        return Ok(());
+                    }
+                }
+                _ => right_since = None,
+            }
+            if qemu.out_of_time() {
+                return Err(format!(
+                    "Test failed. The screen in QEMU should show \"{FIRST_LINE}\", then {expected}, and \
+                     nothing else. It showed:\n\n{}",
+                    indented(&seen)
+                ));
+            }
+        }
+    });
+    put_programs_on_drive(None)?;
+    result
+}
+
+/// Tests what stage 3 is done when it shows: two programs take turns, a
+/// program with a hundred threads gets no more than its share, and a
+/// program that crashes leaves the others running.
+fn sharing() -> Result<(), String> {
+    programs_test(
+        "two programs share the processor equally, and a third crashes.",
+        "Few Threads and Many Threads with half of the processor each, and Crash stopped",
+        PROGRAMS,
+        |lines| {
+            matches!(lines, [Line::Running(few, 32), Line::Running(many, 100), Line::Stopped(reason)]
+                if near(*few, 50) && near(*many, 50) && reason == REACHED_FOR_NOTHING)
+        },
+    )
+}
+
+/// Tests that a core a program cannot use goes to a program that can.
+fn spare_cores() -> Result<(), String> {
+    let one_core = 100 / CORES as u64;
+    programs_test(
+        "a program with one thread has one core, and the rest go to a program that can use them.",
+        "One Thread with one core's worth of the processor and Many Threads with all the rest",
+        &[("One Thread", 3, "one_thread"), ("Many Threads", 3, "many_threads")],
+        |lines| {
+            matches!(lines, [Line::Running(one, 1), Line::Running(many, 100)]
+                if near(*one, one_core) && near(*many, 100 - one_core))
+        },
+    )
+}
+
+/// Tests the three levels: a part of xOS has what it asks for, and of what
+/// is left, the program in use has nine tenths and everything else shares
+/// one tenth.
+fn levels() -> Result<(), String> {
+    let one_core = 100 / CORES as u64;
+    let left = 100 - one_core;
+    programs_test(
+        "the three levels: a part of xOS first, then nine tenths to the program in use.",
+        "Part Of xOS with one core's worth, In Use with nine tenths of the rest, and the two Others sharing one tenth",
+        &[
+            ("Part Of xOS", 1, "one_thread"),
+            ("In Use", 2, "many_threads"),
+            ("Other 1", 3, "few_threads"),
+            ("Other 2", 3, "few_threads"),
+        ],
+        |lines| {
+            matches!(lines, [Line::Running(part, 1), Line::Running(in_use, 100), Line::Running(first, 32), Line::Running(second, 32)]
+                if near(*part, one_core)
+                    && near(*in_use, left * 9 / 10)
+                    && near(*first, left / 20)
+                    && near(*second, left / 20))
+        },
+    )
+}
+
+/// Tests that a program that waits uses none of the processor, and that a
+/// program that comes to its end is said to have ended.
+fn waiting() -> Result<(), String> {
+    let one_core = 100 / CORES as u64;
+    programs_test(
+        "a program waits, using nothing, and then ends.",
+        "Waiting ended, and One Thread with one core's worth of the processor",
+        &[("Waiting", 3, "waiting"), ("One Thread", 3, "one_thread")],
+        |lines| matches!(lines, [Line::Ended, Line::Running(one, 1)] if near(*one, one_core)),
+    )
 }
 
 /// Tests that the kernel starts, and that every core counts the seconds on
@@ -416,7 +716,10 @@ fn how_many(cores: usize) -> String {
 /// xOS running in QEMU with no window. QEMU is stopped when this is let go.
 struct Running {
     qemu: Child,
-    deadline: Instant,
+    /// When QEMU was started, and when the kernel's first words were first
+    /// seen on the screen.
+    since: Instant,
+    kernel_seen: Option<Instant>,
 }
 
 impl Running {
@@ -427,7 +730,7 @@ impl Running {
             .args(["-monitor", &format!("unix:{},server=on,wait=off", in_option(MONITOR))])
             .spawn()
             .map_err(qemu_did_not_run)?;
-        Ok(Self { qemu, deadline: Instant::now() + TIME_LIMIT })
+        Ok(Self { qemu, since: Instant::now(), kernel_seen: None })
     }
 
     /// Waits a moment, then reads what the screen shows.
@@ -440,7 +743,16 @@ impl Running {
                 Ok(picture) if !picture.edges_are_black() => {
                     return Ok(vec!["(the edges of the screen are not black)".to_string()]);
                 }
-                Ok(picture) => return Ok(picture.read()),
+                Ok(picture) => {
+                    let lines = picture.read();
+                    // The kernel writes one of two lines at the top of the
+                    // screen: that it has started, or that it has stopped.
+                    let kernels = lines.first().is_some_and(|first| first == FIRST_LINE || first == STOPPED);
+                    if kernels && self.kernel_seen.is_none() {
+                        self.kernel_seen = Some(Instant::now());
+                    }
+                    return Ok(lines);
+                }
                 // QEMU takes a moment to start listening.
                 Err(_) if matches!(self.qemu.try_wait(), Ok(None)) && !self.out_of_time() => {}
                 Err(problem) => {
@@ -450,8 +762,24 @@ impl Running {
         }
     }
 
+    /// Whether the test has gone on too long: the firmware has not started
+    /// xOS in the time it is given, or the kernel has been running for as
+    /// long as a test may take.
     fn out_of_time(&self) -> bool {
-        Instant::now() >= self.deadline
+        match self.kernel_seen {
+            Some(seen) => seen.elapsed() >= TIME_LIMIT,
+            None => {
+                let late = self.since.elapsed() >= TIME_TO_START;
+                if late {
+                    eprintln!(
+                        "QEMU's firmware did not start xOS within {} seconds. That is the firmware \
+                         or this computer, not xOS.",
+                        TIME_TO_START.as_secs()
+                    );
+                }
+                late
+            }
+        }
     }
 }
 
@@ -529,4 +857,93 @@ fn indented(lines: &[String]) -> String {
     // The empty lines at the foot of the screen are left out.
     let used = lines.iter().rposition(|line| !line.is_empty()).map_or(0, |last| last + 1);
     lines[..used].iter().map(|line| format!("    {line}\n")).collect()
+}
+
+/// Tests the wall between a program and everything else. Each of these
+/// programs tries something a program must not be able to do, or must not
+/// be able to harm the kernel by doing. Each is to be stopped, for the
+/// right reason, with the kernel and every other program unharmed.
+fn the_wall() -> Result<(), String> {
+    const NOT_ALLOWED: &str = "It reached for memory it is not allowed (page fault).";
+    const NOT_FOR_PROGRAMS: &str =
+        "It did something the processor does not allow a program (general protection fault).";
+    // What each program's line has to say.
+    let stopped: &[(&str, &str, &str)] = &[
+        ("Reads Kernel", "reads_kernel", NOT_ALLOWED),
+        ("Writes Kernel", "writes_kernel", NOT_ALLOWED),
+        ("Runs Kernel Instruction", "runs_kernel_instruction", NOT_FOR_PROGRAMS),
+        ("Jumps Into Kernel", "jumps_into_kernel", NOT_ALLOWED),
+        ("Asks For Nothing", "asks_for_nothing", "It asked the kernel for something the kernel does not offer."),
+        ("Thread In Kernel", "thread_in_kernel", "It asked for a thread to begin outside its own memory."),
+        ("Thread Nowhere", "thread_nowhere", REACHED_FOR_NOTHING),
+        ("Stack Nowhere", "stack_nowhere", REACHED_FOR_NOTHING),
+        ("Crowd Crashes", "crowd_crashes", REACHED_FOR_NOTHING),
+        ("Starts After Stop", "starts_after_stop", REACHED_FOR_NOTHING),
+    ];
+    let mut programs: Vec<Program> = stopped.iter().map(|(name, package, _)| (*name, 3, *package)).collect();
+    // These go on running: two that would stop themselves if either could
+    // reach the other's memory, two that have meddled with something the
+    // kernel relies on and then wait, one whose stack points where no
+    // address can be, and one that only wants processor time.
+    programs.extend([
+        ("Keeper 1", 3, "keeper"),
+        ("Keeper 2", 3, "keeper"),
+        ("Changes Gs", 3, "changes_gs"),
+        ("Sets Flag", 3, "sets_flag"),
+        ("Waits For Ever", 3, "waits_for_ever"),
+        ("Stack Beyond", 3, "stack_beyond"),
+        ("Few Threads", 3, "few_threads"),
+    ]);
+
+    let one_core = 100 / CORES as u64;
+    programs_test_for(
+        Duration::from_secs(4),
+        "ten programs each try something forbidden, and seven others are left unharmed.",
+        "each of the first ten programs stopped for the right reason, and the last seven still running",
+        &programs,
+        |lines| {
+            let (stopped_lines, running) = lines.split_at(stopped.len());
+            stopped_lines
+                .iter()
+                .zip(stopped)
+                .all(|(line, (_, _, reason))| *line == Line::Stopped(reason.to_string()))
+                // The two Keepers and Stack Beyond have one busy thread
+                // each, so a core each. Changes Gs, Sets Flag and Waits
+                // For Ever wait, using nothing. Few Threads has what is
+                // left.
+                && matches!(running, [Line::Running(first, 1), Line::Running(second, 1), Line::Running(0, 1), Line::Running(0, 1), Line::Running(0, 1), Line::Running(beyond, 1), Line::Running(few, 32)]
+                    if near(*first, one_core)
+                        && near(*second, one_core)
+                        && near(*beyond, one_core)
+                        && near(*few, 100 - 3 * one_core))
+        },
+    )
+}
+
+/// Tests that each thread's vector registers are its own, however the
+/// kernel moves threads about. The program stops itself if a register is
+/// ever wrong, so it has only to go on running.
+fn vector_registers() -> Result<(), String> {
+    programs_test_for(
+        Duration::from_secs(8),
+        "eight threads each keep a number in the vector registers, beside a program that wants every core.",
+        "Vectors and Few Threads with half of the processor each, for eight seconds",
+        &[("Vectors", 3, "vectors"), ("Few Threads", 3, "few_threads")],
+        |lines| {
+            matches!(lines, [Line::Running(vectors, 8), Line::Running(few, 32)] if near(*vectors, 50) && near(*few, 50))
+        },
+    )
+}
+
+/// Tests that a thread that ends gives back all it took. The program starts
+/// and ends threads without stopping. A kernel that kept anything each time
+/// would run out of memory and stop within a moment.
+fn coming_and_going() -> Result<(), String> {
+    programs_test_for(
+        Duration::from_secs(8),
+        "a program starts and ends threads without stopping.",
+        "Coming And Going still running after eight seconds, beside One Thread",
+        &[("Coming And Going", 3, "coming_and_going"), ("One Thread", 3, "one_thread")],
+        |lines| matches!(lines, [Line::Running(_, _), Line::Running(one, 1)] if near(*one, 100 / CORES as u64)),
+    )
 }

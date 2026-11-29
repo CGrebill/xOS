@@ -41,6 +41,11 @@ pub struct Handover {
     /// test for the kernel to make of itself.
     pub test: [u8; 32],
     pub test_length: u64,
+    /// The First Programs file from the drive, if there is one: where it is
+    /// in memory and how long it is. It holds the programs the kernel
+    /// starts with. A length of zero means there is none.
+    pub first_programs: u64,
+    pub first_programs_length: u64,
 }
 
 /// A stretch of memory: where it starts and how many pages long it is.

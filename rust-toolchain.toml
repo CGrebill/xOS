@@ -1,14 +1,18 @@
 # The version of Rust that xOS is built with. It is pinned to one exact
 # version, so that every copy of this repository builds with the same
 # compiler. rustup reads this file and fetches what it names.
+#
+# It is a nightly version, one of the experimental builds Rust puts out each
+# day, named by its date. xOS needs two things only those have: building for
+# a description of xOS of its own, System/Library/x86_64-xos.json, and
+# building Rust's core library afresh for it, which takes that library's
+# source.
 
 [toolchain]
-channel = "1.100.1"
+channel = "nightly-2026-11-28"
 profile = "minimal"
+components = ["rust-src"]
 
-# x86_64-unknown-none is Rust's name for an x86-64 processor with no
-# operating system underneath. The kernel is built for it.
-#
 # x86_64-unknown-uefi is Rust's name for a program that UEFI starts. The
-# starting piece is built for it.
-targets = ["x86_64-unknown-none", "x86_64-unknown-uefi"]
+# starting piece is built for it. Everything else is built for xOS itself.
+targets = ["x86_64-unknown-uefi"]

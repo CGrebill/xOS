@@ -105,12 +105,15 @@ What that means for xOS:
 - The network service itself is built and tested in QEMU first, on QEMU's
   virtual network card.
 
+- Programs use all of x86-64-v3, including its vector instructions: every
+  level of SSE, AVX, AVX2, FMA and F16C.
+- The kernel's own code uses them too.
+
 Open:
 
-- Whether the kernel's own code uses the vector instructions of x86-64-v3:
-  every level of SSE, AVX, AVX2, FMA and F16C. As first built it uses none
-  of them. It uses the instructions of x86-64-v3 that work on ordinary
-  registers.
+- What xOS does about processors that can be made to leak memory from one
+  side of the wall between programs to the other. As first built it does
+  nothing about them.
 
 ## Language
 
@@ -137,6 +140,13 @@ Open:
   3. everything else, sharing equally.
 - The share is counted per program, not per thread. A program that starts a
   hundred threads gets the same share as a program with one.
+- Shares matter only when there is not enough to go round. A core that
+  would otherwise sit idle goes to whoever can use it.
+- When the program the person is using and everything else both want more
+  than there is, everything else has one tenth of what the parts of xOS
+  itself leave, shared equally, and the program in use has the rest.
+- Until there is a desktop to say which program is in use, the First
+  Programs file says which level each program is at.
 - The kernel may take on more than the bare minimum, but only functions
   that belong at that low a level.
 - The kernel does these things and nothing else:
@@ -171,6 +181,32 @@ Open:
 - The kernel's definitions of the firmware's tables, called ACPI, are
   written new, from the ACPI specification. They are not taken from a
   library.
+- The kernel starts the first programs, the ones it is handed as it
+  starts, and no others. From there on, starting programs is Supervisor's.
+- A program can make four calls to the kernel:
+
+  ```
+  Start Thread    starts another thread of the program
+  End Thread      ends the thread that asks
+  End Program     ends the whole program that asks
+  Wait            rests the thread that asks for a length of time
+  ```
+
+- Programs have no call for writing on the screen. The kernel itself
+  reports what each program is given.
+- While the kernel has programs to run, it writes a line for each under its
+  first line, rewritten every second: how much of the whole processor the
+  program had over the last second and how many threads it has, or that it
+  has ended, or that the kernel stopped it and why:
+
+  ```
+  The xOS kernel has started.
+  Few Threads: 50% of the processor, 32 threads
+  Waiting: ended.
+  Crash: stopped. It reached for memory that is not there (page fault).
+  ```
+
+- A fault in a program stops that program and nothing else.
 - Until the kernel has programs to run, every core counts the seconds on
   the screen, one line for each core under the kernel's first line:
 
@@ -221,6 +257,18 @@ Open:
   controller up for more.
 - Where the notices of other people's work, such as Spleen's, are shown in
   xOS itself.
+- The wording of what the kernel says of a program it stopped, for each
+  kind of fault other than the one shown above.
+- How many programs the kernel can run and how many threads one program can
+  have. As first built they are 64 and 1024.
+- Where the tenth kept for everything else can be changed.
+- What a program shows when it notices for itself that it cannot go on. As
+  first built it ends, and its line says "ended".
+- Whether a program built against one version of the library has to work
+  with every later one. As first built, nothing in the list of what the
+  library offers is moved or taken away, and new things are added at the
+  end, which would allow it. xOS has no backwards compatibility, so this
+  is not assumed.
 
 ## Starter
 
@@ -239,16 +287,22 @@ Open:
           BOOTX64.EFI    Starter; UEFI dictates this name and place
   xOS/
       Kernel             the kernel
+      First Programs     need not be there; the first programs, packed
+                         together
       Test               need not be there; names a test for the kernel to
                          make of itself
   ```
 
-- Starter hands the kernel what the test file says.
+- Starter hands the kernel what the test file says, and the First Programs
+  file whole.
+- Until xOS has its own filesystem, the first programs and the library
+  come packed together in the First Programs file.
 
 Open:
 
 - What Starter does on a computer whose processor is not x86-64-v3. As
-  first built it does not check.
+  first built it does not check, and on such a computer it stops without a
+  word where it switches on the vector registers.
 - The wording of what Starter says when it cannot start xOS.
 
 ## Drivers and services
@@ -490,6 +544,8 @@ Open:
   /System/
       Data/
           Kernel/      the kernel
+          Library/     the library every program is joined to when it
+                       starts
           Drivers/     the programs that run the hardware
           Services/    the programs that provide the rest of xOS
       Settings/        settings for the whole computer, and one folder
@@ -611,6 +667,14 @@ Open:
 
 ## Programs
 
+- A program's executable file, the file the processor actually runs, is in
+  a form of xOS's own. It holds only what xOS uses: a short header, the
+  pieces of the program, the places in it that hold an address, and the
+  contents of the pieces.
+- A program reaches the kernel through one library. There is one copy of
+  it, in `/System/Data/Library/`, shared by every program, and each
+  program is joined to it when it starts. The library hands the program a
+  list of what it offers.
 - A program is fully self-contained. Everything that belongs to a program
   lives in that program's own folder.
 - Installing a program is putting its folder in `/Programs`. Removing a
@@ -818,9 +882,11 @@ Open:
       Starter/         the starting piece
       System/
           Kernel/      the kernel
+          Library/     the library; in code, `xos`
           Drivers/     one folder per driver
           Services/    one folder per service
       Programs/        one folder per built-in program
+      Tests/           programs made to test xOS, one folder each
       Workshop/        what builds, starts and tests xOS; never part of xOS
       Build/           what building produces; not kept in git
       Local/           what stays on the owner's computer; not kept in git
@@ -848,7 +914,14 @@ Open:
 - These files keep the names that git and Rust's tools dictate:
   `.gitignore`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and
   `.cargo/config.toml`.
-- xOS is built with stable Rust, pinned to one exact version.
+- xOS is built with nightly Rust, the experimental build Rust puts out
+  each day, pinned to one exact date. Only nightly can build for a
+  description of xOS of its own.
+- That description is `System/Library/x86_64-xos.json`. The kernel, the
+  library and every program are built for it. Starter alone is built for
+  UEFI.
+- The library is one package with two halves: the library itself, and the
+  small part built into each program that finds it.
 - The Workshop is one program, written in Rust. It is run through four
   commands, each an action followed by the thing, with a hyphen where the
   space would be:
@@ -871,17 +944,14 @@ Open:
   and only when exactly one USB drive is plugged in.
 - `cargo prepare-usb` has Windows do its work, so it runs only where the
   Workshop is inside WSL on Windows.
-- `cargo prepare-usb` can be followed by the name of a test, as in `cargo
-  prepare-usb fault`. The USB drive then holds the test file, and the kernel
-  started from it makes that test of itself. Without a name, the test file
-  is taken off the drive.
+- `cargo prepare-usb` can be followed by `fault` or `programs`. With
+  `fault`, the USB drive holds the test file, and the kernel started from
+  it counts and then causes a fault on purpose. With `programs`, it holds
+  the First Programs file, with two programs that share the processor and
+  one that crashes. With neither, both files are taken off the drive.
 
 - An automatic test learns what xOS said by looking at the screen. The
   Workshop takes pictures of QEMU's screen and reads the letters off them.
-
-Open:
-
-- Where the library that programs are written with sits in the repository.
 
 ## Not yet decided
 

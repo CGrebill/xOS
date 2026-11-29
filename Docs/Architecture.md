@@ -16,6 +16,9 @@ listed at the end and nothing is assumed in its place.
               Sound   Supervisor   Accounts   Updates
   Drivers     one program for each piece of hardware
  ------------------------------------------------------------------
+  Library     one copy, joined to every program above this line when it
+              starts; it is how a program asks the kernel for anything
+ ------------------------------------------------------------------
   Kernel      processor time, memory, connections between programs,
               interrupts and timers, freezing, the last-resort screen
  ------------------------------------------------------------------

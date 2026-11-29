@@ -103,11 +103,21 @@ pub fn fault(stopped: &Stopped) -> ! {
     });
     let place = Place::Instruction { address: stopped.instruction, reaching_for };
 
-    // For a fault over memory, the detail says what kind: bit 0, that the
-    // memory was in the map but not allowed; bit 1, that it was being
-    // changed; bit 4, that it was being run.
-    let detail = stopped.detail;
-    let what_happened = match stopped.number {
+    match what_happened(stopped.number, stopped.detail) {
+        Some(what_happened) => stop(format_args!("{what_happened}"), place),
+        None => stop(
+            format_args!("The processor reported a fault xOS has no words for (exception {}).", stopped.number),
+            place,
+        ),
+    }
+}
+
+/// The kernel's words for a fault of its own, by the processor's number for
+/// the fault. For a fault over memory, the detail says what kind: bit 0,
+/// that the memory was in the map but not allowed; bit 1, that it was being
+/// changed; bit 4, that it was being run.
+fn what_happened(number: u64, detail: u64) -> Option<&'static str> {
+    Some(match number {
         0 => "The kernel divided by zero (divide error).",
         1 => "The processor stopped for a debugger, and there is none (debug exception).",
         2 => "The computer's hardware reported a serious fault (non-maskable interrupt).",
@@ -121,20 +131,51 @@ pub fn fault(stopped: &Stopped) -> ! {
         11 => "The processor's table of segments is wrong (segment not present).",
         12 => "The kernel's stack is not where the processor was told (stack-segment fault).",
         13 => "The kernel did something the processor does not allow (general protection fault).",
-        14 if detail & 1 << 4 != 0 => "The kernel tried to run memory that may not be run (page fault).",
         14 if detail & 1 << 0 == 0 => "The kernel reached for memory that is not there (page fault).",
+        14 if detail & 1 << 4 != 0 => "The kernel tried to run memory that may not be run (page fault).",
         14 if detail & 1 << 1 != 0 => "The kernel tried to change memory that may only be read (page fault).",
         14 => "The kernel reached for memory it is not allowed (page fault).",
         16 => "A calculation with fractions failed (x87 floating-point exception).",
         17 => "The kernel reached for memory at an address the processor will not take (alignment check).",
         18 => "The processor found a fault in the computer's hardware (machine check).",
         19 => "A calculation on many numbers at once failed (SIMD floating-point exception).",
-        number => stop(
-            format_args!("The processor reported a fault xOS has no words for (exception {number})."),
-            place,
-        ),
+        _ => return None,
+    })
+}
+
+/// The kernel's words for a fault in a program: the same as for one of its
+/// own, with the program as the one that did it.
+pub fn what_happened_to_a_program(stopped: &Stopped) -> &'static str {
+    let detail = stopped.detail;
+    // The memory a program reached for tells two cases apart that the
+    // processor reports alike: memory that is the kernel's, which no
+    // program is allowed, and memory of its own that may only be read.
+    let reached_for_the_kernels = {
+        let memory: u64;
+        // Safety: reads a register and touches no memory.
+        unsafe { core::arch::asm!("mov {}, cr2", out(reg) memory, options(nomem, nostack)) };
+        memory >> 47 != 0
     };
-    stop(format_args!("{what_happened}"), place)
+    match stopped.number {
+        0 => "It divided by zero (divide error).",
+        1 => "The processor stopped it for a debugger, and there is none (debug exception).",
+        3 => "It reached a stopping point left for a debugger, and there is none (breakpoint).",
+        4 => "A sum in it went past what its number can hold (overflow).",
+        5 => "It went past the end of a list (bound range exceeded).",
+        6 => "It reached an instruction the processor does not know (invalid opcode).",
+        7 => "It used a part of the processor that is switched off (device not available).",
+        12 => "Its stack is not where the processor can use it (stack-segment fault).",
+        13 => "It did something the processor does not allow a program (general protection fault).",
+        14 if detail & 1 << 0 == 0 => "It reached for memory that is not there (page fault).",
+        14 if reached_for_the_kernels => "It reached for memory it is not allowed (page fault).",
+        14 if detail & 1 << 4 != 0 => "It tried to run memory that may not be run (page fault).",
+        14 if detail & 1 << 1 != 0 => "It tried to change memory that may only be read (page fault).",
+        14 => "It reached for memory it is not allowed (page fault).",
+        16 => "A calculation with fractions in it failed (x87 floating-point exception).",
+        17 => "It reached for memory at an address the processor will not take (alignment check).",
+        19 => "A calculation on many numbers at once in it failed (SIMD floating-point exception).",
+        _ => "It caused a fault xOS has no words for.",
+    }
 }
 
 /// Room to put a message together in. What does not fit is left off.

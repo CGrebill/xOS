@@ -16,8 +16,9 @@ use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU8, AtomicU64, AtomicUsize
 
 use crate::acpi::{MOST_CORES, Tables};
 use crate::handover::{Handover, PAGE};
-use crate::interrupts::{self, CANNOT_BE_TURNED_AWAY_SIGNAL, RESET, START_AT};
-use crate::{last_resort, memory, time};
+use crate::interrupts::{self, CANNOT_BE_TURNED_AWAY_SIGNAL, RESET, START_AT, Stopped};
+use crate::programs::Thread;
+use crate::{last_resort, memory, schedule, time};
 
 /// How large a stack each core is given, and how large a stack it is given
 /// for the faults that cannot trust the stack in use.
@@ -33,6 +34,21 @@ pub struct Core {
     /// Where this is in memory. It comes first, which lets a core find its
     /// own in one step: see `this`.
     this: *const Core,
+    /// The top of the kernel's stack for the thread this core is running,
+    /// and room to keep a program's own stack pointer for a moment. The
+    /// code a program's call arrives at finds these two by how far they are
+    /// from the start: 8 and 16 bytes. See `interrupts`.
+    stack_for_calls: AtomicU64,
+    kept_for_a_moment: AtomicU64,
+    /// The thread this core is running, or nothing if it is resting.
+    thread: AtomicPtr<Thread>,
+    /// A thread that ended on this core, whose stack the core was still on
+    /// when it did.
+    ended: AtomicPtr<Thread>,
+    /// What the core was doing when it was last taken from its rest.
+    resting_place: AtomicPtr<Stopped>,
+    /// What the clock stood at when the core was last given something.
+    given_at: AtomicU64,
     /// The core's number as a person would count: the first core is 1.
     pub number: usize,
     /// The processor's own name for the core.
@@ -53,6 +69,12 @@ impl Core {
     const fn new() -> Self {
         Self {
             this: core::ptr::null(),
+            stack_for_calls: AtomicU64::new(0),
+            kept_for_a_moment: AtomicU64::new(0),
+            thread: AtomicPtr::new(core::ptr::null_mut()),
+            ended: AtomicPtr::new(core::ptr::null_mut()),
+            resting_place: AtomicPtr::new(core::ptr::null_mut()),
+            given_at: AtomicU64::new(0),
             number: 0,
             name: 0,
             clock_before: AtomicU64::new(0),
@@ -62,6 +84,53 @@ impl Core {
             has_arrived: AtomicBool::new(false),
         }
     }
+}
+
+impl Core {
+    /// The thread this core is running, or nothing if it is resting.
+    pub fn thread(&self) -> *mut Thread {
+        self.thread.load(Ordering::Relaxed)
+    }
+
+    /// Notes the thread this core is about to run, and has the processor
+    /// arrive on the kernel's stack for that thread when it next comes from
+    /// the program.
+    pub fn set_thread(&self, thread: *mut Thread, stack: u64) {
+        self.thread.store(thread, Ordering::Relaxed);
+        self.stack_for_calls.store(stack, Ordering::Relaxed);
+        // Safety: these are this core's own tables, and the stack is the
+        // thread's, which no other core is running.
+        unsafe { interrupts::set_stack_for_arrivals(&raw const self.tables as *mut interrupts::Tables, stack) };
+    }
+
+    pub fn keep_ended(&self, thread: *mut Thread) {
+        self.ended.store(thread, Ordering::Relaxed);
+    }
+
+    pub fn take_ended(&self) -> *mut Thread {
+        self.ended.swap(core::ptr::null_mut(), Ordering::Relaxed)
+    }
+
+    pub fn keep_resting_place(&self, stopped: *mut Stopped) {
+        self.resting_place.store(stopped, Ordering::Relaxed);
+    }
+
+    pub fn resting_place(&self) -> *mut Stopped {
+        self.resting_place.load(Ordering::Relaxed)
+    }
+
+    pub fn note_given(&self, clock: u64) {
+        self.given_at.store(clock, Ordering::Relaxed);
+    }
+
+    pub fn given_at(&self) -> u64 {
+        self.given_at.load(Ordering::Relaxed)
+    }
+}
+
+/// How many cores are running.
+pub fn count() -> usize {
+    COUNT.load(Ordering::Acquire)
 }
 
 /// The first core's own things, and its stack for faults. The first core
@@ -291,9 +360,12 @@ extern "sysv64" fn begin_other(core: *mut Core) -> ! {
     run()
 }
 
-/// What every core does once the kernel has started: it counts the seconds
-/// on the screen.
+/// What every core does once the kernel has started. With programs to run,
+/// it runs them. With none, it counts the seconds on the screen.
 pub fn run() -> ! {
+    if schedule::has_programs() {
+        schedule::run(this());
+    }
     show(this(), 0);
     time::start_timer_on_this_core();
     interrupts::let_in();
@@ -474,9 +546,11 @@ core_start_32:
     movw %ax, %es
     movw %ax, %ss
     # Step two: the kernel's map, and 64-bit code. Bit 5 of cr4 allows the
-    # kind of map 64-bit code uses.
-    movl %cr4, %eax
-    orl $0x20, %eax
+    # kind of map 64-bit code uses. Bit 6 has the processor report a fault
+    # in the hardware. Bits 9, 10 and 18 switch on the registers for
+    # fractions and vectors, which the kernel is built to use. It is the
+    # same number the starting piece gave the first core.
+    movl $0x40660, %eax
     movl %eax, %cr4
     movl (core_start_map - core_start)(%ebx), %eax
     movl %eax, %cr3
@@ -489,17 +563,25 @@ core_start_32:
     # In cr0, bit 31 switches the map on, and bit 16 holds the kernel
     # itself to what the map says may not be changed. Bits 29 and 30 are
     # cleared: a core wakes with them set, which keeps it from using its
-    # fast memory and makes it many times slower.
+    # fast memory and makes it many times slower. Bit 2 is cleared and bits
+    # 1 and 5 set, which is what the processor asks before the registers
+    # for fractions and vectors are used.
     movl %cr0, %eax
-    andl $0x9FFFFFFF, %eax
-    orl $0x80010000, %eax
+    andl $0x9FFFFFFB, %eax
+    orl $0x80010022, %eax
     movl %eax, %cr0
     ljmpl *(core_start_to_64 - core_start)(%ebx)
 
 .code64
 core_start_64:
-    # Step three: the stack made for this core, and the kernel.
+    # Step three: the stack made for this core, and the kernel. First the
+    # register xcr0 is told which of the registers for fractions and
+    # vectors are in use: all three kinds.
     movl %ebx, %ebx
+    xorl %ecx, %ecx
+    xorl %edx, %edx
+    movl $7, %eax
+    xsetbv
     movq (core_start_stack - core_start)(%rbx), %rsp
     movq (core_start_core - core_start)(%rbx), %rdi
     movq (core_start_kernel - core_start)(%rbx), %rax

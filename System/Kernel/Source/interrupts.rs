@@ -13,13 +13,16 @@
 use core::arch::{asm, global_asm};
 use core::sync::atomic::{AtomicU64, Ordering};
 
-use crate::{failure, memory, time};
+use crate::{calls, failure, memory, programs, time};
 
 /// The number the kernel gives each core's timer, and the number an
 /// interrupt has when the controller raised it by mistake. The numbers
-/// below 32 are the processor's own, for faults.
+/// below 32 are the processor's own, for faults. The last is not an
+/// interrupt at all: it marks an arrival that is a program asking the
+/// kernel for something.
 pub const TIMER: u64 = 32;
 const BY_MISTAKE: u64 = 255;
+const A_CALL: u64 = 256;
 
 /// The fault the processor raises when memory that was reached for is not
 /// in the map, and three that cannot be trusted to an ordinary stack: an
@@ -31,10 +34,14 @@ const SECOND_FAULT: u64 = 8;
 const HARDWARE_FAULT: u64 = 18;
 
 /// The kernel's code and data, as the processor's table of segments numbers
-/// them, and after them that table's entry for the stacks below.
+/// them, then a program's data and code, and after them that table's entry
+/// for the stacks below. The lowest two bits of a program's numbers say
+/// that it has none of the kernel's power.
 const CODE: u16 = 0x08;
 const DATA: u16 = 0x10;
-const STACKS: u16 = 0x18;
+pub const PROGRAM_DATA: u64 = 0x18 | 3;
+pub const PROGRAM_CODE: u64 = 0x20 | 3;
+const STACKS: u16 = 0x28;
 
 /// What the processor was doing when it was stopped, as the code at the
 /// foot of this file leaves it on the stack.
@@ -67,22 +74,30 @@ pub struct Stopped {
     pub stack_segment: u64,
 }
 
+impl Stopped {
+    /// Whether what was stopped was a program, and not the kernel.
+    pub fn was_a_program(&self) -> bool {
+        self.code_segment & 3 != 0
+    }
+}
+
 /// The tables each core has for itself.
 #[repr(C)]
 pub struct Tables {
-    /// The table of segments. The processor insists on one. The kernel's
-    /// entries cover all of memory, so it serves only to say that the code
-    /// is the kernel's and to lead to the table of stacks.
-    segments: [u64; 5],
+    /// The table of segments. The processor insists on one. Its entries
+    /// cover all of memory, so it serves only to say whether code is the
+    /// kernel's or a program's, and to lead to the table of stacks.
+    segments: [u64; 7],
     stacks: Stacks,
 }
 
-/// The table of stacks. It names a stack for the processor to switch to
-/// for the faults that cannot be trusted to whatever stack was in use.
+/// The table of stacks. It names the stack for the processor to switch to
+/// when it arrives in the kernel from a program, and a stack for the faults
+/// that cannot be trusted to whatever stack was in use.
 #[repr(C, packed)]
 struct Stacks {
     reserved_0: u32,
-    for_less_trusted_code: [u64; 3],
+    for_arrivals_from_programs: [u64; 3],
     reserved_1: u64,
     for_faults: [u64; 7],
     reserved_2: u64,
@@ -93,10 +108,10 @@ struct Stacks {
 impl Tables {
     pub const fn new() -> Self {
         Self {
-            segments: [0; 5],
+            segments: [0; 7],
             stacks: Stacks {
                 reserved_0: 0,
-                for_less_trusted_code: [0; 3],
+                for_arrivals_from_programs: [0; 3],
                 reserved_1: 0,
                 for_faults: [0; 7],
                 reserved_2: 0,
@@ -144,6 +159,8 @@ unsafe extern "C" {
     /// The addresses of the pieces of code at the foot of this file: one
     /// for each of the numbers 0 to 32, then one for `BY_MISTAKE`.
     static interrupt_arrivals: [u64; 34];
+    /// The piece of code a program's call arrives at.
+    static call_arrival: u8;
 }
 
 /// Fills in the table of where to go. Done once, by the first core.
@@ -204,6 +221,9 @@ pub unsafe fn begin_on_this_core(tables: *mut Tables, stack_for_faults: u64) {
             0x00AF_9B00_0000_FFFF,
             // Data: the kernel's, may be read and changed.
             0x00CF_9300_0000_FFFF,
+            // The same two for programs, data first.
+            0x00CF_F300_0000_FFFF,
+            0x00AF_FB00_0000_FFFF,
             // The table of stacks: its size and address, in the pieces the
             // processor wants them in.
             size | (address & 0xFF_FFFF) << 16 | 0x89 << 40 | (address >> 24 & 0xFF) << 56,
@@ -211,7 +231,7 @@ pub unsafe fn begin_on_this_core(tables: *mut Tables, stack_for_faults: u64) {
         ];
 
         let segments = TableAt {
-            size: size_of::<[u64; 5]>() as u16 - 1,
+            size: size_of::<[u64; 7]>() as u16 - 1,
             address: &raw const (*tables).segments as u64,
         };
         let where_to_go = TableAt {
@@ -242,20 +262,80 @@ pub unsafe fn begin_on_this_core(tables: *mut Tables, stack_for_faults: u64) {
             stacks = in(reg) STACKS as u64,
             scratch = out(reg) _,
         );
+
+        // How a program asks the kernel for something: the instruction
+        // `syscall`, which the processor carries out as four of its
+        // registers say. In 0xC0000080, bit 0 allows the instruction. In
+        // 0xC0000081 are the segments to take up, the kernel's. In
+        // 0xC0000082 is where to go. In 0xC0000084 are the flags to clear
+        // on the way: bit 9, so that interrupts are turned away, and bits
+        // 8, 10, 14 and 18, each of which a program can set for itself and
+        // could otherwise use to trip the kernel.
+        set_register(0xC000_0080, register(0xC000_0080) | 1);
+        set_register(0xC000_0081, (CODE as u64) << 32 | (DATA as u64) << 48);
+        set_register(0xC000_0082, &raw const call_arrival as u64);
+        set_register(0xC000_0084, 1 << 8 | 1 << 9 | 1 << 10 | 1 << 14 | 1 << 18);
     }
 }
 
-/// Where the processor arrives on every fault and interrupt, by way of the
-/// code at the foot of this file.
-extern "sysv64" fn arrive(stopped: &Stopped) {
+/// Says which stack the processor is to switch to when it next arrives in
+/// the kernel from a program, on the core this code is running on.
+///
+/// # Safety
+///
+/// `tables` has to be this core's, and `stack` the top of a stack that
+/// nothing else is using.
+pub unsafe fn set_stack_for_arrivals(tables: *mut Tables, stack: u64) {
+    unsafe { (&raw mut (*tables).stacks.for_arrivals_from_programs[0]).write_unaligned(stack) };
+}
+
+/// Reads one of the processor's own numbered registers.
+fn register(number: u32) -> u64 {
+    let (low, high): (u32, u32);
+    // Safety: the registers the kernel reads are ones every x86-64-v3
+    // processor has.
+    unsafe { asm!("rdmsr", in("ecx") number, out("eax") low, out("edx") high, options(nomem, nostack)) };
+    (high as u64) << 32 | low as u64
+}
+
+/// Writes one of the processor's own numbered registers.
+///
+/// # Safety
+///
+/// What these registers hold decides how the processor behaves.
+unsafe fn set_register(number: u32, value: u64) {
+    unsafe {
+        asm!(
+            "wrmsr",
+            in("ecx") number,
+            in("eax") value as u32,
+            in("edx") (value >> 32) as u32,
+            options(nomem, nostack),
+        );
+    }
+}
+
+/// Where the processor arrives on every fault, interrupt and call, by way
+/// of the code at the foot of this file. `stopped` is what the processor
+/// was doing, kept on the stack. What this gives back is what the processor
+/// is to go on with: the same, or what another thread was doing when it was
+/// stopped, which is how the kernel moves a core from one thread to
+/// another.
+extern "sysv64" fn arrive(stopped: &mut Stopped) -> *mut Stopped {
     match stopped.number {
         TIMER => {
-            time::tick();
             finished();
+            time::tick(stopped)
         }
-        BY_MISTAKE => {}
+        A_CALL => calls::answer(stopped),
+        BY_MISTAKE => stopped,
         // A core that has failed stops the others this way.
         CANNOT_BE_TURNED_AWAY if failure::under_way() => failure::rest_forever(),
+        // The hardware reporting trouble is the kernel's to deal with,
+        // whatever was running. Any other fault in a program stops that
+        // program and nothing else.
+        CANNOT_BE_TURNED_AWAY | HARDWARE_FAULT => failure::fault(stopped),
+        _ if stopped.was_a_program() => programs::fault(stopped),
         _ => failure::fault(stopped),
     }
 }
@@ -368,30 +448,31 @@ pub fn signal(name: u32, signal: u32) {
 }
 
 /// Used by `cores` to keep to one core's own things.
+///
+/// The processor keeps two addresses for each core, in its registers number
+/// 0xC0000101 and 0xC0000102, and the instruction `swapgs` exchanges them.
+/// While the kernel runs, the first is where the core's own things are.
+/// While a program runs, the two are exchanged, so that the program cannot
+/// see or change the kernel's, and the code at the foot of this file
+/// exchanges them back on every arrival from a program.
 pub fn set_own(address: u64) {
-    // The processor keeps an address for each core in its register number
-    // 0xC0000101, which the kernel uses to find that core's own things.
-    // Safety: every x86-64 processor has this register.
+    // Safety: every x86-64 processor has these registers.
     unsafe {
-        asm!(
-            "wrmsr",
-            in("ecx") 0xC000_0101u32,
-            in("eax") address as u32,
-            in("edx") (address >> 32) as u32,
-            options(nomem, nostack),
-        );
+        set_register(0xC000_0101, address);
+        set_register(0xC000_0102, 0);
     }
 }
 
 /// The address `set_own` was given on this core, or zero if it has not been
 /// called yet.
+///
+/// A kernel that has failed asks this, and it can have failed at a moment
+/// when the two addresses were exchanged. The kernel's is always in the top
+/// half of all addresses, and a program has no means of putting one there,
+/// so whichever of the two is in the top half is the kernel's.
 pub fn own() -> u64 {
-    let (low, high): (u32, u32);
-    // Safety: as above.
-    unsafe {
-        asm!("rdmsr", in("ecx") 0xC000_0101u32, out("eax") low, out("edx") high, options(nomem, nostack));
-    }
-    (high as u64) << 32 | low as u64
+    let first = register(0xC000_0101);
+    if first >> 63 != 0 { first } else { register(0xC000_0102) }
 }
 
 // The code the processor arrives at. There is a piece for each number. Each
@@ -399,6 +480,13 @@ pub fn own() -> u64 {
 // say, so that what is on the stack is the same shape for all of them. Then
 // all of them save what the processor was doing, call `arrive`, put
 // everything back and let the processor go on.
+//
+// What the processor was doing includes its registers for fractions and
+// vectors. The kernel is built to use those, so whatever was in them is
+// saved before any of the kernel's own code runs, in room made on the
+// stack, and put back after. The processor wants that room to begin at a
+// multiple of 64, and to have zeros in one part of it that it reads but
+// does not itself write.
 global_asm!(
     r#"
 .macro arrival_without_detail number
@@ -408,6 +496,27 @@ interrupt_arrival_\number:
     push \number
     jmp interrupt_arrival
 .endm
+
+# Where the processor goes when a program asks the kernel for something. It
+# arrives still on the program's stack, with the place to go back to in rcx
+# and the program's flags in r11. This exchanges the core's two addresses,
+# moves to the kernel's stack for this thread, which the core's own things
+# hold eight bytes in, and lays out there just what the processor itself
+# lays out for an interrupt, so that everything after is the same for both.
+    .balign 16
+.global call_arrival
+call_arrival:
+    swapgs
+    mov gs:[16], rsp
+    mov rsp, gs:[8]
+    push 0x1B
+    push qword ptr gs:[16]
+    push r11
+    push 0x23
+    push rcx
+    push 0
+    push 256
+    jmp interrupt_arrival_from_kernels_side
 
 .macro arrival_with_detail number
     .balign 16
@@ -452,6 +561,13 @@ arrival_without_detail 32
 arrival_without_detail 255
 
 interrupt_arrival:
+    # An arrival from a program comes with the core's two addresses
+    # exchanged. The lowest two bits of the code segment say whether it was
+    # a program.
+    test byte ptr [rsp + 24], 3
+    jz interrupt_arrival_from_kernels_side
+    swapgs
+interrupt_arrival_from_kernels_side:
     push rax
     push rbx
     push rcx
@@ -467,9 +583,34 @@ interrupt_arrival:
     push r13
     push r14
     push r15
-    mov rdi, rsp
+    mov rbp, rsp
+    sub rsp, 1024
+    and rsp, -64
+    xor eax, eax
+    mov [rsp + 512], rax
+    mov [rsp + 520], rax
+    mov [rsp + 528], rax
+    mov [rsp + 536], rax
+    mov [rsp + 544], rax
+    mov [rsp + 552], rax
+    mov [rsp + 560], rax
+    mov [rsp + 568], rax
+    mov eax, 7
+    xor edx, edx
+    xsave64 [rsp]
+    mov rdi, rbp
     cld
     call {arrive}
+    # What comes back is what to go on with, which may be another thread's.
+    # Its registers for fractions and vectors are where they were put when
+    # it was stopped: in the same place below it.
+    mov rbp, rax
+    lea rsp, [rbp - 1024]
+    and rsp, -64
+    mov eax, 7
+    xor edx, edx
+    xrstor64 [rsp]
+    mov rsp, rbp
     pop r15
     pop r14
     pop r13
@@ -485,6 +626,11 @@ interrupt_arrival:
     pop rcx
     pop rbx
     pop rax
+    # Going back to a program, the core's two addresses are exchanged again.
+    test byte ptr [rsp + 24], 3
+    jz 2f
+    swapgs
+2:
     add rsp, 16
     iretq
 

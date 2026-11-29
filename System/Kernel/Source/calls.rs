@@ -1,0 +1,74 @@
+//! The calls a program can make to the kernel.
+//!
+//! A program asks the kernel for something with the instruction `syscall`,
+//! having put the number of what it wants in the register `rax` and up to
+//! three values in `rdi`, `rsi` and `rdx`. The kernel's answer comes back
+//! in `rax`. The library is what does the asking; see
+//! `System/Library/Source/main.rs`.
+//!
+//! The set is kept as small as the kernel's jobs. There are four calls:
+//!
+//! ```text
+//! 1  Start Thread    starts another thread of the program. It begins at
+//!                    the address in rdi, with rsi and rdx handed to it.
+//!                    The answer is 0 if it was started and 1 if the
+//!                    program has as many threads as it may.
+//! 2  End Thread      ends the thread that asks.
+//! 3  End Program     ends the whole program that asks.
+//! 4  Wait            rests the thread that asks, for the number of
+//!                    millionths of a second in rdi.
+//! ```
+//!
+//! Nothing a program hands over is trusted. A number that is not one of
+//! these stops the program.
+
+use crate::interrupts::Stopped;
+use crate::programs::State;
+use crate::schedule::{self, Leaving};
+
+const START_THREAD: u64 = 1;
+const END_THREAD: u64 = 2;
+const END_PROGRAM: u64 = 3;
+const WAIT: u64 = 4;
+
+/// The longest a thread may ask to wait, in millionths of a second: about
+/// a year. It keeps the sums that follow from going past what a number can
+/// hold.
+const LONGEST_WAIT: u64 = 1 << 45;
+
+/// Answers a call. `stopped` is what the thread that asked was doing. What
+/// this gives back is what the core is to go on with.
+pub fn answer(stopped: &mut Stopped) -> *mut Stopped {
+    // The place the program is to go on from has to be in its own half of
+    // all addresses. Sent back anywhere else, the processor would fault in
+    // the kernel's hands.
+    if stopped.instruction >> 47 != 0 {
+        return stop(stopped, "It asked the kernel for something from outside its own memory.");
+    }
+    match stopped.rax {
+        START_THREAD => {
+            // A thread can only begin in the program's own half of all
+            // addresses. Anywhere else, the processor would fault in the
+            // kernel's hands on the way there.
+            if stopped.rdi >> 47 != 0 {
+                return stop(stopped, "It asked for a thread to begin outside its own memory.");
+            }
+            let started = schedule::start_thread(stopped.rdi, stopped.rsi, stopped.rdx);
+            stopped.rax = if started { 0 } else { 1 };
+            stopped
+        }
+        END_THREAD => schedule::leave(stopped, Leaving::EndThread),
+        END_PROGRAM => schedule::leave(stopped, Leaving::EndProgram(State::Ended)),
+        WAIT => {
+            let microseconds = stopped.rdi.min(LONGEST_WAIT);
+            stopped.rax = 0;
+            schedule::leave(stopped, Leaving::Wait(microseconds))
+        }
+        _ => stop(stopped, "It asked the kernel for something the kernel does not offer."),
+    }
+}
+
+/// Stops the program that asked, for the reason given.
+fn stop(stopped: &mut Stopped, reason: &'static str) -> *mut Stopped {
+    schedule::leave(stopped, Leaving::EndProgram(State::Stopped(reason)))
+}

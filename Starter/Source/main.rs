@@ -34,6 +34,10 @@ static KERNEL_PATH: [u16; 12] = for_uefi("\\xOS\\Kernel");
 /// for the kernel to make of itself.
 static TEST_PATH: [u16; 10] = for_uefi("\\xOS\\Test");
 
+/// Where the First Programs file is on the drive, when there is one. It
+/// holds the programs the kernel starts with.
+static FIRST_PROGRAMS_PATH: [u16; 20] = for_uefi("\\xOS\\First Programs");
+
 /// How much memory the kernel is given as its stack, the working space every
 /// running piece of code needs.
 const STACK_PAGES: u64 = 16;
@@ -85,6 +89,14 @@ unsafe fn start(
         let drive = open_drive(image, services)?;
         let kernel_file = read_file(services, drive, &KERNEL_PATH);
         let test_file = read_file(services, drive, &TEST_PATH);
+        let first_programs = match read_file(services, drive, &FIRST_PROGRAMS_PATH) {
+            Read::All(file) => file,
+            Read::NotThere => &[],
+            Read::Failed => {
+                ((*drive).close)(drive);
+                return Err("The First Programs file could not be read.");
+            }
+        };
         ((*drive).close)(drive);
         let kernel_file = match kernel_file {
             Read::All(file) => file,
@@ -131,21 +143,47 @@ unsafe fn start(
             firmware_tables: find_firmware_tables(system_table),
             test,
             test_length: test_length as u64,
+            first_programs: first_programs.as_ptr() as u64,
+            first_programs_length: first_programs.len() as u64,
         });
 
         // Interrupts are turned away until the kernel is ready for them. The
         // processor is told to honour what the map says may not be run and
-        // may not be changed. Then the map is switched, the kernel is given
-        // its stack, and it begins. It never returns.
+        // may not be changed, and its vector registers are switched on,
+        // because the kernel is built to use them. Then the map is
+        // switched, the kernel is given its stack, and it begins. It never
+        // returns.
         asm!(
             "cli",
+            // In register 0xC0000080, bit 11 lets the map say what may not
+            // be run.
             "mov ecx, 0xC0000080",
             "rdmsr",
             "or eax, 0x800",
             "wrmsr",
+            // In cr0, bit 16 holds the kernel itself to what the map says
+            // may not be changed. Bit 2 is cleared and bits 1 and 5 set,
+            // which is what the processor asks before its registers for
+            // fractions and vectors are used.
             "mov rax, cr0",
-            "or rax, 0x10000",
+            "and rax, -5",
+            "or rax, 0x10022",
             "mov cr0, rax",
+            // In cr4, bits 9, 10 and 18 switch those registers on. Bit 5
+            // allows the kind of map 64-bit code uses, and bit 6 has the
+            // processor report a fault in the hardware. The register is
+            // given exactly these and nothing the firmware happened to
+            // leave, so that every core has the same: the kernel gives the
+            // cores it starts this same number.
+            "mov eax, 0x40660",
+            "mov cr4, rax",
+            // The first three bits of the register xcr0 say which of them
+            // are in use: those for fractions, and both halves of those
+            // for vectors.
+            "xor ecx, ecx",
+            "xor edx, edx",
+            "mov eax, 7",
+            "xsetbv",
             "mov cr3, r8",
             "mov rsp, r9",
             "call r10",

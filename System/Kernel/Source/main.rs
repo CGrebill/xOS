@@ -1,21 +1,27 @@
 //! The xOS kernel.
 //!
 //! So far the kernel takes over from the starting piece, takes charge of
-//! memory, time and every core of the processor, and has every core count
-//! the seconds on the screen. When it fails, it says what happened and
-//! where.
+//! memory, time and every core of the processor, and runs the first
+//! programs outside itself, sharing the cores among them. With no programs
+//! to run, every core counts the seconds on the screen. When the kernel
+//! fails, it says what happened and where.
 
 #![no_std]
 #![no_main]
 
 mod acpi;
+mod calls;
 mod cores;
 mod failure;
+mod first_programs;
 mod handover;
 mod interrupts;
 mod last_resort;
 mod letters;
 mod memory;
+mod program_file;
+mod programs;
+mod schedule;
 mod time;
 
 use handover::Handover;
@@ -53,6 +59,17 @@ extern "sysv64" fn carry_on(handover: &'static Handover) -> ! {
     let tables = acpi::read(handover.firmware_tables);
     interrupts::begin_controller(tables.controller);
     time::begin(&tables);
+
+    // Safety: the starting piece put the First Programs file in memory that
+    // stays as it is for good, and said truly how long it is.
+    let first_programs = unsafe {
+        core::slice::from_raw_parts(
+            memory::at::<u8>(handover.first_programs),
+            handover.first_programs_length as usize,
+        )
+    };
+    schedule::begin(first_programs);
+
     cores::start_the_others(&tables, handover.low_page);
     cores::run()
 }

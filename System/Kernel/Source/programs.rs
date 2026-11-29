@@ -1,0 +1,403 @@
+//! A program: its map of memory and its threads.
+//!
+//! A program runs outside the kernel, with none of the kernel's power. It
+//! has a map of memory of its own, in which it can reach its own memory,
+//! the library's, and nothing else. It has one thread or more, each of
+//! which is something a core can be running.
+//!
+//! The kernel starts the programs in the First Programs file and no others.
+//! From stage 5 that will be Supervisor alone, which starts the rest.
+//!
+//! What is here is kept in order by `schedule`: nothing in this file is
+//! touched unless the schedule is held.
+
+use core::fmt;
+
+use crate::first_programs::Entry;
+use crate::handover::PAGE;
+use crate::interrupts::{PROGRAM_CODE, PROGRAM_DATA, Stopped};
+use crate::program_file::{LIBRARY, PROGRAM, ProgramFile};
+use crate::{failure, memory, schedule};
+
+/// Where in a program's half of all addresses each thing goes. They are the
+/// same in every program, since every program has a map of its own.
+const PROGRAM_AT: u64 = 0x0000_0000_0040_0000;
+const LIBRARY_AT: u64 = 0x0000_7000_0000_0000;
+const STACKS_AT: u64 = 0x0000_7800_0000_0000;
+
+/// How large a stack each thread has in its program, and how large a stack
+/// the kernel keeps for it, for when the thread is in the kernel.
+const STACK_PAGES: u64 = 16;
+const KERNELS_STACK_PAGES: u64 = 8;
+
+/// The most threads one program can have.
+pub const MOST_THREADS: usize = 1024;
+
+/// How a program stands.
+#[derive(Clone, Copy, PartialEq)]
+pub enum State {
+    Running,
+    /// It ended by its own choice.
+    Ended,
+    /// The kernel stopped it, for the reason given.
+    Stopped(&'static str),
+}
+
+pub struct Program {
+    name: [u8; 64],
+    name_length: usize,
+    /// Which of the three levels it is given processor time at.
+    pub level: usize,
+    pub state: State,
+    /// The real address of the top table of its map.
+    pub map: u64,
+    /// Which line of the screen is its.
+    pub line: usize,
+    /// How many threads it has.
+    pub threads: usize,
+    /// Its threads that are ready to run, in the order they will.
+    pub first_ready: *mut Thread,
+    pub last_ready: *mut Thread,
+    /// How much processor time it has had, for sharing, and how much in the
+    /// second now passing, for showing. Both in counts of the clock.
+    pub used: u64,
+    pub used_this_second: u64,
+    /// Which of the places for a thread's stack in its memory are in use,
+    /// a bit for each. A thread that ends leaves its place, and the memory
+    /// in it, for the next thread the program starts, so a program that
+    /// starts and ends threads for ever never has more stacks than it has
+    /// had threads at one time.
+    stacks_in_use: [u64; MOST_THREADS / 64],
+}
+
+impl Program {
+    pub fn name(&self) -> &str {
+        core::str::from_utf8(&self.name[..self.name_length]).unwrap_or("?")
+    }
+
+    /// Notes that a thread of this program has ended, and that the place
+    /// its stack had is free.
+    pub fn thread_has_ended(&mut self, thread: &Thread) {
+        self.threads -= 1;
+        self.stacks_in_use[thread.place_of_stack / 64] &= !(1 << (thread.place_of_stack % 64));
+    }
+}
+
+/// A thread: something a core can be running. It sits at the top of the
+/// stack the kernel keeps for it.
+pub struct Thread {
+    pub program: *mut Program,
+    /// Which place for a stack in its program's memory is this thread's.
+    place_of_stack: usize,
+    /// What the thread was doing when it was last stopped, kept on the
+    /// kernel's stack for it.
+    pub stopped: *mut Stopped,
+    /// The next thread in whichever line this one is waiting in.
+    pub next: *mut Thread,
+    /// When a thread that is waiting is to go on, by the schedule's clock.
+    pub wake_at: u64,
+}
+
+impl Thread {
+    /// The top of the kernel's stack for this thread, which is where the
+    /// thread itself begins.
+    pub fn stack(&self) -> u64 {
+        self as *const Thread as u64
+    }
+}
+
+/// The library, put in memory once and shared by every program.
+pub struct Library {
+    /// Where its code begins every program's first thread, as an address in
+    /// a program.
+    beginning: u64,
+    /// One entry for each page of it: where the page goes, the real address
+    /// of the page, and what it may be used for.
+    pages: *mut LibraryPage,
+    count: usize,
+}
+
+#[derive(Clone, Copy)]
+struct LibraryPage {
+    address: u64,
+    page: u64,
+    may_be_run: bool,
+    may_be_changed: bool,
+}
+
+impl Library {
+    pub const fn none() -> Self {
+        Self { beginning: 0, pages: core::ptr::null_mut(), count: 0 }
+    }
+
+    /// Puts the library in memory from its file.
+    pub fn read(file: &[u8]) -> Self {
+        let Some(library) = ProgramFile::read(file).filter(|library| library.kind == LIBRARY) else {
+            panic!("The library in the First Programs file is damaged.");
+        };
+        // The list of its pages is kept in one page.
+        let pages: *mut LibraryPage = memory::at(memory::take_page());
+        let room = PAGE as usize / size_of::<LibraryPage>();
+        let mut count = 0;
+
+        for piece in library.pieces() {
+            for start in (0..piece.size).step_by(PAGE as usize) {
+                if count == room {
+                    panic!("The library in the First Programs file is larger than the kernel has room for.");
+                }
+                let page = memory::take_page();
+                fill(page, piece.contents, start);
+                let entry = LibraryPage {
+                    address: LIBRARY_AT + piece.place + start,
+                    page,
+                    may_be_run: piece.may_be_run,
+                    may_be_changed: piece.may_be_changed,
+                };
+                // Safety: the list has room for `room` entries.
+                unsafe { pages.add(count).write(entry) };
+                count += 1;
+            }
+        }
+
+        let library_pages = Self { beginning: LIBRARY_AT + library.beginning, pages, count };
+        // The places in it that hold an address are given the library's own
+        // address, which is the same in every program.
+        for place in library.addresses() {
+            // The address is added a byte at a time, since a place can lie
+            // across two pages. What does not fit in one byte is carried to
+            // the next.
+            let mut carry = 0;
+            for byte in 0..8 {
+                let (page, within) = library_pages.find(LIBRARY_AT + place + byte);
+                // Safety: the page is the library's, and nothing else has
+                // it yet.
+                unsafe {
+                    let at: *mut u8 = memory::at(page + within);
+                    let sum = at.read() as u64 + (LIBRARY_AT >> (byte * 8) & 0xFF) + carry;
+                    at.write(sum as u8);
+                    carry = sum >> 8;
+                }
+            }
+        }
+        library_pages
+    }
+
+    /// The real address of the page holding an address in the library, and
+    /// how far into the page it is.
+    fn find(&self, address: u64) -> (u64, u64) {
+        for index in 0..self.count {
+            // Safety: `count` entries were written.
+            let entry = unsafe { self.pages.add(index).read() };
+            if address >= entry.address && address < entry.address + PAGE {
+                return (entry.page, address - entry.address);
+            }
+        }
+        panic!("The library in the First Programs file is damaged.");
+    }
+
+    /// Joins a program to the library: the parts that never change are the
+    /// very same memory in every program, and each program gets a copy of
+    /// its own of the parts that do.
+    fn join(&self, map: u64) {
+        for index in 0..self.count {
+            // Safety: `count` entries were written.
+            let entry = unsafe { self.pages.add(index).read() };
+            if entry.may_be_changed {
+                let copy = memory::take_page();
+                // Safety: both pages are whole pages the kernel holds.
+                unsafe {
+                    memory::at::<u8>(copy).copy_from_nonoverlapping(memory::at::<u8>(entry.page), PAGE as usize);
+                }
+                memory::show_page_to_program(map, entry.address, copy, true, false, true);
+            } else {
+                memory::show_page_to_program(map, entry.address, entry.page, false, entry.may_be_run, false);
+            }
+        }
+    }
+}
+
+/// Fills a fresh page with the part of a piece's contents that falls in it.
+/// `start` is how far into the piece the page begins.
+fn fill(page: u64, contents: &[u8], start: u64) {
+    let Some(rest) = contents.get(start as usize..) else {
+        return;
+    };
+    let part = &rest[..rest.len().min(PAGE as usize)];
+    // Safety: the page is a whole page nothing else has yet.
+    unsafe { memory::at::<u8>(page).copy_from_nonoverlapping(part.as_ptr(), part.len()) };
+}
+
+/// Makes a program from an entry in the First Programs file, joined to the
+/// library, with its first thread ready to run. `line` is the line of the
+/// screen that will be its.
+pub fn make(entry: &Entry, library: &Library, line: usize) -> *mut Program {
+    let Some(file) = ProgramFile::read(entry.file).filter(|file| file.kind == PROGRAM) else {
+        panic!("The program \"{}\" in the First Programs file is damaged.", entry.name);
+    };
+    let map = memory::make_map();
+    for piece in file.pieces() {
+        for start in (0..piece.size).step_by(PAGE as usize) {
+            let page = memory::take_page();
+            fill(page, piece.contents, start);
+            memory::show_page_to_program(
+                map,
+                PROGRAM_AT + piece.place + start,
+                page,
+                piece.may_be_changed,
+                piece.may_be_run,
+                true,
+            );
+        }
+    }
+    // The places in it that hold an address are given the program's own.
+    for place in file.addresses() {
+        let mut carry = 0;
+        for byte in 0..8 {
+            let at: *mut u8 = memory::in_program(map, PROGRAM_AT + place + byte)
+                .expect("the program file was checked to have memory here");
+            // Safety: the memory is the program's, which has not started.
+            unsafe {
+                let sum = at.read() as u64 + (PROGRAM_AT >> (byte * 8) & 0xFF) + carry;
+                at.write(sum as u8);
+                carry = sum >> 8;
+            }
+        }
+    }
+    library.join(map);
+
+    // The program itself goes in a page of its own.
+    let program: *mut Program = memory::at(memory::take_page());
+    let mut name = [0; 64];
+    name[..entry.name.len()].copy_from_slice(entry.name.as_bytes());
+    // Safety: the page is this program's alone.
+    unsafe {
+        program.write(Program {
+            name,
+            name_length: entry.name.len(),
+            level: entry.level as usize,
+            state: State::Running,
+            map,
+            line,
+            threads: 0,
+            first_ready: core::ptr::null_mut(),
+            last_ready: core::ptr::null_mut(),
+            used: 0,
+            used_this_second: 0,
+            stacks_in_use: [0; MOST_THREADS / 64],
+        });
+    }
+    // Its first thread begins in the library, which is told where the
+    // program itself begins.
+    let _ = start_thread(program, core::ptr::null_mut(), library.beginning, PROGRAM_AT + file.beginning, 0);
+    program
+}
+
+/// Makes a new thread of a program, ready to run. It begins at `beginning`,
+/// an address in the program, with `first` and `second` handed to it.
+///
+/// `stack` is a stack of the kernel's that is no longer in use, to be used
+/// again for this thread, or nothing, in which case one is made.
+///
+/// Gives back the thread, or nothing if the program has as many as it may.
+pub fn start_thread(
+    program: *mut Program,
+    stack: *mut Thread,
+    beginning: u64,
+    first: u64,
+    second: u64,
+) -> Option<*mut Thread> {
+    // Safety: the schedule is held, so this caller alone has the program.
+    let program_now = unsafe { &mut *program };
+    if program_now.threads == MOST_THREADS {
+        return None;
+    }
+
+    // The thread's stack in its program goes in the first place for one
+    // that is free. Below each place a page is left out of the map, so that
+    // a stack that grows too far is caught at once. A place that has been
+    // used before still has its memory.
+    let place_of_stack = (0..MOST_THREADS)
+        .find(|place| program_now.stacks_in_use[place / 64] & 1 << (place % 64) == 0)
+        .expect("a program with fewer threads than it may have has a place free");
+    program_now.stacks_in_use[place_of_stack / 64] |= 1 << (place_of_stack % 64);
+    let bottom = STACKS_AT + place_of_stack as u64 * (STACK_PAGES + 1) * PAGE + PAGE;
+    if memory::in_program::<u8>(program_now.map, bottom).is_none() {
+        for page in 0..STACK_PAGES {
+            memory::show_page_to_program(program_now.map, bottom + page * PAGE, memory::take_page(), true, false, true);
+        }
+    }
+    let top = bottom + STACK_PAGES * PAGE;
+
+    // The kernel's stack for the thread. The thread itself sits at its top,
+    // and below that, what the thread was "doing" when it was "stopped": it
+    // has done nothing yet, so this is made up, to be what it begins with.
+    let thread = if stack.is_null() {
+        let top = memory::make_stack(KERNELS_STACK_PAGES);
+        (top - size_of::<Thread>().next_multiple_of(64) as u64) as *mut Thread
+    } else {
+        stack
+    };
+    let stopped = (thread as u64 - size_of::<Stopped>() as u64) as *mut Stopped;
+    // Safety: the stack is this thread's alone.
+    unsafe {
+        // The registers for fractions and vectors are kept below what was
+        // stopped. Zeros there mean "as when new", except for one number,
+        // 24 bytes in, that says how arithmetic on fractions behaves.
+        let registers = (stopped as u64 - 1024 & !63) as *mut u8;
+        registers.write_bytes(0, stopped as usize - registers as usize);
+        (registers.add(24) as *mut u32).write(0x1F80);
+
+        stopped.write_bytes(0, 1);
+        (*stopped).instruction = beginning;
+        (*stopped).rdi = first;
+        (*stopped).rsi = second;
+        (*stopped).code_segment = PROGRAM_CODE;
+        (*stopped).stack_segment = PROGRAM_DATA;
+        // A thread begins in a function, and a function expects its stack
+        // as it is just after being called: eight bytes below a multiple of
+        // sixteen, where the place to go back to would be.
+        (*stopped).stack = top - 8;
+        // Bit 9 lets interrupts in while the thread runs. Bit 1 is always
+        // set.
+        (*stopped).flags = 1 << 9 | 1 << 1;
+
+        thread.write(Thread { program, place_of_stack, stopped, next: core::ptr::null_mut(), wake_at: 0 });
+    }
+    program_now.threads += 1;
+    schedule::make_ready(thread);
+    Some(thread)
+}
+
+/// Where a fault in a program ends up: the program is stopped, and the core
+/// goes on with something else.
+pub fn fault(stopped: &mut Stopped) -> *mut Stopped {
+    let reason = failure::what_happened_to_a_program(stopped);
+    schedule::leave(stopped, schedule::Leaving::EndProgram(State::Stopped(reason)))
+}
+
+/// Writes a program's line on the screen.
+pub struct Line<'a> {
+    pub program: &'a Program,
+    /// How many hundredths of the whole processor it had in the last second.
+    pub hundredths: u64,
+}
+
+impl fmt::Display for Line<'_> {
+    fn fmt(&self, to: &mut fmt::Formatter) -> fmt::Result {
+        let program = self.program;
+        match program.state {
+            State::Running => {
+                let unit = if program.threads == 1 { "thread" } else { "threads" };
+                write!(
+                    to,
+                    "{}: {}% of the processor, {} {unit}",
+                    program.name(),
+                    self.hundredths,
+                    program.threads
+                )
+            }
+            State::Ended => write!(to, "{}: ended.", program.name()),
+            State::Stopped(reason) => write!(to, "{}: stopped. {reason}", program.name()),
+        }
+    }
+}

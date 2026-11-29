@@ -1,0 +1,101 @@
+[package]
+name = "trespass"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# One program for each thing a program must not be able to do, or must not
+# be able to harm the kernel by doing.
+
+[dependencies]
+xos = { path = "../../System/Library" }
+
+[[bin]]
+name = "reads_kernel"
+path = "Source/reads_kernel.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "writes_kernel"
+path = "Source/writes_kernel.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "runs_kernel_instruction"
+path = "Source/runs_kernel_instruction.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "jumps_into_kernel"
+path = "Source/jumps_into_kernel.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "asks_for_nothing"
+path = "Source/asks_for_nothing.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "thread_in_kernel"
+path = "Source/thread_in_kernel.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "thread_nowhere"
+path = "Source/thread_nowhere.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "stack_nowhere"
+path = "Source/stack_nowhere.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "changes_gs"
+path = "Source/changes_gs.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "crowd_crashes"
+path = "Source/crowd_crashes.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "keeper"
+path = "Source/keeper.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "sets_flag"
+path = "Source/sets_flag.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "stack_beyond"
+path = "Source/stack_beyond.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "waits_for_ever"
+path = "Source/waits_for_ever.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "starts_after_stop"
+path = "Source/starts_after_stop.rs"
+test = false
+bench = false

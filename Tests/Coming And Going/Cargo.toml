@@ -1,0 +1,14 @@
+[package]
+name = "coming_and_going"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[[bin]]
+name = "coming_and_going"
+path = "Source/main.rs"
+test = false
+bench = false
+
+[dependencies]
+xos = { path = "../../System/Library" }

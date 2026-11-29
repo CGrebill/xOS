@@ -17,8 +17,8 @@
 use core::sync::atomic::{AtomicU64, Ordering};
 
 use crate::acpi::Tables;
-use crate::interrupts::{self, TIMER, TIMER_DIVIDE, TIMER_NOW, TIMER_SETTING, TIMER_START};
-use crate::{cores, memory};
+use crate::interrupts::{self, Stopped, TIMER, TIMER_DIVIDE, TIMER_NOW, TIMER_SETTING, TIMER_START};
+use crate::{cores, memory, schedule};
 
 /// How many times a second each core's timer interrupts it.
 pub const BEATS_A_SECOND: u64 = 100;
@@ -78,8 +78,13 @@ pub fn begin(tables: &Tables) {
     }
 }
 
+/// How many of the clock's counts make a second.
+pub fn counts_a_second() -> u64 {
+    COUNTS_A_SECOND.load(Ordering::Relaxed)
+}
+
 /// What the clock's count stands at.
-fn count() -> u64 {
+pub fn count() -> u64 {
     let clock = CLOCK.load(Ordering::Relaxed) as *const u64;
     // Safety: `begin` stored the clock's true address.
     unsafe { clock.byte_add(COUNT as usize).read_volatile() }
@@ -100,7 +105,7 @@ pub fn wait(microseconds: u64) {
 /// full. Taking the difference in 32 bits is right for both kinds, as long
 /// as less time has passed than the clock takes to fill, which is several
 /// minutes on the slowest.
-fn counts_since(before: u64) -> u64 {
+pub fn counts_since(before: u64) -> u64 {
     count().wrapping_sub(before) as u32 as u64
 }
 
@@ -130,8 +135,15 @@ pub fn start_timer_on_this_core() {
     interrupts::write_controller(TIMER_START, counts_a_beat as u32);
 }
 
-/// Called on a core each time its timer interrupts it.
-pub fn tick() {
+/// Called on a core each time its timer interrupts it. `stopped` is what
+/// the core was doing, and what this gives back is what it is to go on
+/// with.
+pub fn tick(stopped: &mut Stopped) -> *mut Stopped {
+    // With programs to run, the beat is the schedule's.
+    if schedule::has_programs() {
+        return schedule::beat(stopped);
+    }
+
     let core = cores::this();
     // Add what the clock has counted since this core last looked.
     let now = count();
@@ -143,4 +155,5 @@ pub fn tick() {
     if core.seconds.swap(seconds, Ordering::Relaxed) != seconds {
         cores::a_second_has_passed(core, seconds);
     }
+    stopped
 }

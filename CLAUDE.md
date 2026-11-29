@@ -31,7 +31,7 @@ first.
 
 ## Where things stand
 
-The design is done. Three stages of the build plan are finished, each seen
+The design is done. Four stages of the build plan are finished, each seen
 in QEMU and, from stage 1 on, seen by the owner on the real desktop,
 started from a USB drive:
 
@@ -41,8 +41,11 @@ started from a USB drive:
 - Stage 2, the kernel's core. The kernel takes charge of memory, every
   core counts the seconds on the screen, and a fault caused on purpose
   gives the last-resort message.
+- Stage 3, programs outside the kernel. The kernel runs the first programs
+  with none of its own power, shares the cores among them by program and
+  by level, and stops a program that faults without harm to the rest.
 
-The work continues at stage 3. A stage is not finished until the owner has
+The work continues at stage 4. A stage is not finished until the owner has
 seen it work on the real desktop as well as in QEMU. Until the owner
 reports that, do not call a stage finished.
 
@@ -65,7 +68,9 @@ cargo prepare-usb    builds xOS, then puts it on the USB drive that is
 `cargo prepare-usb` can erase a USB drive, after the person running it
 types a word to confirm. Leave that word for the owner to type. `cargo
 prepare-usb fault` puts a test file on the drive as well, which has the
-kernel count for five seconds and then cause a fault on purpose.
+kernel count for five seconds and then cause a fault on purpose. `cargo
+prepare-usb programs` puts three programs on the drive: two that share the
+processor and one that crashes.
 
 In QEMU run with no window, the firmware only gets as far as starting xOS
 while something is looking at the screen. `cargo test-xos` looks ten times
@@ -74,7 +79,16 @@ seem to hang, and that is not xOS failing.
 
 These need Rust, installed with rustup, and QEMU with its UEFI firmware,
 which on Ubuntu are the packages `qemu-system-x86` and `ovmf`. The version
-of Rust is pinned in `rust-toolchain.toml`.
+of Rust is pinned in `rust-toolchain.toml`. It is a nightly version, which
+rustup fetches by itself the first time anything is built.
+
+The tests need QEMU to run on this computer's own processor, which it does
+where the computer allows it. Run on QEMU's processor in software, the
+strict x86-64-v3 model the tests use stalls where Starter switches on the
+vector registers, and why has not been found. QEMU's fullest model in
+software (`-cpu max`) runs xOS, and every test of what xOS does passes on
+it, though the shares it measures are too uneven there for the tests that
+check them closely.
 
 ## The rules
 

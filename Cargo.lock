@@ -3,13 +3,73 @@
 version = 4
 
 [[package]]
+name = "coming_and_going"
+version = "0.0.0"
+dependencies = [
+ "xos",
+]
+
+[[package]]
+name = "crash"
+version = "0.0.0"
+dependencies = [
+ "xos",
+]
+
+[[package]]
+name = "few_threads"
+version = "0.0.0"
+dependencies = [
+ "xos",
+]
+
+[[package]]
 name = "kernel"
 version = "0.0.0"
+
+[[package]]
+name = "many_threads"
+version = "0.0.0"
+dependencies = [
+ "xos",
+]
+
+[[package]]
+name = "one_thread"
+version = "0.0.0"
+dependencies = [
+ "xos",
+]
 
 [[package]]
 name = "starter"
 version = "0.0.0"
 
 [[package]]
+name = "trespass"
+version = "0.0.0"
+dependencies = [
+ "xos",
+]
+
+[[package]]
+name = "vectors"
+version = "0.0.0"
+dependencies = [
+ "xos",
+]
+
+[[package]]
+name = "waiting"
+version = "0.0.0"
+dependencies = [
+ "xos",
+]
+
+[[package]]
 name = "workshop"
+version = "0.0.0"
+
+[[package]]
+name = "xos"
 version = "0.0.0"

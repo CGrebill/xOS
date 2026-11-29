@@ -1,0 +1,93 @@
+//! The part of the library that is built into a program.
+//!
+//! The library itself is one file that every program is joined to when it
+//! starts; see `main.rs`. This is the small part each program carries: it
+//! takes the list of what the library offers, and gives the program
+//! ordinary functions that call through it.
+//!
+//! A program is written like this:
+//!
+//! ```text
+//! #![no_std]
+//! #![no_main]
+//!
+//! xos::program!(main);
+//!
+//! fn main() {
+//!     // what the program does
+//! }
+//! ```
+//!
+//! When `main` comes back, the program ends.
+
+#![no_std]
+
+pub mod offers;
+
+use core::panic::PanicInfo;
+use core::sync::atomic::{AtomicPtr, Ordering};
+
+use offers::Offers;
+
+/// The list of what the library offers, as the library handed it over.
+static OFFERS: AtomicPtr<Offers> = AtomicPtr::new(core::ptr::null_mut());
+
+/// Says which function a program begins with.
+#[macro_export]
+macro_rules! program {
+    ($main:path) => {
+        /// Where the library comes to start the program.
+        #[unsafe(no_mangle)]
+        pub extern "sysv64" fn _start(offers: &'static $crate::offers::Offers) {
+            $crate::keep(offers);
+            $main();
+        }
+    };
+}
+
+/// Keeps the list the library handed over. `program!` calls this before
+/// anything else in the program runs.
+#[doc(hidden)]
+pub fn keep(offers: &'static Offers) {
+    OFFERS.store(offers as *const Offers as *mut Offers, Ordering::Release);
+}
+
+fn offers() -> &'static Offers {
+    // Safety: `keep` stored a list that lasts as long as the program, before
+    // any of the program's own code ran.
+    unsafe { &*OFFERS.load(Ordering::Acquire) }
+}
+
+/// Starts another thread of this program, which runs `thread` and ends when
+/// it comes back.
+pub fn start_thread(thread: fn()) {
+    extern "sysv64" fn begin(thread: u64) {
+        // Safety: `start_thread` passed a `fn()` as this number.
+        let thread: fn() = unsafe { core::mem::transmute(thread as usize) };
+        thread();
+    }
+    (offers().start_thread)(begin, thread as usize as u64);
+}
+
+/// Ends the thread that calls this.
+pub fn end_thread() -> ! {
+    (offers().end_thread)()
+}
+
+/// Ends the whole program.
+pub fn end_program() -> ! {
+    (offers().end_program)()
+}
+
+/// Rests the thread that calls this, for a number of millionths of a
+/// second, without using the processor.
+pub fn wait(microseconds: u64) {
+    (offers().wait)(microseconds);
+}
+
+/// Rust requires every program to say what happens when it fails. A program
+/// that notices it cannot go on ends.
+#[panic_handler]
+fn failed(_: &PanicInfo) -> ! {
+    end_program()
+}

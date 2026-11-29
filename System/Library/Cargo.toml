@@ -1,0 +1,20 @@
+[package]
+name = "xos"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# The part built into every program, through which the program finds the
+# library and asks things of it.
+[lib]
+name = "xos"
+path = "Source/lib.rs"
+test = false
+bench = false
+
+# The library itself: the one copy every program is joined to.
+[[bin]]
+name = "library"
+path = "Source/main.rs"
+test = false
+bench = false

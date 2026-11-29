@@ -267,7 +267,7 @@ keyboard.
   `Info` lists, is told by the kernel of a crash, and restarts with a
   growing wait.
 - The kernel telling xOS's own services what only it can know, and
-  stopping with the last-resort message when Supervisor itself stops.
+  restarting Supervisor when it stops, waiting longer each time.
 - Logging: the service that collects and saves the records of what xOS
   does. It is built here, as early as it can be, so that every driver and
   service written afterwards records what it does from its first day.

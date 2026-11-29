@@ -35,11 +35,11 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 4, connections
 
-- **What a person can do once Supervisor has stopped.** The kernel stops
-  and the last-resort writer says what happened. The owner wants a choice
-  there to restart, roll back or recover. The last-resort writer can only
-  write: the keyboard is run by a driver outside the kernel. Where the
-  choice is offered is not decided.
+- **Whether the kernel ever gives up on Supervisor.** The kernel restarts
+  Supervisor when it stops, waiting longer each time. A Supervisor that
+  never comes back can show no notification, so the person would see
+  nothing. Nothing says whether the kernel stops trying, or what is shown
+  then.
 
 ### Before stage 5, Supervisor and the first drivers
 

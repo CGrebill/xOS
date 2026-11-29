@@ -226,6 +226,13 @@ What follows from it:
 
 - The kernel starts the first programs, the ones it is handed as it
   starts, and no others. From there on, starting programs is Supervisor's.
+- Supervisor restarts everything else, and the kernel restarts Supervisor.
+  When Supervisor stops, the kernel starts it again. When it keeps
+  failing, each restart waits a little longer than the one before.
+- A notification is shown each time. Showing it is not the kernel's work.
+  The kernel tells Supervisor, once it is back, that it was restarted and
+  what is running, and the notification is shown by Display like any
+  other.
 - A program can make four calls to the kernel:
 
   ```
@@ -311,9 +318,6 @@ Display's, and the kernel writes on it only as a last resort.
   the file and the line of the kernel's code as the place.
 - Only the first failure is reported. After its message the kernel rests
   for good. Nothing restarts.
-- Supervisor stopping is treated the same way. Nothing else can restart
-  what restarts everything else, so the kernel stops and the last-resort
-  writer says what happened.
 
 ### Testing itself
 

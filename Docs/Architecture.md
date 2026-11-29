@@ -163,8 +163,10 @@ person acted. There are two exceptions, and both are fixed by what is in
   person's folder inside the program's `Settings`, and the system's in
   `/System/Info/Logs/`. The Logs program shows a person the records of
   their own programs, and shows an administrator all of them.
-- **Supervisor** starts the drivers, the services and the programs. It
-  is told by the kernel when one stops or crashes. A driver or a service it restarts, waiting a
+- **Supervisor** starts the drivers, the services and the programs. If
+  Supervisor itself stops, the kernel starts it again, waiting a little
+  longer each time. Supervisor is told by the kernel when anything
+  else stops or crashes. A driver or a service it restarts, waiting a
   little longer each time. A program it does not restart.
 - **Accounts** knows the people: their passwords, who is signed in and who
   is an administrator.

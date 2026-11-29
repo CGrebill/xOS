@@ -282,6 +282,16 @@ Once xOS has its own filesystem:
   which the kernel tells.
 - Until there is a desktop to say which program is in use, the First
   Programs file says which level each program is at.
+- Once that file is gone and until there is a Display, a small test
+  program, Stand In, sits in Display's place and tells the kernel which
+  program is in use. Supervisor starts it. It is temporary, and Display
+  takes its place:
+
+  ```
+  Tests/
+      Stand In/    sits in Display's place until there is a Display
+  ```
+
 
 ### Cores
 
@@ -1908,6 +1918,28 @@ xOS ships with these programs. They live in `/Programs` like any other:
   Copy "/Programs/This Program/" To "/Programs/Over Here/"
   ```
 
+- The first set of commands is:
+
+  ```
+  List Files       Copy               Move              Delete
+  Make Folder      Show File          Find Files
+
+  List Programs    Install Program    Remove Program
+  Start Program    End Program        Park Program
+
+  List Services    Start Service      Stop Service      Restart Service
+
+  List People      Add Person         Remove Person
+
+  Show Records     Show Activity
+
+  Lock             Sign Out           Sleep             Hibernate
+  Restart          Shut Down
+  ```
+
+- `Copy`, `Move` and `Delete` take a path, and the path says whether it
+  is a file or a folder.
+
 ### Interface language
 
 - xOS is in English first.
@@ -2107,6 +2139,16 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - These files keep the names that git and Rust's tools dictate:
   `.gitignore`, `Cargo.toml`, `Cargo.lock`, `rust-toolchain.toml` and
   `.cargo/config.toml`.
+
+### The SDK
+
+- The SDK is what a developer builds a program for xOS with. xOS's own
+  programs are built with it too.
+- xOS is purpose built, with an executable form of its own, so the SDK
+  holds the tools made for it: what builds a program for xOS, checks it
+  and packs it.
+- The SDK holds thorough documentation of how to work with xOS and write
+  programs for it, written for people and for AI alike.
 
 ### The tools
 

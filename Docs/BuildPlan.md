@@ -317,6 +317,8 @@ set aside for xOS and no other.
 - Names in which capital letters do not matter but are kept.
 - The hierarchy: `/System`, `/Programs`, `/Users`, `/Volumes`.
 - Snapshots, file versions kept to a limit, and instant copies.
+- Stand In, the small test program that tells the kernel which program
+  is in use until there is a Display.
 - Starting xOS from its own drive, in place of the First Programs file
   from stage 3. Starter reads xOS's own filesystem and loads the kernel
   and the first programs from `/System` itself. The code that reads the
@@ -472,7 +474,6 @@ network, in stage 13.
   besides the library.
 - Where a program says which version of the SDK it was built with, and
   the form of the lists of what a program offers and what it needs.
-- The first set of terminal commands.
 
 **Done when.** A text file is written, saved and reopened. A program is
 installed from a program file, updated, and removed by deleting its

@@ -69,10 +69,6 @@ today, which the owner has not yet confirmed or changed.
   offers only the older form.
 - What the kernel does when there is no memory left to hand out, until
   parking is built. As first built it stops, with a message.
-- What says which level a program is at once the First Programs file is
-  gone, in stage 6, and before there is a Display to say which program is
-  in use. The owner leans toward a small test program that stands in for
-  Display. Its name and folder are not chosen.
 
 ### Sharing out processor time
 
@@ -157,8 +153,8 @@ today, which the owner has not yet confirmed or changed.
   the end.
 - Where a program says which version of the SDK it was built with. As
   first built it does not say.
-- What the SDK holds besides the library, and where it sits in the
-  repository.
+- Where the SDK sits in the repository and how it is laid out, and what
+  it shares with the Workshop, which builds, starts and tests xOS itself.
 
 ## Interface
 
@@ -166,10 +162,6 @@ today, which the owner has not yet confirmed or changed.
 
 - How an environment and Display talk: how an environment learns which
   windows are open, and has its bars kept in front.
-
-### Terminal
-
-- The first set of commands.
 
 ## Logging, tracing and debugging
 

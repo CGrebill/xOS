@@ -390,7 +390,8 @@ as it was. A program that provides no saving does not build.
   xOS has started for now. It moves in front of startup in stage 12.
 - Access: giving out capabilities, the window for picking a file, asking
   the first time, and the record of what was given.
-- The desktop in both modes, switchable without signing out.
+- The two environments, each an xOS service apart from Display,
+  switchable without signing out.
 - The launcher, finding programs by scanning `/Programs`.
 - Notifications that dismiss themselves into the notification pane.
 - Telling when a program has stopped answering, and offering to close it.
@@ -420,8 +421,8 @@ as it was. A program that provides no saving does not build.
   notification pane and the sign-in screen.
 
 **Done when.** A person signs in, starts a program from the launcher,
-switches mode without signing out, and the program can open a file only
-after it has been picked. A second person cannot see the first one's
+switches environment without signing out, and the program can open a file
+only after it has been picked. A second person cannot see the first one's
 files.
 
 **Size.** Large.

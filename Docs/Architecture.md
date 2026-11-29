@@ -143,8 +143,8 @@ person acted. There are two exceptions, and both are fixed by what is in
   that is one person's: their folder in `/Users`, their folder inside each
   program's `Settings`, and their folder inside `/System/Settings`.
 - **Display** draws. A program sends a description of its interface, as
-  data, and Display draws it in the design language and in the person's
-  mode. A program that draws for itself is given a blank area. Display
+  data, and Display draws it in the design language, following the rules
+  of the environment the person has chosen. A program that draws for itself is given a blank area. Display
   also shows notifications, and handles the clipboard and its history: a
   program is handed what was copied only at the moment the person pastes
   into it. Display does not draw a part of an interface that has no name,
@@ -199,7 +199,7 @@ person acted. There are two exceptions, and both are fixed by what is in
    Supervisor's work: it starts every other service and driver from
    `/System/Data`. Everything that runs came from `/System`.
 6. That person's folder in `/Users` is unlocked.
-7. Display shows the desktop, in that person's mode.
+7. The environment that person has chosen shows the desktop.
 8. If the computer was hibernated, every program that was open is started
    again, and picks up from what it saved.
 

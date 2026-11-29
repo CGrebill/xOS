@@ -560,8 +560,8 @@ What is given without a person acting:
   hands the thing to xOS. A program receives it only at the moment the
   person pastes into it, so no program can quietly read what was copied.
   Dragging from one window to another works the same way.
-- The clipboard is handled by Display, the same service that draws the
-  desktop. Display also keeps the history of what was copied. See
+- The clipboard is handled by Display, the same service that draws every
+  program's interface. Display also keeps the history of what was copied. See
   [Clipboard](#clipboard).
 - No two programs can talk to each other of their own accord. A connection
   between two programs is only ever made by xOS itself, in the two cases
@@ -982,7 +982,7 @@ What it cannot do:
 - `/System` is closed to anyone who is not an administrator. They cannot
   open it, see inside it or change it. xOS enforces this itself; it is not
   done by encryption, because xOS has to read `/System` to run.
-- A person's system settings, such as their mode and their default
+- A person's system settings, such as their environment and their default
   programs, are kept in their own folder inside the system's settings. For
   example: `/System/Settings/User1/`
 - That folder is the person's own to see and change, through the Settings
@@ -1013,7 +1013,7 @@ What it cannot do:
   /System/Data/Services/
       Access/        gives out capabilities
       Filesystem/    files, snapshots, versions and encryption
-      Display/       draws every program's interface and the desktop
+      Display/       draws every program's interface and keeps the windows
       Parking/       chooses what to park, and has it ended
       Network/       the network
       Sound/         plays and records sound
@@ -1478,17 +1478,31 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - A program that has to draw for itself, such as a game, a video player or
   an image editor, is given a blank area to draw in.
 
-### The two modes
+### The two environments
 
-- xOS has two modes:
+- xOS has no modes. The desktop is the work of an environment: an xOS
+  service of its own, in `/System`, apart from Display.
+- xOS has two environments:
   - one that works like Windows, with a taskbar along the bottom that holds
     the launcher, and each program's menus inside its own window;
   - one that works like macOS, with a single menu bar along the top shared
     by all programs, and a dock along the bottom.
-- The two modes differ only where they obviously have to. Everything else
-  is the same in both. A window's buttons are on the right in both.
-- The mode is each person's own setting. It can be switched without signing
-  out.
+- An environment provides the taskbar, or the dock and the menu bar, and
+  with them the launcher and the system tray.
+- Display keeps the windows, the drawing of every program's interface,
+  the keyboard and the mouse, the clipboard, notifications and system
+  prompts.
+- Whether a program's menus sit inside its window or in a bar along the
+  top is settled when Display draws that program. Each environment states
+  such rules in its `Info` folder, and Display follows the environment
+  the person has chosen.
+- The two environments differ only where they obviously have to.
+  Everything else is the same in both. A window's buttons are on the
+  right in both.
+- Which environment a person uses is their own setting. It can be
+  switched without signing out.
+- An environment is an xOS service, so Supervisor restarts one that
+  crashes, as it restarts any service. The windows stay up meanwhile.
 
 ### Look
 

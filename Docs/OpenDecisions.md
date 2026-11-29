@@ -45,10 +45,6 @@ built until it is settled. Each item says what pulls against what.
 - **How much memory xOS keeps reserved.** The number waits until stage 10
   is built and it can be measured.
 
-### Principles that pull against decisions
-
-- "No cruft and no excess", against two whole modes for the desktop.
-
 ## Hardware
 
 - What xOS does about processors that can be made to leak memory from one
@@ -211,9 +207,13 @@ built until it is settled. Each item says what pulls against what.
 - What a program that draws for itself owes the screen reader and search.
   Neither can see inside the blank area, and a web page is drawn in one.
 
-### The two modes
+### The two environments
 
-- Where the system tray sits in each of the two modes.
+- What the two environments are called, and so the names of their folders
+  in `/System/Data/Services/`.
+- Where the system tray sits in each of the two environments.
+- How an environment and Display talk: how an environment learns which
+  windows are open, and has its bars kept in front.
 
 ### Terminal
 

@@ -198,7 +198,7 @@ fault. The decisions are in the outline, under [Kernel](Outline.md#kernel).
 - The scheduler, as decided: three levels, with the share counted for each
   program and not for each thread.
 - The calls a program can make to the kernel. The set is kept as small as
-  the kernel's six jobs.
+  the kernel's jobs.
 
 **Decide first.**
 
@@ -316,6 +316,11 @@ it.
 - The Display service, drawing onto the basic picture. No graphics driver
   is needed yet; the processor does the drawing.
 - The way a program describes an interface as data.
+- Saving and picking up, in the library. The library saves a program's
+  interface by itself, the program saves what only it knows, and a program
+  that does not provide saving does not build. It is built here, with the
+  interface, so that every program written afterwards has it from its
+  first day. Parking itself comes in stage 10.
 - The parts interfaces are made of, in the WinUI 3 design language, with
   Inter and the Fluent icons.
 - Windows, and passing the mouse and keyboard to the right one.
@@ -326,10 +331,13 @@ it.
 
 - How a program describes its interface as data.
 - The detailed look of windows and of the parts interfaces are made of.
+- What a program with nothing to save has to provide, and when exactly a
+  program counts as having gone quiet.
 
 **Done when.** A test program describes a window with text, a button and a
 list. The window appears, responds, and changes with everything else when
-light is switched to dark.
+light is switched to dark. Ended and started again, the program comes back
+as it was. A program that provides no saving does not build.
 
 **Size.** Large.
 
@@ -401,19 +409,21 @@ refused. A bad update to xOS is rolled back at startup.
 
 **Builds.**
 
-- The kernel freezing a program and capturing it whole.
 - The Parking service: choosing the program the person has gone longest
-  without using, and writing the frozen copy into the program's folder.
+  without using, and having it ended. The program has already saved where
+  it is, through the library, since stage 7. Nothing is added to the
+  kernel.
 - The notification, with its two choices.
-- Waking a program, including after a restart: connections rebuilt first,
-  then the notice.
+- Reopening a parked program, which is starting it and letting it pick up
+  from what it saved. It is the same after a restart.
 - Hibernate. Sleep is added on the real desktop, since it depends on the
   hardware.
-- Asking for every parked program to be closed before xOS is updated.
+- Whatever is still to be asked about parked programs before an update,
+  which the outline has as open.
 
 **Done when.** With QEMU given little memory, opening one program too many
-parks the least recently used one, and it reopens exactly where it was. A
-program parked before a restart wakes correctly after it. Hibernate brings
+parks the least recently used one, and it reopens where it was. A program
+parked before a restart reopens the same way after it. Hibernate brings
 back everything that was open.
 
 **Size.** Large.

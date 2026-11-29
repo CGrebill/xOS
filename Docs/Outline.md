@@ -198,13 +198,10 @@ Open:
   - connects programs so that they can pass messages, and wakes whoever a
     message is for;
   - routes hardware interrupts and timers;
-  - freezes a program and captures it whole, for parking. The kernel owns
-    every program's memory, so only it can do this in one consistent piece;
   - writes to the screen as a last resort, to say what happened when
     everything else has failed.
 - Everything else runs outside the kernel as ordinary programs: drivers, the
-  filesystem, networking, and the rest of parking, which is choosing what to
-  park and writing it to storage.
+  filesystem, networking and parking.
 - The kernel's definitions of the firmware's tables, called ACPI, are
   written new, from the ACPI specification. They are not taken from a
   library.
@@ -543,30 +540,59 @@ What is given without a person acting:
 
 - There is no swap.
 - When memory runs out, the program the person has gone longest without
-  interacting with is parked: it is frozen whole and written to storage.
+  interacting with is parked.
 - What a program is doing on its own does not count, because most programs
   are always doing something.
 - Exceptions can be set in the system's settings.
 - Parking exists so that the computer stays usable and no data is lost.
+
+### How a program is parked
+
+- Programs do the work of parking themselves. Through the library, every
+  program can save where it is and pick up from there. The kernel takes no
+  part: it does not freeze a program or copy its memory.
+- The SDK requires it. A program that does not provide saving does not
+  build.
+- The library saves a program's interface by itself, because xOS already
+  knows every part of it. The program saves what only it knows, such as
+  the document that is open and the changes not yet saved.
+- A program's state is saved whenever the program goes quiet, so that it
+  is already on the drive when the program has to be parked. Parking never
+  waits on a busy program.
+- Parking a program is ending it. Reopening it is starting it, and letting
+  it pick up from what it saved.
+- What a program saved is kept in the program's own folder, with that
+  person's settings for the program.
+- What a program saved does not depend on anything beneath the library. It
+  survives a restart of the computer, and an update to xOS does not
+  disturb it.
+- A program that is reopened is given its connections as any program is
+  when it starts, and has its capabilities, which are kept with its
+  settings. This is the same whether or not the computer was restarted in
+  between.
+- How well a program picks up is as good as its own saving. xOS makes sure
+  that saving is provided. It cannot make sure that it is done well.
+- Work that was halfway through when a program was parked starts again,
+  unless the program's author made it able to resume.
+
+Open:
+
+- What a program with nothing to save has to provide.
+- When exactly a program counts as having gone quiet.
+- What parking does with a program running inside the compatibility
+  program, which knows nothing of xOS's rules and cannot take part.
+
+### What the person sees
+
 - A parked program looks as though it has closed. A notification tells the
   person it was parked and offers two choices: save and close the program,
   or reopen it.
-- Save and close keeps the frozen copy on storage, so the program can be
-  reopened later exactly where it was. The program is not woken to save.
+- Save and close leaves the program closed and keeps what it saved, so
+  that it can be reopened later where it was.
 - The person can close other programs to free memory before reopening it.
-- The frozen copy is kept in the program's own folder, with that person's
-  settings for the program.
-- A frozen copy survives a restart of the computer. It is not carried
-  across an update to xOS: see [Updating xOS](#updating-xos).
 - Beside shutting down there is a separate choice, Hibernate, that parks
   every open program first, so that starting up brings everything back as
   it was. Shutting down itself does not do this.
-- When a program is woken after a restart, everything it was talking to
-  has gone. Its capabilities have not, because they are kept with its
-  settings. xOS rebuilds all of the program's connections before waking it,
-  then sends it a notice that the computer restarted while it was parked.
-  Anything that was halfway through comes back as a failure, which the
-  program handles like any other error.
 
 ## Filesystem
 
@@ -590,8 +616,9 @@ What is given without a person acting:
   encrypted with that person's password and stays locked until they sign
   in, even while someone else is using the computer.
 - The same lock covers everything else that is that person's: their folder
-  inside each program's `Settings`, which holds their settings, saves and
-  frozen copies, and their folder inside `/System/Settings`.
+  inside each program's `Settings`, which holds their settings, their
+  saves and what each program saved of where it was, and their folder
+  inside `/System/Settings`.
 - Administrators hold a key to every person's folder.
 - There is one exception to everything being encrypted. UEFI can only start
   a file from a small part of the drive that is not encrypted and is in a
@@ -822,6 +849,7 @@ What is given without a person acting:
   person's settings for the program.
 - When a program a person is using crashes, a notification says so and
   offers to reopen it. The program is not restarted automatically.
+  Reopened, it picks up from what it last saved.
 
 ### Installing, updating and removing
 
@@ -839,8 +867,8 @@ What is given without a person acting:
   mismatch.
 - A program's `Info` folder says where its updates come from. xOS fetches
   the newer program file and replaces the program's `Data` and `Info`. It
-  never touches `Settings`, so a person's settings, saves and frozen copy
-  survive an update.
+  never touches `Settings`, so a person's settings, their saves and what
+  the program saved of where it was survive an update.
 - Before a program is updated, a snapshot of that program is taken.
 
 ### The executable file and the library
@@ -1131,14 +1159,19 @@ Open:
 - A snapshot of the system is taken first, as described under
   [Snapshots](#snapshots).
 - An update is treated as a special occasion. When a person goes to update
-  xOS, they are asked to close every parked program first. An update can
-  change everything beneath the library, so a program frozen before it
-  could not be relied on to wake after it.
+  xOS, they are asked to close every parked program first.
 - Another person on the computer may have programs parked while they are
   not signed in. The administrator making the update can discard those,
   after a clear warning that whatever was not saved in them will be lost.
 - The same is asked before one program is updated, of that one program
   only: if it is parked, the person is asked to close it first.
+
+Open:
+
+- Whether those three rules are still wanted. They were made when a parked
+  program was a copy of its memory, which an update could leave unable to
+  wake. A parked program is now what it saved through the library, which
+  an update does not disturb.
 
 ## Building xOS
 

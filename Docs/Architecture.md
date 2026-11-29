@@ -32,7 +32,7 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
               starts; it is how a program asks the kernel for anything
  ------------------------------------------------------------------
   Kernel      processor time, memory, connections between programs,
-              interrupts and timers, freezing, the last-resort screen
+              interrupts and timers, the last-resort screen
  ------------------------------------------------------------------
   Hardware    an x86-64-v3 processor, started by UEFI
 ```
@@ -116,8 +116,9 @@ person acted. There are two exceptions, and both are fixed by what is in
   mode. A program that draws for itself is given a blank area. Display
   also shows notifications.
 - **Parking** watches memory. When memory runs out it picks the program
-  the person has gone longest without using, asks the kernel to freeze it,
-  and writes the frozen copy into that program's own folder.
+  the person has gone longest without using, and has it ended. What that
+  program saved of where it was is already in its own folder, put there
+  by the program through the library.
 - **Network** is the network. A program reaches it only if it holds the
   capability, and where the program has listed the sites it talks to, it
   reaches only those.
@@ -156,8 +157,8 @@ person acted. There are two exceptions, and both are fixed by what is in
    the services and the drivers from `/System/Data`.
 6. That person's folder in `/Users` is unlocked.
 7. Display shows the desktop, in that person's mode.
-8. If the computer was hibernated, every program that was open is brought
-   back from its frozen copy.
+8. If the computer was hibernated, every program that was open is started
+   again, and picks up from what it saved.
 
 ### Opening a document
 
@@ -188,13 +189,16 @@ person acted. There are two exceptions, and both are fixed by what is in
 1. Parking sees that memory has run out.
 2. It picks the program the person has gone longest without interacting
    with, leaving out any the person has listed as exceptions.
-3. The kernel freezes that program and captures it whole.
-4. Parking writes the frozen copy to
-   `/Programs/<program>/Settings/<person>/`, and the memory is freed.
+3. That program has already saved where it is. The library saved its
+   interface, and the program saved what only it knows, each time the
+   program went quiet. It is all in
+   `/Programs/<program>/Settings/<person>/`, the one folder a program can
+   always write to.
+4. The program is ended, and its memory is freed. The kernel does nothing
+   it would not do for any program that ends.
 5. The program's window closes. Display shows a notification that says
    what happened and offers to save and close, or to reopen.
-6. Reopening reads the frozen copy back, and the program carries on from
-   exactly where it was.
+6. Reopening starts the program, and it picks up from what it saved.
 
 ### A driver crashing
 
@@ -216,18 +220,20 @@ person acted. There are two exceptions, and both are fixed by what is in
    every person's settings for it and every capability it was given go
    with the folder.
 
-### Waking after a restart
+### Reopening a parked program
 
-1. The computer was hibernated, or was restarted while a program was
-   parked. Every connection the program had is gone.
-2. The program's capabilities are not gone. They are kept with the
-   person's settings for the program.
-3. Before the program is woken, a connection is made again for each
-   capability it holds.
-4. The program is read back from its frozen copy and woken. It is sent a
-   notice that the computer restarted while it was parked.
-5. Anything that was halfway through, such as a download, comes back as a
-   failure. The program handles it like any other error.
+1. The person reopens a program that was parked. It may have been parked
+   a moment ago, or before the computer was last restarted, or before xOS
+   was last updated. It makes no difference.
+2. Supervisor starts the program, with its four connections, as it starts
+   any program.
+3. The program's capabilities are still there. They are kept with the
+   person's settings for the program, so the files it had open are files
+   it may open again.
+4. The library puts the program's interface back as it was, and the
+   program picks up the rest from what it saved.
+5. Anything that was halfway through, such as a download, starts again,
+   unless the program's author made it able to resume.
 
 ## Gaps
 

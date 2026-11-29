@@ -40,9 +40,9 @@ These hold in every stage.
 6. **Try the real computer early and often.** From stage 1 on, each
    finished stage is also started on the owner's desktop from a USB drive.
    Starting from a USB drive touches none of the computer's own drives.
-   From stage 5 on, xOS can write to a drive. On the owner's desktop it
-   writes only to the SATA SSD set aside for xOS, and never to the other
-   drive.
+   From stage 5 on, xOS can write to a drive. Of the desktop's own
+   drives, it writes only to the SATA SSD set aside for xOS, and to no
+   other unless the owner has picked it.
 7. **Encryption is never written by hand.** Where xOS encrypts, signs or
    checks a signature, it uses established, examined code. Everything
    around it is xOS's own.
@@ -72,11 +72,8 @@ Stages 0 to 3 are finished. Each was seen to work in QEMU and, from stage
 1 on, on the owner's desktop started from a USB drive. The work continues
 at stage 4.
 
-One decision made after stage 3 was finished is not yet in the code. The
-kernel is to refuse a call that does not come through the library. As
-built it answers a call made from anywhere in a program's own memory, and
-some of the tests in Trespass rely on that. Stage 4 puts it right. It is
-listed, with the other things known to be wrong, in
+One decision made after stage 3 was finished is not yet in the code, and
+stage 4 puts it right. It is the first item in
 [KnownIssues.md](KnownIssues.md).
 
 | Stage | What it is                         | Where it stands |
@@ -92,7 +89,7 @@ listed, with the other things known to be wrong, in
 | 8     | People, Access and the desktop     | Not begun       |
 | 9     | Programs                           | Not begun       |
 | 10    | Parking                            | Not begun       |
-| 11    | Search, Converter, Backup, Debugger | Not begun      |
+| 11    | Search, Converter, Backup and Debugger | Not begun   |
 | 12    | Locks and the installer            | Not begun       |
 | 13    | The network and Wi-Fi              | Not begun       |
 | 14    | Sound                              | Not begun       |
@@ -303,6 +300,8 @@ desktop has, so these drivers are written once and serve both.
   the kernel that needs.
 - How the records are read before there is a desktop to show them on, and
   before there is a filesystem to keep them in.
+- Everything under "Who does what" in the open decisions that concerns
+  starting and ending programs.
 
 **Done when.** Keys typed reach a test program, a block of the drive can be
 read and written, and a driver stopped on purpose comes back by itself,
@@ -355,13 +354,15 @@ it.
   is needed yet; the processor does the drawing.
 - The way a program describes an interface as data.
 - Saving and picking up, in the library, as the outline sets out: the
-  saved state in two parts, the three things a developer provides, and the
-  library doing the rest. A program that does not provide them does not
-  build. It is built here, with the interface, so that every program
-  written afterwards has it from its first day. Parking itself comes in
-  stage 10.
+  saved state in two parts, drafts kept apart from both, the three things
+  a developer provides, and the library doing the rest. A program that
+  does not provide them does not build. It is built here, with the
+  interface, so that every program written afterwards has it from its
+  first day. Parking itself comes in stage 10.
 - Refusing to build a program that has a part a person can act on with no
-  name, or that has words a person sees written into its code.
+  name, or that has words a person sees written into its code. Display
+  holding to the same two: not drawing a part with no name, and drawing
+  only words that come from a program's language files.
 - The parts interfaces are made of, in the WinUI 3 design language, with
   Inter and the Fluent icons.
 - Windows, and passing the mouse and keyboard to the right one.
@@ -397,8 +398,8 @@ as it was. A program that provides no saving does not build.
 - Telling when a program has stopped answering, and offering to close it.
 - Closing a program completely, and signing out, which closes all of the
   person's programs after their unfinished work has been saved.
-- A window's fourth button, Park, which closes a program and keeps the
-  person's place.
+- A window's Park button, which closes a program and keeps the person's
+  place.
 - The clipboard and its history, in Display.
 - The system tray, and background services showing in it.
 - The power menu, with Lock, Sign Out, Restart and Shut Down. Hibernate
@@ -419,6 +420,10 @@ as it was. A program that provides no saving does not build.
 - What a program's `Info` folder contains and how it is written.
 - The detailed look and layout of the desktop, the launcher, the
   notification pane and the sign-in screen.
+- What the two environments are called, where the system tray sits in
+  each, and how an environment and Display talk.
+- Everything under "Who does what" in the open decisions that concerns
+  system prompts, passwords, the session and the desktop.
 
 **Done when.** A person signs in, starts a program from the launcher,
 switches environment without signing out, and the program can open a file
@@ -447,8 +452,10 @@ files.
 - What happens when a program crashes.
 - A program reading what an older version of itself saved, or being given
   only what was open.
-- Connecting a program to its background service, or to a program that
-  extends it, with the question asked at install.
+- Connecting a program to its background services, or to a program that
+  extends it, with the system prompt shown at install.
+- Counting a program and its background services as one, for the share
+  of the processor and for memory.
 - The lists of what a program offers and what it needs, compared at
   install, before an update and after a rollback.
 - The checks made when a program is installed, the record of whether a
@@ -465,7 +472,11 @@ network, in stage 13.
 **Decide first.**
 
 - The format of a program file.
-- What being unverified changes for a program.
+- Whether an unverified program is held back in any way.
+- The wording of the exception for xOS's library, what the SDK holds
+  besides the library, and what a restart for an update brings back.
+- Everything under "Who does what" in the open decisions that concerns
+  installing, updating, removing and records.
 - Where a program says which version of the SDK it was built with, and
   the form of the lists of what a program offers and what it needs.
 - The first set of terminal commands.
@@ -484,13 +495,14 @@ refused. A bad update to xOS is rolled back at startup.
 **Builds.**
 
 - The Parking service: choosing the program holding the most memory, and
-  having it ended. The program has already saved where
-  it is, through the library, since stage 7. Nothing is added to the
-  kernel.
+  having it ended. The program has already saved where it is, through
+  the library, since stage 7. Nothing is added to the kernel.
+- The exceptions a person lists, which are never parked, and refusing
+  more memory when every program left is an exception.
 - Asking programs to give back memory they can rebuild, before any
   program is parked.
-- Never parking a driver or a service, and Supervisor restarting one
-  that goes over the limit on memory its `Info` folder states.
+- Never parking a driver or an xOS service, and Supervisor restarting
+  one that goes over the limit on memory its `Info` folder states.
 - The memory xOS keeps reserved for parking and its own services.
 - The notification, which says a program was parked and offers to reopen
   it.
@@ -499,10 +511,15 @@ refused. A bad update to xOS is rolled back at startup.
 - Hibernate. Sleep depends on the hardware and waits for the rest of
   power management, under "What comes after".
 
+**Decide first.**
+
+- How much memory xOS keeps reserved, and whether an exception from
+  parking is set for the whole computer or by each person.
+
 **Done when.** With QEMU given little memory, opening one program too many
-parks the one holding the most memory, and it reopens where it was. A program
-parked before a restart reopens the same way after it. Hibernate brings
-back everything that was open.
+parks the one holding the most memory, and it reopens where it was. A
+program parked before a restart reopens the same way after it. Hibernate
+brings back everything that was open.
 
 **Size.** Large.
 
@@ -516,8 +533,9 @@ back everything that was open.
   programs, settings, and files by name, metadata and content.
 - Converter: reading drives in other systems' formats, and giving files
   their type on the way in and an extension on the way out.
-- Backup: backing up to another xOS drive in `/Volumes`, sending only what
-  has changed.
+- Backup: making a backup, which is a snapshot, of everything or of what
+  is picked, and bringing things back from one. To another drive, all of
+  it is copied the first time and after that only what has changed.
 - Debugger: recording every step of one program, and pausing a program to
   look inside it. Only administrators can use it.
 
@@ -526,7 +544,10 @@ back everything that was open.
 - What can follow the filter `Changed:`.
 - Which service does the searching, and how search reads inside a file
   whose format belongs to one program.
-- Which other systems' formats Converter reads first.
+- Which other systems' formats Converter reads first, and whether it can
+  be set to convert without being asked each time.
+- Everything under "Who does what" in the open decisions that concerns
+  snapshots and backups.
 - How the Debugger pauses a program and looks inside it, and what small
   addition to the kernel that needs.
 
@@ -548,8 +569,10 @@ encrypted.
 - Encryption of the whole drive.
 - Signing in before xOS starts: Starter shows the sign-in screen and
   unlocks the drive, with the security chip taking part where there is
-  one, and a warning where there is none. Starter's own
-  keyboard layouts, with the one in use shown on the sign-in screen.
+  one. Starter's own keyboard layouts, with the one in use shown on the
+  sign-in screen.
+- The kernel keeping the keys to the drive, which Starter hands it, and
+  giving them to Filesystem each time Filesystem starts.
 - A separate lock for everything that is one person's, with administrators
   holding a key to each. Handing the keys to a new administrator, and
   giving each folder a new key when a person stops being one.
@@ -565,7 +588,14 @@ encrypted.
   to hand the key to any program.
 - After an update, the reminder that the recovery drive is out of date.
 - The installer: started from a USB drive, asking for the drive and the
-  first person.
+  first person, and warning once where the computer has no security
+  chip.
+
+**Decide first.**
+
+- Everything under "Who does what" in the open decisions that concerns
+  people and keys, and which part writes a recovery drive.
+- How the keyboard layout that Starter uses is chosen.
 
 QEMU can stand in for the security chip, so all of this is built and
 tested there first.
@@ -573,9 +603,9 @@ tested there first.
 **Done when.** xOS is installed from a USB drive onto an empty drive in
 QEMU. The drive cannot be read without signing in. Moving the drive to a
 different virtual computer does not open it, until that computer is
-started from the recovery drive. Recovery sets a new password.
-Then the same installation is done on the SATA SSD of the real desktop,
-and the computer's other drive is found exactly as it was.
+started from the recovery drive. Recovery sets a new password. Then the
+same installation is done on the SATA SSD of the real desktop, and the
+computer's other drives are found exactly as they were.
 
 **Size.** Large.
 

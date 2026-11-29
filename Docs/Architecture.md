@@ -1,10 +1,10 @@
 # xOS architecture
 
-This document shows how the parts of xOS fit together. It adds no
-decisions of its own. Every statement here follows from a decision recorded
-in [Outline.md](Outline.md). Where those decisions leave a gap, the gap is
-listed in [OpenDecisions.md](OpenDecisions.md) and nothing is assumed in
-its place.
+This document shows how the parts of xOS fit together, and what each part
+is responsible for. It adds no decisions of its own. Every statement here
+follows from a decision recorded in [Outline.md](Outline.md). Where those
+decisions leave a gap, the gap is listed in
+[OpenDecisions.md](OpenDecisions.md) and nothing is assumed in its place.
 
 It describes xOS as it is designed, not as far as it has been built. How
 much has been built is recorded in [BuildPlan.md](BuildPlan.md).
@@ -14,7 +14,8 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
 - [The parts](#the-parts)
 - [How a program reaches the kernel](#how-a-program-reaches-the-kernel)
 - [How the parts talk](#how-the-parts-talk)
-- [What each service does](#what-each-service-does)
+- [What each part does and does not do](#what-each-part-does-and-does-not-do)
+- [xOS and the developer](#xos-and-the-developer)
 - [Walking through it](#walking-through-it)
 - [Gaps](#gaps)
 
@@ -27,14 +28,16 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Parking   Network
               Sound   Logging   Supervisor   Accounts   Updates
+              and the two environments
   Drivers     one program for each piece of hardware
  ------------------------------------------------------------------
   Library     one copy, joined to every program above this line when it
               starts; it is how a program asks the kernel for anything
  ------------------------------------------------------------------
   Kernel      processor time, memory, connections between programs,
-              interrupts and timers, telling xOS's own services what only
-              it can know, the last-resort screen
+              interrupts, timers and the time, starting and ending
+              programs, telling xOS's own services what only it can
+              know, the keys to the drive, the last-resort screen
  ------------------------------------------------------------------
   Hardware    an x86-64-v3 processor with a fence for its devices,
               started by UEFI
@@ -47,6 +50,11 @@ them failing does not take the others down.
 One part is not in the picture because it is gone by the time the rest
 runs. Starter is what UEFI starts. It puts the kernel in memory and hands
 the computer to it.
+
+In this document, as in the outline, "service" on its own means an xOS
+service, one of xOS's own in `/System`. A background service is a
+different thing: a program with no window that belongs to another
+program, in `/Programs`.
 
 ## How a program reaches the kernel
 
@@ -63,21 +71,9 @@ and the messages that pass between programs and services. This holds
 because every program is one of xOS's own, or built with xOS's SDK, or
 running inside the compatibility program.
 
-So far a program can ask the kernel, through the library, for four
-things: to start another thread, to end the thread that asks, to end the
-whole program, and to rest for a length of time. The rest of what a
-program does, it does by talking to a service.
-
-The library also does three things for every program, without the
-program asking:
-
-- It keeps the saved state of the program, so that a program that is
-  parked or has crashed can pick up from it. The developer tells the
-  library what is open and what has changed; the library does the saving.
-- It connects the program again to a driver or a service that crashed and
-  has been restarted.
-- It writes the notable things about the program to Logging: that it
-  started, ended or crashed, and each capability it was given or refused.
+A program asks the kernel, through the library, for very little: to start
+and end threads, to end itself, and to rest for a length of time. The
+rest of what a program does, it does by talking to a service.
 
 ## How the parts talk
 
@@ -96,99 +92,441 @@ connects them only when a capability says it may.
   site, Sound whether a program may record.
 - The kernel makes and removes connections, starts and ends programs, and
   is told which program is in use, only at the word of a short named set
-  of xOS's own services in `/System`. Any other program that asks is
-  refused.
+  of xOS's own services in `/System`: Supervisor, Access, Display,
+  Parking and Filesystem. Any other program that asks is refused.
 - Two programs are never connected to each other of their own accord.
   xOS itself connects two programs in two cases. The Debugger can be
   pointed at a program by an administrator, to watch it. And two programs
   that are meant to work together can be connected by Access: a program
-  and its own background service, or a program that extends what another
-  does. Access makes that connection as it makes any other, and then
-  steps out.
+  and one of its own background services, or a program that extends what
+  another does. Access makes that connection as it makes any other, and
+  then steps out.
 
-A program begins with five connections and no others:
+A program begins with five capabilities and no others:
 
-| Connection                                                   | Leads to   |
-| ------------------------------------------------------------ | ---------- |
-| Its own `Data` and `Info`, to read                           | Filesystem |
-| The person's folder in its own `Settings`, to read and write | Filesystem |
-| Its interface                                                | Display    |
-| Asking for anything more                                     | Access     |
-| Its records, to send only                                    | Logging    |
+| Capability                                                    | Checked by |
+| ------------------------------------------------------------- | ---------- |
+| To read its own `Data` and `Info`                             | Filesystem |
+| To read and write the person's folder in its own `Settings`, all but `Logs` | Filesystem |
+| To show its interface                                         | Display    |
+| To ask for anything more                                      | Access     |
+| To send its records, and only send                            | Logging    |
 
-Every other connection a program ever holds was made by Access, because a
-person acted. There are two exceptions, and both are fixed by what is in
-`/System` or ships with xOS, not by anything a program can ask for:
+Every other capability a program ever holds was given by Access, because
+a person acted. There are two exceptions, and both are fixed by what is
+in `/System` or ships with xOS, not by anything a program can ask for:
 
 - The built-in programs ship with the extra capabilities their jobs need.
   Files can see the person's files, Settings can change settings,
   Converter can read drives in other formats, and Terminal can reach
-  everything.
+  everything. The same goes for Activity, Backup, Logs and the Debugger.
+  What marks a program as one of xOS's own is its signature.
 - A driver or a service is given what its `Info` folder lists, by
   Supervisor, when it is started.
 
-## What each service does
+## What each part does and does not do
 
-- **Access** gives out every capability that is asked for. What a program,
-  a driver or a service starts with is given by Supervisor. Access shows
-  the window for picking a file, asks the person the first time a program
-  reaches for something such as the camera, and keeps the record that the
-  Settings program shows. Revoking or expiring a capability is done here.
-- **Filesystem** keeps the files and their metadata. Before handing a
-  file to any program it checks two things: that Access has given the
-  program that file, and that the person signed in is allowed it by the
-  file's permissions. Filesystem is copy on write,
-  which is what makes snapshots, file versions and instant copies
-  possible. It encrypts everything, with a separate lock on everything
-  that is one person's: their folder in `/Users`, their folder inside each
-  program's `Settings`, and their folder inside `/System/Settings`.
-- **Display** draws. A program sends a description of its interface, as
-  data, and Display draws it in the design language, following the rules
-  of the environment the person has chosen. A program that draws for itself is given a blank area. Display
-  also shows notifications, and handles the clipboard and its history: a
-  program is handed what was copied only at the moment the person pastes
-  into it. Display does not draw a part of an interface that has no name,
-  and draws only words that come from a program's language files.
-- **Parking** watches memory. When memory runs out it picks the program
-  holding the most memory, and has it ended. What that
-  program saved of where it was is already in its own folder, put there
-  by the program through the library.
-- **Network** is the network. A program reaches it only if it holds the
-  capability, and where the program has listed the sites it talks to, it
-  reaches only those.
-- **Sound** plays and records sound. Recording needs the capability for
-  the microphone.
-- **Logging** collects the records of what xOS and its programs do, and
-  saves them. The notable things are always recorded: every start, stop
-  and crash, every capability given or refused, every error, and whatever
-  each part chooses to write down. A program's records are kept in that
-  person's folder inside the program's `Settings`, and the system's in
-  `/System/Info/Logs/`. The Logs program shows a person the records of
-  their own programs, and shows an administrator all of them.
-- **Supervisor** starts the drivers, the services and the programs. If
-  Supervisor itself stops, the kernel starts it again, waiting a little
-  longer each time. Supervisor is told by the kernel when anything
-  else stops or crashes. A driver or a service it restarts, waiting a
-  little longer each time. A program it does not restart.
-- **Accounts** knows the people: their passwords, who is signed in and who
-  is an administrator.
-- **Updates** unpacks program files into `/Programs`, checking first what
-  each file shows. It looks for updates to programs and to xOS, installs
-  one when an administrator says so, and takes the snapshot before each.
+Each entry is taken from the outline. A job that the outline gives to
+"xOS" without naming a part is not put under any part here. Those jobs
+are listed in the open decisions, under
+[Who does what](OpenDecisions.md#who-does-what).
+
+### Starter
+
+Does:
+
+- Is started by UEFI, and is gone once the kernel is running.
+- Shows the sign-in screen, with the names of the people who use the
+  computer, in its own keyboard layout.
+- Unlocks the drive, reads xOS's own filesystem, and loads from `/System`
+  the kernel, the library, Supervisor, the driver for the drive, and
+  Filesystem.
+- Makes the kernel's first map of memory, and hands the kernel the
+  computer, the keys to the drive, the time it got from UEFI, and what
+  the kernel last said if it failed the time before.
+
+Does not:
+
+- Write to the drive.
+- Stay in memory. It is the only part of xOS that runs from outside
+  `/System`.
+
+### Kernel
+
+Does:
+
+- Hands out processor time, by three levels and a share for each program,
+  and keeps track of whose work each service is doing.
+- Hands out memory, and fences each device to the memory its driver has
+  been given.
+- Makes and removes connections, and wakes whoever a message is for.
+- Routes hardware interrupts and timers, and answers what the time is.
+- Starts the first programs, starts and ends programs at Supervisor's
+  word, checks a program's file before using any of it, and restarts
+  Supervisor when Supervisor stops.
+- Tells xOS's own services what only it can know: when a program stops or
+  crashes, how much of the processor and of memory each has used, and
+  when memory is running short.
+- Keeps the keys to the drive, and gives them to Filesystem and nothing
+  else.
+- Refuses a call that does not come through the library, and stops a
+  program that asks for what it does not offer.
+- Writes on the screen as a last resort, and leaves what it said in the
+  firmware's small storage.
+
+Does not:
+
+- Hold drivers, the filesystem, the network or parking. Nothing that is
+  installed is ever added to it.
+- Look at messages, or copy them from one side to the other.
+- Freeze a program or copy its memory. It takes no part in parking.
+- Show notifications.
+- Obey a powerful request from anything but the named set of xOS's own
+  services.
+
+### Library
+
+Does:
+
+- Is the one way a program reaches the kernel and the services.
+- Lets a program describe its interface, ask for capabilities and
+  exchange messages.
+- Does all the saving: it writes the saved state five seconds after a
+  change, at once when the person switches away, and once more before a
+  program is closed, parked or ended by signing out. It hands the saved
+  state back when the program is reopened, and compares what the program
+  reopened with what was open.
+- Connects the program again to a driver or a service that crashed and
+  has been restarted.
+- Writes the notable things about the program to Logging.
+- Turns the one universal time into the person's own time zone, and
+  writes a date.
+
+Does not:
+
+- Decide what a program's saved state means. That is the developer's.
+- Depend, for the saved state, on anything beneath itself.
+
+### SDK
+
+Does:
+
+- Is the kit a developer builds a program with.
+- Refuses to build a program that provides no saving, that has a part a
+  person can act on with no name, or that has words a person sees written
+  into its code.
+- Writes the list of what the program needs.
+
+### Supervisor
+
+Does:
+
+- Starts every driver, every service and every program after the first
+  few that the kernel starts, and has programs ended.
+- Gives a driver or a service exactly the capabilities its `Info` folder
+  lists.
+- Is told by the kernel when anything stops or crashes.
+- Restarts a driver or a service that crashes, an environment included,
+  waiting a little longer each time.
+- Restarts a driver or a service that goes over the limit on memory its
+  `Info` folder states.
+
+Does not:
+
+- Restart a program a person was using. A notification offers to reopen
+  it.
+- Restart itself. The kernel does that.
+
+### Access
+
+Does:
+
+- Decides every permission, and gives out every capability that is asked
+  for.
+- Asks the person where that is called for, and remembers the answer.
+- Keeps the one list of who has been given what, in each person's folder
+  in `/System/Settings`, and tells the service concerned.
+- Revokes a capability, lets one expire, and drops everything a removed
+  program had been given.
+- Has connections made: between a program and a service, between a
+  program and its background services, and between a program and one
+  that extends it.
+- Gives a power of the kernel's to a driver installed later or to the
+  Debugger, and only after an administrator has agreed.
+- Refuses to hand the recovery key to any program.
+
+Does not:
+
+- Carry messages. It makes the connection and steps out.
+- Keep its list where a program could change it.
+- Check the detail within a connection. The service at the other end
+  does.
+
+### Filesystem
+
+Does:
+
+- Keeps the files and their metadata: type, permissions and the rest.
+- Is copy on write, which is what makes snapshots, file versions and
+  instant copies possible, and makes a save all or nothing.
+- Checks two things before handing a file to any program, each time:
+  that Access has given the program that file, and that the person signed
+  in is allowed it by the file's permissions.
+- Encrypts everything, with a separate lock on everything that is one
+  person's: their folder in `/Users`, their folder inside the `Settings`
+  of each program and of each background service, and their folder inside
+  `/System/Settings`.
+- Is given the keys to the drive by the kernel each time it starts.
+
+Does not:
+
+- Show hardware as files, or hide any file.
+- Read or write a drive in another system's format.
+- Decide what a program may do. That is Access's.
+
+### Display
+
+Does:
+
+- Draws every program's interface from the description the program
+  sends, in the design language, following the rules of the environment
+  the person has chosen.
+- Keeps the windows, the keyboard and the mouse.
+- Shows notifications and system prompts.
+- Handles the clipboard and its history. A program is handed what was
+  copied only at the moment the person pastes into it.
+- Tells the kernel which program is in use.
+- Holds a program to two requirements: it does not draw a part of an
+  interface that has no name, and it draws only words that come from the
+  program's language files.
+
+Does not:
+
+- Provide the taskbar, the dock, the menu bar, the launcher or the system
+  tray. Those are the environment's.
+- Read what a program draws for itself in a blank area.
+
+### The two environments
+
+Does:
+
+- Provides the desktop: the taskbar, or the dock and the menu bar, and
+  with them the launcher and the system tray.
+- States in its `Info` folder the rules Display follows when it draws a
+  program, such as where a program's menus go.
+- Finds the installed programs by scanning `/Programs`.
+
+Does not:
+
+- Keep windows, draw programs, or handle the keyboard, the mouse, the
+  clipboard, notifications or system prompts. Those are Display's.
+
+Each person chooses one of the two. Each is an xOS service, so Supervisor
+restarts one that crashes, and the windows stay up meanwhile.
+
+### Parking
+
+Does:
+
+- Learns from the kernel when memory is running short.
+- Picks the program holding the most memory, counting a program and its
+  background services as one, and has it ended.
+- Leaves out drivers, services and any program listed as an exception.
+
+Does not:
+
+- Save anything. What a program saved is already on the drive, put there
+  by the library.
+- Wait on a program.
+
+### Network
+
+Does:
+
+- Is the network. A program reaches it only with the capability.
+- Checks which sites a program may reach, where the program has listed
+  them.
+
+### Sound
+
+Does:
+
+- Plays and records sound.
+- Checks whether a program may record.
+
+### Logging
+
+Does:
+
+- Collects the records of what xOS and its programs do, and saves them.
+  It runs the whole time xOS is on.
+- Is the only thing that writes to a `Logs` folder.
+- Keeps each program's records in that person's folder inside the
+  program's `Settings`, and the system's in `/System/Info/Logs/`.
+- Records, at startup, when xOS did not shut down properly the time
+  before, and what the kernel last said.
+- Keeps, for each program, the record of whether it kept to the
+  requirements.
+
+Does not:
+
+- Give anything back to a program. A program can only send.
+- Show the records. The Logs program does.
+
+### Accounts
+
+Does:
+
+- Knows the people: their passwords, who is signed in and who is an
+  administrator.
+
+### Updates
+
+Does:
+
+- Unpacks a program file into `/Programs`.
+- Fetches updates, and takes the snapshot before each one.
+
+Does not:
+
+- Touch `Settings` when it updates a program.
+- Install anything until an administrator says so.
+
+### Drivers
+
+Does:
+
+- Runs one piece of hardware each, as an ordinary program outside the
+  kernel, holding only the capabilities its `Info` folder lists.
+- States a limit on its memory.
+
+Does not:
+
+- Reach memory outside what the kernel has fenced off for its device. A
+  write anywhere else is blocked, and the driver is restarted.
+- Get parked.
+
+### The built-in programs
+
+Each is an ordinary program in `/Programs`, signed with xOS's own key,
+and ships with the capabilities its job needs.
+
+- **Files** shows a person their files, and only what they may see. Opening
+  a file there counts as the person picking it. It shows what others have
+  shared, the older versions of a file, and, to an administrator, the
+  place named `All Users`.
+- **Settings** shows and changes settings. It shows each capability a
+  program has been given, where the person can keep it, revoke it or set
+  it to expire. An administrator makes a new recovery drive from it.
+- **Terminal** reaches everything, and only administrators can use it.
+- **Converter** turns an extension into a type and back, for files the
+  person chooses and for files that arrive over the network. It is the
+  only part that touches a drive in another system's format.
+- **Text Editor** edits plain text.
+- **Browser** is built on Blink. It blocks advertisements, and keeps each
+  web page in a background service that holds almost nothing.
+- **Activity** shows what is running, each copy of a background service
+  separately, what each program really costs, how much each device is
+  being used, and whether a program is verified.
+- **Backup** makes backups, which are snapshots, and brings things back
+  from them.
+- **Logs** shows a person the records of their own programs, and shows an
+  administrator all of them.
+- **Debugger** records every step of one program, or pauses it to look
+  inside. Only administrators can use it.
+
+### A background service
+
+Does:
+
+- Runs with no window, as a program in its own right, from a folder
+  inside the folder of the program it belongs to.
+- Holds its own capabilities and none of its program's.
+- Counts as one with its program for the share of the processor and for
+  memory.
+- Shows in the system tray while it runs, unless an administrator agreed
+  at install that it need not. It always shows in Activity.
+- Starts when its program asks Access for it, or when the person signs
+  in, where that was allowed. It closes itself when it has finished.
+
+Does not:
+
+- Have to provide saving. When its program is parked, or its person signs
+  out, it is ended, and it starts clean the next time.
+
+### The recovery environment and the installer
+
+- The recovery environment is a small xOS of its own, started from a USB
+  drive. From it an administrator sets new passwords, rolls back to a
+  snapshot, installs xOS again while keeping files, restores from a
+  backup, and ties a drive to a new computer. It is the only place the
+  recovery key is accepted.
+- The installer starts from a USB drive. It asks which drive to install
+  on and for the first person's name and password. It writes only to the
+  drive that is picked, and puts the recovery key on the USB drive it was
+  started from. It warns once where the computer has no security chip.
+
+## xOS and the developer
+
+What xOS does for every program, with nothing asked of the developer:
+
+- Draws the whole interface, so that the design language, light and dark,
+  the accent colour and the environment's rules reach every program.
+- Makes the screen reader, larger text and high contrast work wherever it
+  draws the interface.
+- Does the mechanics of saving: when to write, writing safely, where the
+  windows were, and handing the saved state back.
+- Connects a program again after a driver or a service has crashed.
+- Records that a program started, ended or crashed, and each capability
+  it was given or refused.
+- Shows the window for picking a file, asks the first time a program
+  reaches for something, and keeps what was given.
+- Handles the clipboard and dragging between windows.
+- Keeps a folder of settings for each person, under that person's lock.
+- Makes every save all or nothing, and keeps older versions of a person's
+  files.
+- Shares the processor fairly, and keeps one program's fault from harming
+  another.
+- Installs, updates and removes the program, with a snapshot before each
+  update.
+- Lists the program in the launcher and learns its file types from its
+  `Info` folder.
+
+What the developer must do, and how the program is held to it:
+
+| The developer                                   | How it is held                                              |
+| ----------------------------------------------- | ----------------------------------------------------------- |
+| Tells the library what is opened, closed and changed, and opens what a saved state lists | The build fails without it. The library compares what was reopened. |
+| Names every part of the interface a person can act on | The build fails. Display does not draw a part with no name. It is checked at install. |
+| Keeps the words a person sees out of the code   | The build fails. Display draws only words from language files. |
+| Hands Display the names in an area the program draws for itself | An area with no names is announced as unreadable, and that is recorded. |
+| Answers the system promptly                     | It is recorded, and counts toward being verified.           |
+| Gives back memory it can rebuild when asked     | It is recorded, and counts toward being verified.           |
+| Reads what an older version saved, or says it cannot | It is then given only what was open.                   |
+| Lets the program be ended at any moment         | xOS ends it without waiting.                                |
+| Lists in `Info` the larger things the program may want | It can never use one it has not listed.              |
+| Signs the program file                          | An update with another signature is refused.                |
+| Writes the list of what the program offers      | The lists are compared at install, before an update and after a rollback. |
+| Uses only what the library offers               | The kernel refuses a call that does not come through the library. |
+| Puts work with no window, or work that should hold less, in a background service | It is a separate program with its own capabilities. |
+
+How well a program saves is the developer's own. xOS makes sure that
+saving is provided. It cannot make sure that it is done well. What keeps
+a program from doing harm is not any of this. It is the program's
+capabilities, which hold however the program was built.
 
 ## Walking through it
 
 ### Starting the computer
 
 1. UEFI starts Starter. Starter lives in the one small part of the drive
-   that is not encrypted, because UEFI can start nothing else. Where
-   the computer has a security chip, the chip checks that Starter has
-   not been tampered with.
+   that is not encrypted, because UEFI can start nothing else. Where the
+   computer has a security chip, the chip checks that Starter has not
+   been tampered with.
 2. Starter shows the sign-in screen, with the names of the people who use
    the computer. The rest of the drive is still locked.
 3. A person signs in. Their password, together with the security chip
-   where there is one,
-   unlocks the drive.
+   where there is one, unlocks the drive.
 4. Starter reads xOS's own filesystem. From `/System` it loads the
    kernel, the library, Supervisor, the driver for the drive, and
    Filesystem. It puts the kernel in memory, makes its first map of
@@ -207,9 +545,9 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 1. In Files, the person opens a document.
 2. That counts as the person picking the file. xOS finds the program set
-   as that person's default for the file's type. If there is none, it asks
-   which to use.
-3. Supervisor starts the program, with its five connections.
+   as that person's default for the file's type. If there is none, it
+   asks which to use.
+3. Supervisor starts the program, with its five capabilities.
 4. Access adds that one file to what the program has been given, and
    tells Filesystem. No new connection is needed: the program has been
    connected to Filesystem since it started.
@@ -224,28 +562,32 @@ person acted. There are two exceptions, and both are fixed by what is in
 1. A program asks Access for the camera.
 2. Access checks the program's `Info` folder. If the camera is not listed
    there, the answer is no and the person is never asked.
-3. If it is listed and this is the first time, Access asks the person, and
-   remembers the answer.
+3. If it is listed and this is the first time, Access asks the person,
+   and remembers the answer.
 4. If the answer is yes, the kernel connects the program to the camera's
    driver.
 
 ### Running out of memory
 
-1. Parking sees that memory has run out. It first asks programs to give
-   back memory they can rebuild.
-2. If that is not enough, it picks the program holding the most memory,
-   even where that is the program in use. It leaves out drivers, services
-   and any program the person has listed as an exception.
+1. Parking learns that memory has run out.
+2. It picks the program holding the most memory, even where that is the
+   program in use. A program and its background services count as one.
+   It leaves out drivers, services and any program the person has listed
+   as an exception.
 3. That program's saved state is already on the drive. The library wrote
    it five seconds after each change, and at once when the person
    switched away. It is in
-   `/Programs/<program>/Settings/<person>/Saved/`, inside the one folder a
-   program can always write to.
-4. The program is ended, and its memory is freed. The kernel does nothing
-   it would not do for any program that ends.
+   `/Programs/<program>/Settings/<person>/Saved/`, inside the one folder
+   a program can always write to.
+4. The program is ended, and its background services with it. Its memory
+   is freed. The kernel does nothing it would not do for any program that
+   ends.
 5. The program's window closes. Display shows a notification that says
    what happened and offers to reopen it.
 6. Reopening starts the program, and it picks up from what it saved.
+7. If every program left is an exception, nothing is parked. The program
+   asking for more memory is refused, and a notification says that
+   memory is full and names the exceptions holding it.
 
 ### A driver crashing
 
@@ -261,11 +603,11 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 ### Installing a program
 
-1. An administrator opens a program file. If the program has a background
-   service it wants to be connected to, the administrator is asked about
-   that now, and not again later.
+1. An administrator opens a program file. If the program has background
+   services, or other things that are asked about at install, the
+   administrator is asked about them now, and not again later.
 2. Trusting the file, this first time, is the administrator's judgment.
-   Updates checks what the file itself shows, and unpacks it into a new
+   What the file itself shows is checked, and it is unpacked into a new
    folder in `/Programs`.
 3. The launcher finds it there by its `Info` folder. The file types it
    understands are read from the same place.
@@ -280,13 +622,13 @@ person acted. There are two exceptions, and both are fixed by what is in
 1. The person reopens a program that was parked. It may have been parked
    a moment ago, or before the computer was last restarted, or before xOS
    was last updated. It makes no difference.
-2. Supervisor starts the program, with its five connections, as it starts
-   any program.
-3. The program's capabilities are still there. Access has kept them, so
-   the files it had open are files it may open again.
+2. Supervisor starts the program, with its five capabilities, as it
+   starts any program.
+3. The program's other capabilities are still there. Access has kept
+   them, so the files it had open are files it may open again.
 4. The library hands the program its saved state. The program opens what
-   it lists, drafts of unsaved work included, and the library puts the
-   interface back exactly as it was.
+   it lists, and the library puts the interface back exactly as it was.
+   A draft of unsaved work comes back with the document it belongs to.
 5. If the program was updated in between and cannot read the exact part,
    it is given only what was open. The same happens when a program that
    crashed crashes again on being reopened.
@@ -296,13 +638,19 @@ person acted. There are two exceptions, and both are fixed by what is in
 ## Gaps
 
 What the design still lacks is listed in
-[OpenDecisions.md](OpenDecisions.md). Two of its items are why something
-is missing from the walk-throughs above:
+[OpenDecisions.md](OpenDecisions.md). Three of its items shape this
+document:
 
+- Many jobs are given to "xOS" in the outline without a part being named:
+  who shows a system prompt, who asks for a program to be started, who
+  carries out signing out and shutting down, who makes and sends
+  snapshots, and others. They are gathered under
+  [Who does what](OpenDecisions.md#who-does-what), and no part above is
+  given them until the owner decides.
 - No walk-through shows the kernel's own records reaching Logging. A
-  program's records go through the library, down the connection every
+  program's records go through the library, by the capability every
   program starts with. The kernel is not a program and has no such
-  connection.
+  capability.
 - No walk-through shows the Debugger at work. Only the kernel can stop a
   program or see its memory, so the Debugger needs something from the
   kernel, and what that is has not been decided.

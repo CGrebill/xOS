@@ -13,6 +13,7 @@ today, which the owner has not yet confirmed or changed.
 ## Contents
 
 - [Found in the final review](#found-in-the-final-review)
+- [Found in the second review](#found-in-the-second-review)
 - [License](#license)
 - [Hardware](#hardware)
 - [Starter](#starter)
@@ -47,6 +48,156 @@ since been decided and is in the outline. What follows is what is left.
   five capabilities, where on other systems they hold nothing. It is
   written in C++ and expects a system xOS does not provide. It is settled
   when the browser is built, in stage 16.
+
+## Found in the second review
+
+Seven readers went through all the documents again. What needed no
+decision was put right. What follows needs the owner. Each item says what
+is not settled, and not how to settle it.
+
+### What Display draws
+
+- Which part draws a window's frame and its four buttons, and takes the
+  clicks on them.
+- Which part draws search over the screen, and Settings over a program.
+- How the library learns what it needs in order to draw and to save: the
+  person's look, language and time zone, the environment's rules, how the
+  program last ended, that it is about to be ended, and that memory is
+  wanted back. A program starts connected to none of the parts that know.
+- Whether a privileged control counts when it has only just appeared,
+  moved, or been made as large as the window, and whether a drop counts
+  on a window moved under the file.
+- How a link inside flowing text, such as a mail with forty links, is
+  shown and clicked.
+- Whether a copy needs the person's act as a paste does, and whether a
+  person is told when a program pastes.
+- What on the screen is reserved for xOS: a program's real name on its
+  window and its notifications, filling the screen, and a program named
+  and drawn like one of xOS's own.
+- What the screen reader says to tell xOS's own prompts from a program's.
+- What a program hands over for an area it draws for itself: its text,
+  and its own part of where the person was.
+- How Settings and the program it is open over talk, and how a running
+  program learns that one of its settings changed.
+- Whether the Debugger can be pointed at one of xOS's own services.
+
+### Files
+
+- Whether a person can pick `/System`, or a program's `Data`, `Info`,
+  `Access` or `Logs`, or a folder of another person's, for a program.
+- What the 30 days do to a folder picked as a standing place, to a file in
+  a saved state or with a draft, and to a background service's folder.
+- How one file refers to another, as a project refers to its clips, and
+  how a program is given those files.
+- How a background service is given one of a person's files, and whether
+  it shares a folder with its program.
+- What brings a background service back after it crashes or its program
+  is parked, and whether it can ask to be started at a set time.
+- How long a file opened in another program stays with that program.
+- Which types a program may put on a file it writes, which part marks an
+  arriving file as `Data`, and how a program learns the ending for a
+  type when it sends a file out.
+- Whether the saved state, drafts, Access's record and xOS's records
+  count toward a program's limit on the drive, and whether the limit is
+  for each person.
+- Where a program keeps what is for the whole computer.
+- What shows that a file has work in a draft that is not yet in it.
+- How a file written over hours is kept if the power goes, how versions
+  of very large files are limited, and what is freed first when space
+  runs low.
+- What deleting a file does, and whether it can be undone.
+- How damage to what is on a drive is noticed, in a file and in a backup.
+- Whether a file or folder keeps its identity when it is restored, and
+  whether an identity on a removable drive is believed.
+- Which part tells what format a drive is in, and which lays out a new
+  drive.
+
+### Programs
+
+- What a program started by another is handed, what it gives back, when
+  it is ended, and whether it has a window or provides saving.
+- Which part starts a program that extends another, and whether it counts
+  with the program it extends.
+- Whether a program can run twice for one person, and what happens when a
+  file is opened for a program that is already running.
+- What a copy of a background service starts with, and what becomes of
+  what a copy is given.
+- What the verified mark rests on, for a program that is never parked,
+  and given that the library's own record is the program's word.
+- Whether the Browser is updated only with xOS, when its engine needs a
+  fix every week or two.
+- What a program's notification can carry, and what a click on it does.
+- What kinds of setting a program can describe beyond fixed choices, and
+  whether a control's remembered value is a setting.
+- Whether a program can say which kinds of link it opens, so that
+  something can come back to it from the Browser.
+- What a program with very large documents hands the library.
+- Which part holds controllers and other input, and what keeps the
+  screen from locking.
+- Whether two programs on one computer can reach each other through
+  Network.
+- Whether Logs can save a program's records as a file.
+- What becomes of each person's `Settings` when an administrator
+  overrides a signature that does not match.
+- How a program that has just been built is run and debugged. It waits
+  until the IDE is built.
+
+### People, keys and starting
+
+- Whether a second copy of the recovery key can be made, and what the
+  installer does on a stick that already holds another installation's
+  key.
+- What sits on Starter's unencrypted part of the drive, which part writes
+  it, and how it is written safely.
+- What keeps `/System` as it was while xOS is not running, given that any
+  one person's password opens the drive.
+- What tells a person that the sign-in screen is the real Starter's.
+- What stops an older Starter or an older xOS from being started, and
+  what orders the namings of a new signing key.
+- Whether the time from the network is trusted for expiry and for how
+  long records are kept.
+- What keeps the record of an administrator's reach until the person has
+  seen it, and what the Terminal is refused.
+- Which part checks that a person is an administrator, for each thing
+  only an administrator can do, and whether every confirmation is
+  decided by Access.
+- How a second person uses a computer that the first has locked, and
+  whether an administrator can confirm inside another person's session.
+- What works while the screen is locked, and whether signing out always
+  clears the history of the clipboard.
+- How the work of a backup is split between Backup, Backup Sender and
+  Filesystem, whether a send picks up where it stopped, and when a
+  backup is made without being asked.
+- How the installer's work is split among the services, whether one copy
+  of FAT Filesystem serves both Starter's part and a removable drive,
+  and whether the recovery key is locked with a passphrase unless that
+  is switched off.
+- What Recovery runs as with nobody signed in.
+- Whether an update to xOS is all or nothing.
+- How far back a rollback can go once stored forms have been converted,
+  and whether a restart counts as the power cycle.
+- Whether Repair can be asked for, and what it offers when the fault is
+  a driver or a setting.
+- What is added to the kernel: powering off and restarting, writing the
+  firmware's storage for another part, watching Supervisor, and learning
+  the exceptions and the reserve from Resources.
+- Whether Updates and Search read what they are given through a helper
+  that holds nothing.
+- Which driver wins when two claim one device, what an administrator is
+  told a device means, and whether one USB driver serves both the
+  keyboard and storage.
+- Which part does each of these: working out what starts at sign-in,
+  holding the list of what to reopen after an update, notifying when the
+  kernel ends a program itself, reminding of a recovery drive, removing
+  a person from backups, and telling which people have anything in a
+  program that is being removed.
+- What giving a folder a new key means when an administrator steps down,
+  and whether the recovery key and the backup's key are made new too.
+- Whether a service copies a small message before it checks it.
+- What happens to a program that is sending as its capability is
+  revoked, and whether a window's picture is frozen like a file.
+- Whether every program's library draws through the graphics card. It is
+  settled in stage 15.
 
 ## License
 

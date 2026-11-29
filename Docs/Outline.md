@@ -946,6 +946,10 @@ What it cannot do:
   start, the start before failed.
 - A person who is not an administrator is told that xOS could not start
   and that an administrator is needed, and can only shut down.
+- Repair's choices for an administrator are to roll back and restart, to
+  try starting again, and to shut down.
+- Supervisor tells the kernel that the desktop is up, once the
+  environment has started, and the kernel clears the note.
 - Only an administrator can roll back. Starter does not do it, since
   Starter never writes.
 - The Starter from before the update is kept beside the current one, so
@@ -1252,7 +1256,9 @@ What it cannot do:
 - Recovering is done from Recovery, started from a USB drive. Recovery is
   a full copy of xOS with a usable desktop, in the way a Linux USB drive
   can be started into a whole working system.
-- From Recovery a person can:
+- Without the recovery key, Recovery is a working desktop with nobody
+  signed in. The computer's own drive stays locked and out of reach.
+- With the key, Recovery opens the drive, and a person can:
   - set new passwords;
   - roll back to a snapshot;
   - install xOS again while keeping their files;
@@ -1360,7 +1366,10 @@ What it cannot do:
   close it.
 - A background service is started in one of two ways: its own program
   asks for it, through Access, or it starts when the person signs in,
-  where the person has allowed that.
+  where the person has allowed that. It is never started any other way.
+- A background service never causes a system prompt. One that reaches
+  for something it has not been given is refused, and the person is
+  asked the next time they use its program.
 
 ### Installing, updating and removing
 
@@ -1454,8 +1463,10 @@ What it cannot do:
   to a program or to xOS, and after xOS is rolled back.
 - Before an update that would leave some program's needs unmet, xOS tells
   the administrator which programs will stop working, and with what.
-- A program whose needs are not met is not started. xOS says what is
-  missing, and offers to roll the program back to its own snapshot.
+- A program whose needs are not met is not started. Updates does the
+  comparing and marks the program. Access then refuses to have it
+  started, says what is missing, and offers to roll the program back to
+  its own snapshot, which Updates carries out.
 - The library's own file is in the same form as a program's.
 - When a program's `main` comes back, the whole program ends, its other
   threads with it.
@@ -1582,6 +1593,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
   Manager in Windows has one for services: what each is and whether it
   is running. An administrator can step in there by hand, to start, stop
   or restart one. Activity only asks. Supervisor does it.
+- Every driver and service can be restarted from there. Stop is refused
+  for the services xOS cannot run without: Supervisor, Access,
+  Filesystem, Display, Accounts, Resources and Logging.
+- Activity has a tab that watches resources: how much of each is in use,
+  drawn as graphs over time.
 - Activity is where a person parks or closes a program by hand.
 
 ## Web browser
@@ -1741,9 +1757,16 @@ xOS ships with these programs. They live in `/Programs` like any other:
   Restart and Shut Down. The environment shows it.
 - Accounts owns the session: signing in and out, Lock, and locking after
   the set time.
-- Supervisor carries out Restart and Shut Down. It starts everything, so
-  it stops everything, in order, and leaves the mark of a proper
-  shutdown.
+- Supervisor carries out Restart, Shut Down and Sleep. It starts
+  everything, so it stops everything, in order, and leaves the mark of a
+  proper shutdown. Before Sleep, Accounts locks.
+- What starts when a person signs in goes through the one door: Accounts
+  tells Access which programs start, and Access asks Supervisor. After
+  Hibernate, Resources has the list of what it parked, and asks Access
+  the same way.
+- The sign-in screen shown once xOS is running, after a person has signed
+  out, is decided by Accounts and drawn by Display, with the Meta key and
+  P before the password.
 - Resources does the parking for Hibernate, and for a window's Park
   button.
 - Lock covers the screen and asks for the person's password before

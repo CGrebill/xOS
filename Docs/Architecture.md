@@ -126,10 +126,8 @@ in `/System` or ships with xOS, not by anything a program can ask for:
 
 ## What each part does and does not do
 
-Each entry is taken from the outline. A job that the outline gives to
-"xOS" without naming a part is not put under any part here. Those jobs
-are listed in the open decisions, under
-[Who does what](OpenDecisions.md#who-does-what).
+Each entry is taken from the outline. Every job has one part that does
+it. Where two parts share one, the entry says how the work is split.
 
 ### Starter
 
@@ -252,8 +250,13 @@ Does:
   waiting a little longer each time.
 - Restarts a driver or a service that Resources finds over the limit on
   memory its `Info` folder states.
-- Carries out Restart and Shut Down: it stops everything, in order, and
-  leaves the mark of a proper shutdown.
+- Carries out Restart, Shut Down and Sleep: it stops everything, in
+  order, and leaves the mark of a proper shutdown.
+- Tells the kernel that the desktop is up, once the environment has
+  started.
+- Starts, stops or restarts a driver or a service when an administrator
+  asks in Activity. It refuses to stop the services xOS cannot run
+  without.
 
 Does not:
 
@@ -289,6 +292,8 @@ Does:
 - Records each capability given or refused.
 - Refuses to start the Terminal or the Debugger for anyone who is not an
   administrator.
+- Refuses to have a program started whose needs are not met, says what is
+  missing, and offers the roll back, which Updates carries out.
 - Can tell a folder put into `/Programs` by hand, since nothing was
   agreed for it, and has it checked and asked about before it first
   starts.
@@ -388,7 +393,8 @@ Does:
 - Picks the program holding the most memory, counting a program and its
   background services as one, and has it ended. That is parking.
 - Leaves out drivers, services and any program listed as an exception.
-- Does the parking for Hibernate, and for a window's Park button.
+- Does the parking for Hibernate, and for a window's Park button. After
+  Hibernate it asks Access to have what it parked started again.
 - Asks programs to give back memory they can rebuild, and records whether
   each did.
 - Keeps the memory xOS reserves for itself.
@@ -453,7 +459,10 @@ Does:
 - Keeps the names of the people and the keyboard layout in step on
   Starter's part of the drive.
 - Owns the session: signing in and out, Lock, and locking after the set
-  time.
+  time. It decides the sign-in screen shown after a person signs out,
+  and Display draws it.
+- Tells Access which programs start when a person signs in.
+- Holds each person's choice of environment.
 - Checks a password while xOS is running: at Lock, on waking from Sleep,
   and where an administrator confirms.
 
@@ -527,8 +536,9 @@ and ships with the capabilities its job needs.
 - **Activity** is the window onto Resources. It shows what is running,
   each copy of a background service separately, what each program really
   costs, how much each device is being used, and whether a program is
-  verified. It lists the drivers and services, where an administrator
-  can ask for one to be started, stopped or restarted.
+  verified. It draws how much of each resource is in use as graphs over
+  time. It lists the drivers and services, where an administrator can
+  ask for one to be started, stopped or restarted.
 - **Backup** asks Filesystem for a snapshot when a backup is made, does
   all the sending to another drive, and brings things back.
 - **Logs** shows a person the records of their own programs, and shows an
@@ -548,25 +558,31 @@ Does:
 - Shows in the system tray while it runs, unless an administrator agreed
   at install that it need not. It always shows in Activity.
 - Starts when its program asks Access for it, or when the person signs
-  in, where that was allowed. It closes itself when it has finished.
+  in, where that was allowed, and in no other way. It closes itself when
+  it has finished.
 
 Does not:
 
+- Cause a system prompt. One that reaches for something it has not been
+  given is refused, and the person is asked when they next use its
+  program.
 - Have to provide saving. When its program is parked, or its person signs
   out, it is ended, and it starts clean the next time.
 
 ### Recovery and the installer
 
 - Recovery is a full copy of xOS, with a usable desktop, started from a
-  USB drive. From it an administrator sets new passwords, rolls back to
+  USB drive. Without the recovery key nobody is signed in, and the
+  computer's own drive stays locked. With the key an administrator sets
+  new passwords, rolls back to
   a snapshot, installs xOS again while keeping files, restores from a
   backup, and ties a drive to a new computer. It is the only place the
   recovery key is accepted.
 - Repair, a much smaller recovery program, is built into xOS as a
   service. Starter starts it,
   from the snapshot taken before the last update, when xOS could not
-  start. It offers an administrator a few choices, one of which is to
-  roll back and restart.
+  start. It offers an administrator three choices: to roll back and
+  restart, to try starting again, and to shut down.
 - The installer starts from a USB drive. It asks which drive to install
   on, for the first person's name and password, and for the keyboard
   layout. It writes only to the drive that is picked, and puts the
@@ -747,15 +763,9 @@ capabilities, which hold however the program was built.
 ## Gaps
 
 What the design still lacks is listed in
-[OpenDecisions.md](OpenDecisions.md). Two of its items shape this
+[OpenDecisions.md](OpenDecisions.md). One of its items shapes this
 document:
 
-- Many jobs are given to "xOS" in the outline without a part being named:
-  who keeps each person's key, who does the work around installing and
-  removing a program, who makes and sends snapshots, who writes each
-  record, and others. They are gathered under
-  [Who does what](OpenDecisions.md#who-does-what), and no part above is
-  given them until the owner decides.
 - No walk-through shows the Debugger at work. Only the kernel can stop a
   program or see its memory, so the Debugger needs something from the
   kernel, and what that is has not been decided.

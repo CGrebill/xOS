@@ -12,7 +12,6 @@ today, which the owner has not yet confirmed or changed.
 
 ## Contents
 
-- [Who does what](#who-does-what)
 - [License](#license)
 - [Hardware](#hardware)
 - [Starter](#starter)
@@ -27,46 +26,6 @@ today, which the owner has not yet confirmed or changed.
 - [Updating xOS](#updating-xos)
 - [Building xOS](#building-xos)
 - [Areas not yet discussed](#areas-not-yet-discussed)
-
-## Who does what
-
-The outline gives each of these jobs to "xOS", or describes it without
-saying which part does it. Each needs a part named, so that no two parts
-share a job without a stated reason. Until the owner decides,
-[Architecture.md](Architecture.md) puts none of them under any part.
-
-### System prompts and passwords
-
-- Whether a system prompt can appear when the person has done nothing, as
-  when a background service started at sign-in reaches for something for
-  the first time.
-
-### Starting and ending programs
-
-- By what route the start at sign-in, and Hibernate bringing programs
-  back, have programs started.
-
-### The session and power
-
-- Which part carries out Sleep.
-
-### People and keys
-
-- Which part shows the sign-in screen once xOS is running, after a person
-  signs out.
-
-### Installing, updating and removing
-
-- Which part refuses to start a program whose needs are not met, and
-  offers to roll it back.
-
-### Recovering
-
-- What Repair's choices are besides rolling back, and which part tells
-  the kernel that the desktop is up, so that the note is cleared.
-- What Recovery, as a full copy of xOS started from a USB drive, runs as:
-  who the person is, and what of the installed xOS it can reach without
-  the key.
 
 ## License
 
@@ -204,8 +163,6 @@ share a job without a stated reason. Until the owner decides,
 
 ## Memory
 
-- Which drivers and services an administrator can stop by hand in
-  Activity, since stopping some of them would stop the computer.
 - How much memory xOS keeps reserved. The number waits until stage 10 is
   built and it can be measured.
 - Whether an exception from parking is set for the whole computer or by

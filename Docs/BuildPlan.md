@@ -303,8 +303,6 @@ desktop has, so these drivers are written once and serve both.
 - What a driver's or a service's `Info` contains and how it is written.
 - How the records are read before there is a desktop to show them on, and
   before there is a filesystem to keep them in.
-- Everything under "Who does what" in the open decisions that concerns
-  starting and ending programs.
 
 **Done when.** Keys typed reach a test program, a block of the drive can be
 read and written, and a driver stopped on purpose comes back by itself,
@@ -425,8 +423,6 @@ as it was. A program that provides no saving does not build.
   notification pane and the sign-in screen.
 - What the two environments are called, where the system tray sits in
   each, and how an environment and Display talk.
-- Everything under "Who does what" in the open decisions that concerns
-  system prompts, passwords, the session and the desktop.
 
 **Done when.** A person signs in, starts a program from the launcher,
 switches environment without signing out, and the program can open a file
@@ -481,8 +477,6 @@ network, in stage 13.
 - Whether an unverified program is held back in any way.
 - The wording of the exception for xOS's library, what the SDK holds
   besides the library, and what a restart for an update brings back.
-- Everything under "Who does what" in the open decisions that concerns
-  installing, updating, removing and records.
 - Where a program says which version of the SDK it was built with, and
   the form of the lists of what a program offers and what it needs.
 - The first set of terminal commands.
@@ -540,8 +534,9 @@ brings back everything that was open.
 
 **Builds.**
 
-- Search, an xOS service: opened with Meta and Space, drawn over the screen, covering
-  programs, settings, and files by name, metadata and content.
+- Search, an xOS service: opened with Meta and Space, drawn over the
+  screen, covering programs, settings, and files by name, metadata and
+  content.
 - Converter: reading drives in other systems' formats, and giving files
   their type on the way in and an extension on the way out.
 - Backup: making a backup, which is a snapshot, of everything or of what
@@ -556,8 +551,6 @@ brings back everything that was open.
 - How search reads inside a file whose format belongs to one program.
 - Which other systems' formats Converter reads first, and whether it can
   be set to convert without being asked each time.
-- Everything under "Who does what" in the open decisions that concerns
-  snapshots and backups.
 - How the Debugger pauses a program and looks inside it, and what small
   addition to the kernel that needs.
 
@@ -589,10 +582,10 @@ encrypted.
 - The `All Users` place in Files, seen only by administrators.
 - `/System` closed to anyone who is not an administrator.
 - Recovery: a full copy of xOS with a usable desktop, started from a
-  USB drive in the format UEFI reads, and the recovery key beside it, which is tied to the
-  installation and not to the computer. From it: setting new passwords,
-  rolling back to a snapshot, installing xOS again while keeping files,
-  and restoring from a backup.
+  USB drive in the format UEFI reads, and the recovery key beside it,
+  which is tied to the installation and not to the computer. From it:
+  setting new passwords, rolling back to a snapshot, installing xOS
+  again while keeping files, and restoring from a backup.
 - The installer writing the recovery key to the USB drive it was started
   from, a new recovery drive made from the settings, and Access refusing
   to hand the key to any program.
@@ -600,11 +593,6 @@ encrypted.
 - The installer: started from a USB drive, asking for the drive, the
   first person and the keyboard layout, and warning once where the
   computer has no security chip.
-
-**Decide first.**
-
-- Everything under "Who does what" in the open decisions that concerns
-  people and keys, and which part writes a recovery drive.
 
 QEMU can stand in for the security chip, so all of this is built and
 tested there first.

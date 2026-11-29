@@ -322,8 +322,8 @@ Once xOS has its own filesystem:
 - The kernel starts the first programs, the ones it is handed as it
   starts, and no others. From there on, starting programs is Supervisor's.
 - Access is the one door for having a program started. The launcher,
-  Files, search and a notification's offer to reopen all ask Access, and
-  Access asks Supervisor.
+  Files, search, a notification's offer to reopen, and a program that may
+  start another all ask Access, and Access asks Supervisor.
 - Access also works out which program opens a file, asks where there is
   no default, and has a link or a file opened in another program.
 - Supervisor gives every program the five capabilities it starts with. A
@@ -331,7 +331,7 @@ Once xOS has its own filesystem:
   checked xOS's signature at install.
 - Each time Supervisor has something started, it tells the kernel whether
   it is a part of xOS, which sets its level, and which program a
-  background service counts with.
+  background service, or a program started by another, counts with.
 - Before Access is running, Supervisor makes the connections the first
   parts need.
 - Every request to end a program goes to Supervisor. Display asks when a
@@ -1587,10 +1587,22 @@ What it cannot do:
   service: a program in its own right, with its own folder and its own
   capabilities, that belongs to the program it came with. While it runs
   it shows in the system tray.
-- Tools that start one another, as a build tool starts a compiler, have
-  no place on xOS yet, since no program can start another of its own
-  accord. That is left until after the stages of the build plan. Until
-  then xOS is developed on another system.
+- A program can ask Access to have another program started, and
+  Supervisor starts it. Tools that start one another, as a build tool
+  starts a compiler, have their place on xOS this way.
+- A program names in its `Info` folder the programs it may start. An
+  administrator is asked when the program is installed, as one of the
+  things in the system prompt at install.
+- A program started by another counts with the one that started it: for
+  the share of the processor, for memory and for parking. Activity shows
+  it under that program.
+- Starting a program does not connect the two. They can pass contents
+  only where they are connected as programs that work together are.
+  Capabilities never pass.
+- Access refuses here what it refuses anywhere. The Terminal and the
+  Debugger are started only for an administrator.
+- xOS itself is developed on another system until the tools that build
+  it have been brought over to xOS.
 - A program that wants a part of its work to hold less than the program
   itself holds puts that part in a background service. Nothing else in
   xOS runs as a separate part of a program.

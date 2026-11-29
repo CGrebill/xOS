@@ -188,7 +188,8 @@ Does:
 - Keeps the keys to the drive, and the key of the person signed in, and
   gives them to Filesystem and nothing else.
 - Is told by Supervisor which programs are parts of xOS, and which
-  program a background service counts with.
+  program a background service, or a program started by another, counts
+  with.
 - Refuses a call that does not come through the library, and stops a
   program that asks for what it does not offer.
 - Keeps a program's runnable code fixed, keeps memory from being writable
@@ -272,7 +273,8 @@ Does:
   parks one, from Activity and the Terminal when a person closes one by
   hand, and from Accounts when a person signs out.
 - Tells the kernel, each time it has something started, whether it is a
-  part of xOS and which program a background service counts with.
+  part of xOS, and which program a background service, or a program
+  started by another, counts with.
 - Matches each device to its driver, by the list of devices in the
   driver's `Info` folder.
 - Asks each driver and service for a sign of life, and treats one that
@@ -316,7 +318,8 @@ Does:
   the system prompt.
 - Is the one door for having a program started. The launcher, Files,
   search and a notification's offer to reopen ask Access, and Access asks
-  Supervisor.
+  Supervisor. A program can ask too, for a program its `Info` folder
+  names and an administrator agreed to at install.
 - Works out which program opens a file, asks where there is no default,
   and has a link or a file opened in another program.
 - Keeps the record of who has been given what, inside each program's
@@ -779,6 +782,7 @@ What the developer must do, and how the program is held to it:
 | Provides a way to reopen and remove a draft     | It is a rule for developers.                                |
 | Runs only when needed                           | Activity shows what it uses, and the scheduler holds what is not in use to one tenth. |
 | Says in `Info` where its updates come from      | Updates looks there.                                        |
+| Names in `Info` the programs it may start        | An administrator is asked at install. What it starts counts with it. |
 | Puts work with no window, or work that should hold less, in a background service | It is a separate program with its own capabilities. |
 
 How well a program saves is the developer's own. xOS makes sure that

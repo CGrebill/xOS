@@ -489,6 +489,8 @@ files.
   only what was open.
 - Connecting a program to its background services, or to a program that
   extends it, with the system prompt shown at install.
+- A program having another started, through Access, and the one started
+  counting with the one that started it.
 - Counting a program and its background services as one, for the share
   of the processor and for memory. Several copies of one background
   service running at once.
@@ -783,6 +785,6 @@ These are decided, or wanted, but nothing above waits on them:
 - The region, and changing the way dates and times are shown.
 - Graphics cards other than the one in the real desktop.
 - The compatibility program built on Wine. It is a separate project.
-- A place for tools that start one another, so that xOS can be developed
-  on xOS.
+- The tools that build xOS brought over to xOS, so that xOS can be
+  developed on xOS.
 - The IDE, one of the built-in programs.

@@ -197,10 +197,8 @@ since been decided and is in the outline. What follows is what is left.
 - A program rolled back onto saves that its newer version wrote. The
   number on a stored form is decided for xOS's own parts and not for
   programs.
-- Whether a program can ask Access to have another program started, with
-  Supervisor starting it, and on what terms. Tools that start one
-  another, as a build tool starts a compiler, wait on this, and so does
-  how the IDE runs the SDK's tools.
+- How the IDE works with a compiler from another author, since xOS's own
+  programs cannot be extended. It waits until the IDE is built.
 
 ### The executable file and the library
 

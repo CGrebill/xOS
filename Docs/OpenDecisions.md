@@ -50,10 +50,6 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 6, the filesystem
 
-- **Starter's keyboard layouts and xOS's own.** Starter's layouts are
-  used by nothing else, and xOS has layouts of its own. Nothing says how
-  the two are kept the same, so that a password set inside xOS is typed
-  the same way at the sign-in screen.
 - **The rest of rolling back.** A program updated since an update to xOS
   may need a newer xOS than the one rolled back to. That holds for the
   built-in programs too, since each is updated on its own. Nothing says
@@ -100,15 +96,13 @@ built until it is settled. Each item says what pulls against what.
   with the security chip. A motherboard that fails, a chip that is
   cleared or a firmware that is changed then leaves the only key on a
   drive that will not open.
-- **Whether a security chip is required.** The design leans on one
-  throughout. The hardware it requires is x86-64-v3 and UEFI.
+- **The warning where there is no security chip.** xOS warns. Nothing
+  says when, or how often.
 - **Backups.** Nothing says what Backup backs up: a person's own files,
   and whether their settings for each program, drafts included, go with
   them. Nothing says whether a backup drive is encrypted or what
   opens it. Backups are the answer to a failed computer, and are in a
   format only xOS reads.
-- **A drive in a new computer.** The recovery key opens the drive
-  anywhere. Nothing ties the drive to the new computer's chip afterwards.
 
 ### Before stage 16, the browser
 

@@ -83,6 +83,8 @@ xOS is a modern operating system for a modern computer.
   IOMMU. A fast device writes straight into memory without the processor
   checking each write. With the fence, the kernel limits each device to
   the memory its driver has been given. xOS does not start without it.
+- xOS does not require a security chip. It uses one where the computer
+  has one, and warns where it has none.
 
 ### The first real computer
 
@@ -762,6 +764,9 @@ What it cannot do:
   only in this computer and only when nothing has been tampered with. The
   one other way in is the recovery key, which opens the drive in any
   computer: see [Recovery](#recovery).
+- In a computer with no security chip, the drive is opened by the
+  password alone, and nothing checks that Starter has not been tampered
+  with. xOS warns of this.
 - Each person's folder in `/Users` has its own lock on top of that. It is
   encrypted with that person's password and stays locked until they sign
   in, even while someone else is using the computer.
@@ -795,6 +800,8 @@ What it cannot do:
   the sign-in screen is the password that was set. Nothing but Starter
   uses them. Which layout is in use is kept there, unencrypted, and the
   sign-in screen shows it.
+- Starter's layouts and xOS's own are two copies, made from one list when
+  xOS is built, so that they cannot differ.
 
 ### Snapshots
 
@@ -1106,6 +1113,9 @@ What it cannot do:
 - The USB drive is in the format UEFI reads, so that any computer can
   prepare one, from the environment and a copy of the key.
 - The same USB drive can serve as the installer.
+- After the recovery key has opened a drive in a different computer, the
+  recovery environment offers to tie the drive to that computer's
+  security chip, so that it starts there without the recovery drive.
 - Recovery cannot be done from inside the installed xOS while it is
   running. The computer is started from the recovery drive.
 - Only an administrator makes a recovery key, and recovering the system is

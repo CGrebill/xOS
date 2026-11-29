@@ -538,7 +538,8 @@ encrypted.
 
 - Encryption of the whole drive.
 - Signing in before xOS starts: Starter shows the sign-in screen and
-  unlocks the drive, with the security chip taking part. Starter's own
+  unlocks the drive, with the security chip taking part where there is
+  one, and a warning where there is none. Starter's own
   keyboard layouts, with the one in use shown on the sign-in screen.
 - A separate lock for everything that is one person's, with administrators
   holding a key to each. Handing the keys to a new administrator, and

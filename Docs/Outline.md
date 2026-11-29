@@ -1191,6 +1191,11 @@ What it cannot do:
   program that opens it. Opening it in the file manager converts it.
 - The conversion program takes a whole folder at once, as the contents of
   an archive need.
+- A setting has files converted as they arrive, without the person being
+  asked each time. It is off on a new installation.
+- The first formats of other systems that the conversion program reads
+  are FAT32 and exFAT, which USB drives, cameras and phones use. NTFS
+  comes second, for reading only. Writing to NTFS is left out.
 
 ## Users
 
@@ -1685,6 +1690,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   program.
 - Supervisor tells the environment which background services are
   running, for the system tray.
+- In Taskbar the system tray sits at the right-hand end of the taskbar.
+  In Dock it sits at the right-hand end of the menu bar.
 - Only the environment a person has chosen runs. Accounts holds the
   choice. Supervisor starts that environment when the person signs in,
   and swaps it when the choice is changed.
@@ -1756,9 +1763,27 @@ xOS ships with these programs. They live in `/Programs` like any other:
   Type:        files of one kind, as in  Type: Image  or  Type: PNG
   Inside:      files with these words inside them
   Changed:     files by when they were last changed
+  Created:     files by when they were made
   All Users:   for an administrator, every person's files and not only
                their own
   ```
+
+- `Changed:` and `Created:` take plain words or a date:
+
+  ```
+  Changed: Today
+  Changed: Yesterday
+  Changed: This Week
+  Changed: This Month
+  Changed: This Year
+  Changed: 2026-11-29
+  Changed: Before 2026-11-29
+  Changed: After 2026-11-29
+  ```
+
+- Search covers programs, settings and files. It does not cover what is on
+  the screen, so a program owes search nothing for an area it draws for
+  itself.
 
 - `Type:` takes a type or a subtype. `Type: Image` finds every image, and
   `Type: PNG` finds only those in that one format.

@@ -535,8 +535,9 @@ brings back everything that was open.
 - Search, an xOS service: opened with Meta and Space, drawn over the
   screen, covering programs, settings, and files by name, metadata and
   content.
-- Converter: reading drives in other systems' formats, and giving files
-  their type on the way in and an extension on the way out.
+- Converter: reading drives in FAT32 and exFAT first, and NTFS second for
+  reading only, and giving files their type on the way in and an
+  extension on the way out.
 - Backup: making a backup, which is a snapshot, of everything or of what
   is picked, and bringing things back from one. To another drive, all of
   it is copied the first time and after that only what has changed.
@@ -545,10 +546,7 @@ brings back everything that was open.
 
 **Decide first.**
 
-- What can follow the filter `Changed:`.
 - How search reads inside a file whose format belongs to one program.
-- Which other systems' formats Converter reads first, and whether it can
-  be set to convert without being asked each time.
 - How the Debugger pauses a program and looks inside it, and what small
   addition to the kernel that needs.
 
@@ -697,6 +695,7 @@ advertisements blocked.
 These are decided, or wanted, but nothing above waits on them:
 
 - Bluetooth, the last driver in the order for the real desktop.
+- A driver for a USB camera.
 - Sleep, battery and the rest of power management.
 - The screen reader, larger text and high contrast.
 - Languages other than English.

@@ -18,7 +18,6 @@ today, which the owner has not yet confirmed or changed.
 - [Kernel](#kernel)
 - [Access control and message passing](#access-control-and-message-passing)
 - [Memory](#memory)
-- [Filesystem](#filesystem)
 - [Programs](#programs)
 - [Interface](#interface)
 - [Logging, tracing and debugging](#logging-tracing-and-debugging)
@@ -37,9 +36,6 @@ today, which the owner has not yet confirmed or changed.
 - What xOS does about processors that can be made to leak memory from one
   side of the wall between programs to the other. As first built it does
   nothing about them.
-- When a driver for a camera is written. The camera is the outline's
-  standing example of a capability, and no driver for one is in the order
-  of drivers or in any stage.
 
 ## Starter
 
@@ -157,12 +153,6 @@ today, which the owner has not yet confirmed or changed.
 - How much memory xOS keeps reserved. The number waits until stage 10 is
   built and it can be measured.
 
-## Filesystem
-
-- Which other systems' formats the conversion program reads first.
-- Whether the conversion program can be set to convert without being
-  asked each time.
-
 ## Programs
 
 ### The executable file and the library
@@ -186,16 +176,9 @@ today, which the owner has not yet confirmed or changed.
 ### Search
 
 - How search reads inside a file whose format belongs to one program.
-- What can follow `Changed:`.
-
-### Accessibility
-
-- What a program that draws for itself owes search, which cannot see
-  inside the blank area. A web page is drawn in one.
 
 ### The two environments
 
-- Where the system tray sits in each of the two environments.
 - How an environment and Display talk: how an environment learns which
   windows are open, and has its bars kept in front.
 

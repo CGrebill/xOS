@@ -424,7 +424,7 @@ What a program starts with:
 - A program starts with five capabilities and nothing else:
   - to read its own `Data` and `Info`;
   - to read and write the current person's folder inside its own
-    `Settings`;
+    `Settings`, all but the `Logs` folder in it;
   - to show its interface;
   - to talk to the one service that gives out capabilities;
   - to send records to Logging. It can only send. It cannot read anything
@@ -692,6 +692,9 @@ What it cannot do:
   saves and what each program saved of where it was, and their folder
   inside `/System/Settings`.
 - Administrators hold a key to every person's folder.
+- A shared item has a key of its own, which the people it is shared with
+  hold too. It stays where it is, in its owner's folder, and can be read
+  while its owner is signed out.
 - There is one exception to everything being encrypted. UEFI can only start
   a file from a small part of the drive that is not encrypted and is in a
   format UEFI dictates. Starter, the piece of xOS that shows the sign-in
@@ -703,6 +706,9 @@ What it cannot do:
 
 - A snapshot of the system is taken automatically before every update to
   xOS.
+- A snapshot covers xOS itself and nothing else: what is in
+  `/System/Data`. The settings, the people and the records are never
+  rolled back.
 - At startup there is a choice to roll back to a snapshot, for when an
   update has gone badly.
 - Snapshots follow the same rule as file versions. A new installation keeps
@@ -712,6 +718,9 @@ What it cannot do:
 ### File versions
 
 - Older versions of a file are kept automatically as the file is changed.
+- Only a person's own files, in `/Users`, are versioned. What xOS and
+  programs keep for themselves is not: saved states, drafts, records and
+  settings.
 - The settings hold a limit on how many versions of a file are kept. The
   limit can also be set to keep versions forever, or to keep none.
 - A new installation keeps three versions of a file.
@@ -759,6 +768,9 @@ What it cannot do:
       Logs/      that person's records for the program
   ```
 
+- `Logs` is closed to the program itself. Only Logging writes there, and a
+  person reads it through the Logs program.
+
 #### A person's folder
 
 ```
@@ -803,6 +815,13 @@ What it cannot do:
 - A person's system settings, such as their mode and their default
   programs, are kept in their own folder inside the system's settings. For
   example: `/System/Settings/User1/`
+- Access keeps its list of what each person's programs have been given
+  there too. It is under that person's lock, and goes when the person is
+  removed:
+
+  ```
+  /System/Settings/User1/Access/
+  ```
 
 #### The folders of drivers and services
 
@@ -904,7 +923,13 @@ What it cannot do:
   with one person or with everyone. It stays where it is, in its owner's
   folder, and the others can see that item and nothing else there. There is
   no separate shared folder.
-- An administrator can see every person's files.
+- An administrator can see every person's files. Day to day an
+  administrator sees only their own. Seeing another person's is a
+  deliberate step, and it is recorded. In search the step is a filter,
+  such as `All Users:`.
+- A person sees what others have shared with them as a list in the file
+  manager, so that they never see the names of the folders around a
+  shared item.
 - Removing a person removes everything of theirs in one go: their folder in
   `/Users`, their folder in `/System/Settings`, and their folder inside
   every program's `Settings`. Nothing is left behind.
@@ -1205,6 +1230,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   Type:        files of one kind, as in  Type: Image  or  Type: PNG
   Inside:      files with these words inside them
   Changed:     files by when they were last changed
+  All Users:   for an administrator, every person's files and not only
+               their own
   ```
 
 - `Type:` takes a type or a subtype. `Type: Image` finds every image, and

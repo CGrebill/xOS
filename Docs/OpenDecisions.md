@@ -50,13 +50,12 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 6, the filesystem
 
-- **The keys.** Each person's folder stays locked until they sign in.
-  Against that: a file shared in place sits inside its owner's locked
-  folder; an administrator can see and search everyone's files; and
-  nothing says whether an administrator's key is always in use or only on
-  a deliberate act. Making someone an administrator, and unmaking one, are
-  not covered either. This has to be settled before the layout on the
-  drive is.
+- **Making and unmaking an administrator.** A new administrator has to be
+  given a key to every person's folder, and is not signed in at the time,
+  since only one person is. An administrator who is unmade may still hold
+  the keys they had.
+- **How an administrator takes the deliberate step in the file manager.**
+  In search it is a filter. Nothing says what it is elsewhere.
 - **What Starter has to be able to do.** The kernel lives in `/System`, on
   the encrypted drive, and Starter shows the sign-in screen. So Starter
   needs to read xOS's own filesystem and unlock it, with no Filesystem
@@ -68,24 +67,14 @@ built until it is settled. Each item says what pulls against what.
 - **Who holds the keys when Filesystem restarts.** A service that crashes
   is restarted and carries on. Filesystem holds every key in its memory,
   and the password is gone by then.
-- **What a snapshot of the system covers.** `/System` holds xOS itself,
-  and also the settings, the people, the records and any driver installed
-  since. Rolling all of that back brings back old passwords and removed
-  people. Rolling back only xOS itself needs saying. Starter is outside
-  any snapshot. A program updated since may need a newer xOS than the one
-  rolled back to. Nothing says who may choose to roll back, or what shows
-  the choice.
-- **What counts as a change, for file versions.** Three older versions
-  are kept. The library writes saved states and drafts every five seconds,
-  and records are written all the time. If each write is a version, three
-  versions last fifteen seconds. Nothing says which files are versioned,
-  or whether saving a document is all or nothing.
-- **A program's reach inside its own folder.** A program can read and
-  write its person's folder. Its records are kept there, though it is
-  meant only to send them and never to read them back.
-- **Where Access keeps its list.** The list of who has been given what is
-  Access's own and is not in any program's folder. Where it is kept, and
-  under whose lock, is not decided.
+- **The rest of rolling back.** A snapshot covers xOS itself and nothing
+  else. Still to settle: Starter is outside any snapshot; a program
+  updated since may need a newer xOS than the one rolled back to; who may
+  choose to roll back; and what a program's own snapshot covers.
+- **What counts as a change, for file versions.** Only a person's own
+  files are versioned, and three older versions are kept. Nothing says
+  whether a version is made at every save or once for each sitting, or
+  whether saving a document is all or nothing.
 - **No driver for USB storage.** The order of drivers has none. The
   recovery drive, Converter, Backup and `/Volumes` on the owner's desktop
   all need one. From stage 6 xOS starts from its own drive, and it is not

@@ -245,6 +245,15 @@ under [Kernel](Outline.md#kernel) and
 - The library's part in it: sending, receiving, and waiting for an answer
   without stopping.
 
+**Decide first.**
+
+- Which of the processor's own protections against leaking memory the
+  kernel switches on.
+- How a program is given more memory as it runs, and what the kernel does
+  when there is none left to hand out, until parking is built.
+- What becomes of a message when the memory it travels through is full,
+  or is taken away while a service is reading it.
+
 **Done when.** Two programs exchange messages once given a capability, a
 third without one cannot reach either, and revoking the capability cuts
 the connection at once.
@@ -358,8 +367,9 @@ it.
   does not provide them does not build. It is built here, with the
   interface, so that every program written afterwards has it from its
   first day. Parking itself comes in stage 10.
-- Refusing to build a program that has a part a person can act on with no
-  name, or that has words a person sees written into its code. Display
+- The SDK's checks at building: refusing to build a program that has a
+  part a person can act on with no name, or that has words a person sees
+  written into its code. Display
   holding to the same two: not drawing a part with no name, and drawing
   only words that come from a program's language files.
 - The parts interfaces are made of, in the WinUI 3 design language, with
@@ -397,9 +407,9 @@ as it was. A program that provides no saving does not build.
 - Telling when a program has stopped answering, and offering to close it.
 - Closing a program completely, and signing out, which closes all of the
   person's programs after their unfinished work has been saved.
-- A window's Park button, which closes a program and keeps the person's
-  place.
 - The clipboard and its history, in Display.
+- The first keyboard shortcuts.
+- Dates and times shown the way the outline sets out.
 - The system tray, and background services showing in it.
 - The power menu, with Lock, Sign Out, Restart and Shut Down. Hibernate
   comes in stage 10.
@@ -419,8 +429,7 @@ as it was. A program that provides no saving does not build.
 - What a program's `Info` folder contains and how it is written.
 - The detailed look and layout of the desktop, the launcher, the
   notification pane and the sign-in screen.
-- Where the system tray sits in each environment, and how an environment
-  and Display talk.
+- How an environment and Display talk.
 
 **Done when.** A person signs in, starts a program from the launcher,
 switches environment without signing out, and the program can open a file
@@ -437,13 +446,17 @@ files.
 
 - The format of a program file, with its author's signature.
 - Updates: unpacking a program file into `/Programs`, checking the
-  signature, taking a snapshot first, and replacing `Data` and `Info`
-  while leaving `Settings` alone.
-- Updating xOS itself the same way, with Repair, the small recovery
-  program that Starter starts from the snapshot when xOS could not start, and
-  the note in the firmware's storage by which a failed start is known.
-- The first built-in programs: Files, Settings, Text Editor, Terminal,
-  Activity and Logs. Logs is the window onto the records Logging has been
+  signature, asking Filesystem for a snapshot first, and replacing `Data`
+  and `Info` while leaving `Settings` alone.
+- Updating xOS itself the same way, with Repair, the small repair service
+  that starts from the snapshot when xOS could not start, and the note in
+  the firmware's storage by which a failed start is known. Repair's check
+  that the person is an administrator comes with stage 12, when signing
+  in moves in front of startup.
+- The SDK's tool that packs a program into a program file, and the first
+  of the SDK's documentation.
+- The first built-in programs: Files, Settings, Text Editor, Terminal
+  and Logs. Logs is the window onto the records Logging has been
   keeping since stage 5.
 - The terminal's commands, each an action followed by a thing.
 - Default programs for each file type, and asking where there is none.
@@ -453,7 +466,8 @@ files.
 - Connecting a program to its background services, or to a program that
   extends it, with the system prompt shown at install.
 - Counting a program and its background services as one, for the share
-  of the processor and for memory.
+  of the processor and for memory. Several copies of one background
+  service running at once.
 - The lists of what a program offers and what it needs, compared at
   install, before an update and after a rollback.
 - The checks made when a program is installed, the record of whether a
@@ -479,7 +493,7 @@ network, in stage 13.
 **Done when.** A text file is written, saved and reopened. A program is
 installed from a program file, updated, and removed by deleting its
 folder, leaving nothing behind. An update with the wrong signature is
-refused. After a bad update to xOS, the recovery program starts and
+refused. After a bad update to xOS, Repair starts and
 rolls it back.
 
 **Size.** Large.
@@ -492,18 +506,21 @@ rolls it back.
 
 - The Resources service: choosing the program holding the most memory, and
   having it ended. The program has already saved where it is, through
-  the library, since stage 7. Nothing is added to the kernel.
+  the library, since stage 7. Nothing is added to the kernel for parking
+  itself.
 - The exceptions a person lists, which are never parked, and refusing
   more memory when every program left is an exception.
 - The kernel ending the program holding the most memory itself, when
   memory has run out completely and Resources has not acted.
-- Resources asking programs to give back memory, keeping the reserve,
-  and noticing a driver or a service that goes over its limit.
-- Asking programs to give back memory they can rebuild, before any
-  program is parked.
-- Never parking a driver or an xOS service, and Supervisor restarting
-  one that goes over the limit on memory its `Info` folder states.
-- The memory xOS keeps reserved for parking and its own services.
+- Resources asking programs to give back memory they can rebuild, and
+  keeping the memory xOS reserves for itself.
+- Never parking a driver or an xOS service. Resources noticing one that
+  goes over the limit on memory its `Info` folder states, and Supervisor
+  restarting it.
+- A window's Park button, which closes a program and keeps the person's
+  place.
+- Activity, the window onto Resources, with its tabs for what is running,
+  for resources drawn as graphs, and for drivers and services.
 - The notification, which says a program was parked and offers to reopen
   it.
 - Reopening a parked program, which is starting it and letting it pick up
@@ -530,7 +547,8 @@ brings back everything that was open.
 
 - Search, an xOS service: opened with Meta and Space, drawn over the
   screen, covering programs, settings, and files by name, metadata and
-  content.
+  content. Reading inside a program's own format by the table the
+  program gives in its `Info` folder.
 - Converter: reading drives in FAT32 and exFAT first, and NTFS second for
   reading only, and giving files their type on the way in and an
   extension on the way out.
@@ -584,6 +602,14 @@ encrypted.
 - The installer: started from a USB drive, asking for the drive, the
   first person and the keyboard layout, and warning once where the
   computer has no security chip.
+
+**Decide first.**
+
+- Which established, examined code does the encrypting and the signing.
+  Each library is put to the owner by name.
+- What the installer is, and where it lives.
+- What the security chip's check covers, and what of Starter's part of
+  the drive is trusted.
 
 QEMU can stand in for the security chip, so all of this is built and
 tested there first.
@@ -679,6 +705,14 @@ the card works, which makes this possible. It does not make it small.
 - The engine's walled-off parts, as background services of the Browser.
 - Blocking advertisements.
 - Downloading videos.
+
+**Decide first.**
+
+- What the layer under Blink has to provide, since Blink is written in
+  C++ and expects a conventional system beneath it.
+- That Blink's own licence can be combined with xOS's.
+- Whether a program's background services can be connected to each other,
+  as the parts of a browser engine expect.
 
 **Done when.** The browser opens ordinary sites on the real desktop, with
 advertisements blocked.

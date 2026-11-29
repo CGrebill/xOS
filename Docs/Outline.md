@@ -473,6 +473,10 @@ How a program is given more:
   metadata, and not at its name or its path. It follows the file when the
   file is renamed or moved, and ends when the file is deleted. A different
   file put where the first one was is not reached by it.
+- Opening a file in a program lets the program both read it and change
+  it.
+- A folder can be picked too. The program is then given everything in it,
+  the folders inside it and files added later included.
 - A capability for a file lasts until the person revokes it or it expires.
   Access keeps it, so a program's list of recent files works. It shows in
   the settings like any other capability.
@@ -492,6 +496,14 @@ How a program is given more:
 - The settings show each capability a program has been given. There the
   person can keep it or revoke it, and choose whether it expires on its own
   and when.
+
+What every program may do without asking:
+
+- Any program can play a sound and show a notification. Neither is asked
+  about. Each can be switched off, program by program, in the settings.
+- A program can have a link or a file opened in another program, but only
+  as the result of the person's own click, and only through xOS. The
+  program that asked is given nothing back.
 
 What is given without a person acting:
 
@@ -624,6 +636,12 @@ The saved state:
   with. The program lists such drafts when it next starts. None is opened
   by itself: a program opened after being closed always starts with a
   clean slate.
+- A draft is a file like any other, in a known place. The program
+  provides a way to reopen one and to remove one. The person can also do
+  either by hand, in the file manager or in the terminal.
+- Drafts follow whatever rule the rest of that person's settings for the
+  program follow: the same lock, the same backing up, and the same end
+  when the program or the person is removed.
 - A program that opens nothing of its own, such as a calculator, says so.
   The library then keeps only the exact part for it, and the list of what
   was open is not used.
@@ -672,6 +690,9 @@ Which part is used:
   bad state cannot trap it in a loop.
 - A program that has been updated is reopened from the exact part if the
   new version can read it, and otherwise from what was open.
+- After the power is cut, or xOS stops without shutting down, a program
+  that was open is treated as one that crashed. Nothing reopens by
+  itself.
 
 What it cannot do:
 
@@ -738,6 +759,9 @@ What it cannot do:
   screen and unlocks the rest, lives there. The security chip checks that
   Starter has not been tampered with. xOS writes to this part of the drive
   itself when it updates Starter, although the format is not its own.
+- The names of the people who use the computer are kept there too, so
+  that the sign-in screen can show them. Someone who steals the computer
+  can read those names, and nothing else.
 
 ### Snapshots
 
@@ -950,7 +974,8 @@ What it cannot do:
 
 - Every account belongs to a real person. There is no account for something
   that is not a person, and no all-powerful account.
-- Each person signs in with their own password, at a sign-in screen.
+- Each person signs in with their own password, at a sign-in screen. The
+  screen shows the names of the people who use the computer.
 - Only one person is signed in at a time. For another person to use the
   computer, the first signs out.
 - Signing out closes all of the person's programs. They are closed
@@ -1295,7 +1320,12 @@ xOS ships with these programs. They live in `/Programs` like any other:
 
 ### Power menu
 
-- The power menu has four choices: Sleep, Hibernate, Restart and Shut Down.
+- The power menu has six choices: Lock, Sign Out, Sleep, Hibernate,
+  Restart and Shut Down.
+- Lock covers the screen and asks for the person's password before
+  showing it again. xOS locks by itself after a time the person sets in
+  the settings.
+- Waking from Sleep asks for the password.
 - Sleep keeps everything in memory on low power, and wakes at once.
 - Hibernate parks every open program and then powers off.
 

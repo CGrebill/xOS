@@ -56,11 +56,9 @@ built until it is settled. Each item says what pulls against what.
   the keys they had.
 - **How an administrator takes the deliberate step in the file manager.**
   In search it is a filter. Nothing says what it is elsewhere.
-- **Who uses the computer, readable before the drive is unlocked.** For
-  the sign-in screen to show names, the list of people has to sit in the
-  part of the drive that is not encrypted, where a thief can read it. The
-  other way is for a person to type their name as well as their password.
-  The layout of the keyboard at that screen is not decided either.
+- **The keyboard at the sign-in screen.** A password is set inside xOS and
+  typed at Starter, through the firmware's keyboard. The layout of the
+  keyboard there is not decided.
 - **The rest of rolling back.** A program updated since an update to xOS
   may need a newer xOS than the one rolled back to. Nothing says what a
   program's own snapshot covers.
@@ -68,10 +66,9 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 8, people and the desktop
 
-- **The rest of what a capability for a file gives.** It points at the
-  file itself. Not yet said: whether opening gives reading and changing
-  both, whether a folder can be picked and what that gives, whether older
-  versions are included, and whether un-sharing is checked each time.
+- **The rest of what a capability for a file gives.** Not yet said:
+  whether older versions of the file are included, and whether un-sharing
+  is checked each time a shared file is used.
 - **Connected programs pass on what they hold.** Capabilities cannot be
   passed, but contents can. A program can hand a picked file to its
   extension, and an extension with the network can send it on. One
@@ -81,20 +78,9 @@ built until it is settled. Each item says what pulls against what.
 - **The rest about background services.** Nothing says whether one has to
   provide saving, or how the question asked at install fits with the
   question asked "the first time" for running in the background.
-- **Work kept as a draft is seen by one program only.** The document on
-  the drive stays as it was. Backup, search, sharing and every other
-  program see the old one. Nothing says how a person throws a draft away.
-- **No lock.** There is no locked screen, no question on waking from
-  Sleep, and no way to sign out in the power menu. Sleep keeps every key
-  in memory. A program can also draw a convincing copy of a password
-  question, since every interface looks alike.
-- **After the power is cut.** Saved states are still on the drive. Nothing
-  says whether a program then comes back as if it had crashed, been
-  closed, or been parked.
-- **Everyday needs outside the five capabilities.** Playing a sound,
-  opening a link in the browser, showing a notification and reading the
-  date are none of the five, and none is a "larger thing" to ask a person
-  about.
+- **A copy of the password question.** Every interface looks alike, so a
+  program could draw a convincing copy of the question that asks for a
+  password. Nothing marks the real one as xOS's own.
 - **Each person's settings inside `/System`.** `/System` is closed to
   anyone who is not an administrator, and each person's own system
   settings are kept inside it.
@@ -148,7 +134,9 @@ built until it is settled. Each item says what pulls against what.
   drive that will not open.
 - **Whether a security chip is required.** The design leans on one
   throughout. The hardware it requires is x86-64-v3 and UEFI.
-- **Backups.** Nothing says whether a backup drive is encrypted or what
+- **Backups.** Nothing says what Backup backs up: a person's own files,
+  and whether their settings for each program, drafts included, go with
+  them. Nothing says whether a backup drive is encrypted or what
   opens it. Backups are the answer to a failed computer, and are in a
   format only xOS reads.
 - **A drive in a new computer.** The recovery key opens the drive

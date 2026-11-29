@@ -395,7 +395,10 @@ as it was. A program that provides no saving does not build.
   person's place.
 - The clipboard and its history, in Display.
 - The system tray, and background services showing in it.
-- The power menu, with Restart and Shut Down. Hibernate comes in stage 10.
+- The power menu, with Lock, Sign Out, Restart and Shut Down. Hibernate
+  comes in stage 10.
+- The locked screen, asking for the person's password, and locking after
+  a set time.
 - An administrator setting a new password for someone who has forgotten
   theirs.
 - The notification each time a driver or a service is restarted, which

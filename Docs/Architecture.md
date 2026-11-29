@@ -181,8 +181,8 @@ person acted. There are two exceptions, and both are fixed by what is in
 1. UEFI starts Starter. Starter lives in the one small part of the drive
    that is not encrypted, because UEFI can start nothing else. The
    security chip checks that it has not been tampered with.
-2. Starter shows the sign-in screen. The rest of the drive is still
-   locked.
+2. Starter shows the sign-in screen, with the names of the people who use
+   the computer. The rest of the drive is still locked.
 3. A person signs in. Their password, together with the security chip,
    unlocks the drive.
 4. Starter reads xOS's own filesystem. From `/System` it loads the

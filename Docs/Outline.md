@@ -562,10 +562,10 @@ What is given without a person acting:
 - Parking a program is ending it. Reopening it is starting it, and letting
   it pick up from what was saved.
 
-The record:
+The saved state:
 
-- The library keeps one record for each program and each person. It has
-  two parts:
+- The library keeps one saved state for each program and each person. It
+  has two parts:
   - what was open: the list of open documents and tabs, and a draft of
     anything with changes not yet saved. A draft is an ordinary file of
     the document's own kind, so any version of the program can read it;
@@ -577,15 +577,16 @@ The record:
 - A program that opens nothing of its own, such as a calculator, says so.
   The library then keeps only the exact part for it, and the first part is
   not used.
-- The record is kept in the program's own folder, with that person's
+- The saved state is kept in the program's own folder, with that person's
   settings for the program:
 
   ```
   /Programs/Example Program/Settings/User1/Saved/
   ```
 
-- The record does not depend on anything beneath the library. It survives
-  a restart of the computer, and an update to xOS does not disturb it.
+- The saved state does not depend on anything beneath the library. It
+  survives a restart of the computer, and an update to xOS does not
+  disturb it.
 
 What the developer does:
 
@@ -594,18 +595,19 @@ What the developer does:
   1. telling the library when something is opened or closed;
   2. telling the library when something changes, and handing over its
      content when asked;
-  3. given a record back, opening what it lists.
+  3. given a saved state back, opening what it lists.
 
 What the library does:
 
-- The library does everything else. It writes the record a few seconds
-  after any change, and at once when the person switches away from the
-  program.
-- It writes safely, so that a record is never left half written.
-- The record is therefore already on the drive when a program has to be
-  parked. Parking never waits on a busy program.
-- On reopening, the library hands the record back, with the exact part
-  first.
+- The library does everything else. It writes the saved state five
+  seconds after any change, and at once when the person switches away
+  from the program. A crash at the worst moment therefore loses five
+  seconds of work at most.
+- It writes safely, so that a saved state is never left half written.
+- The saved state is therefore already on the drive when a program has to
+  be parked. Parking never waits on a busy program.
+- On reopening, the library hands the saved state back, with the exact
+  part first.
 
 Which part is used:
 
@@ -631,10 +633,6 @@ What it cannot do:
 - None of this reaches a program running inside the compatibility
   program. xOS does nothing to save one. When it is parked it is ended,
   and what it had is lost.
-
-Open:
-
-- How many seconds "a few" is.
 
 ### What the person sees
 
@@ -898,6 +896,8 @@ Open:
   makes a recovery drive belong to one installation.
 - xOS uses the key only from within the recovery environment. Nothing else
   in xOS accepts it.
+- The recovery key is a file no program can ever be given. Access refuses
+  to hand it over, even when a person picks it.
 - The recovery key is tied to the installation of xOS, not to the
   computer. It opens the drive in any computer, so a computer that fails
   does not take what was on its drive with it. Whoever holds both the

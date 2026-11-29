@@ -68,7 +68,7 @@ talking to a service.
 The library also does three things for every program, without the
 program asking:
 
-- It keeps the record of where the program was, so that a program that is
+- It keeps the saved state of the program, so that a program that is
   parked or has crashed can pick up from it. The developer tells the
   library what is open and what has changed; the library does the saving.
 - It connects the program again to a driver or a service that crashed and
@@ -201,9 +201,9 @@ person acted. There are two exceptions, and both are fixed by what is in
 1. Parking sees that memory has run out.
 2. It picks the program the person has gone longest without interacting
    with, leaving out any the person has listed as exceptions.
-3. The record of where that program was is already on the drive. The
-   library wrote it a few seconds after each change, and at once when the
-   person switched away. It is in
+3. That program's saved state is already on the drive. The library wrote
+   it five seconds after each change, and at once when the person
+   switched away. It is in
    `/Programs/<program>/Settings/<person>/Saved/`, inside the one folder a
    program can always write to.
 4. The program is ended, and its memory is freed. The kernel does nothing
@@ -245,9 +245,9 @@ person acted. There are two exceptions, and both are fixed by what is in
 3. The program's capabilities are still there. They are kept with the
    person's settings for the program, so the files it had open are files
    it may open again.
-4. The library hands the program its record. The program opens what the
-   record lists, drafts of unsaved work included, and the library puts
-   the interface back exactly as it was.
+4. The library hands the program its saved state. The program opens what
+   it lists, drafts of unsaved work included, and the library puts the
+   interface back exactly as it was.
 5. If the program was updated in between and cannot read the exact part,
    it is given only what was open. The same happens when a program has
    crashed twice running on being reopened.

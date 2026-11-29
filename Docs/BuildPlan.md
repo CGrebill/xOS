@@ -321,7 +321,7 @@ it.
   is needed yet; the processor does the drawing.
 - The way a program describes an interface as data.
 - Saving and picking up, in the library, as the outline sets out: the
-  record in two parts, the three things a developer provides, and the
+  saved state in two parts, the three things a developer provides, and the
   library doing the rest. A program that does not provide them does not
   build. It is built here, with the interface, so that every program
   written afterwards has it from its first day. Parking itself comes in
@@ -338,7 +338,6 @@ it.
 
 - How a program describes its interface as data.
 - The detailed look of windows and of the parts interfaces are made of.
-- How many seconds after a change the library writes the record.
 
 **Done when.** A test program describes a window with text, a button and a
 list. The window appears, responds, and changes with everything else when

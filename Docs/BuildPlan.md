@@ -501,13 +501,15 @@ rolls it back.
 
 **Builds.**
 
-- The Parking service: choosing the program holding the most memory, and
+- The Resources service: choosing the program holding the most memory, and
   having it ended. The program has already saved where it is, through
   the library, since stage 7. Nothing is added to the kernel.
 - The exceptions a person lists, which are never parked, and refusing
   more memory when every program left is an exception.
 - The kernel ending the program holding the most memory itself, when
-  memory has run out completely and Parking has not acted.
+  memory has run out completely and Resources has not acted.
+- Resources asking programs to give back memory, keeping the reserve,
+  and noticing a driver or a service that goes over its limit.
 - Asking programs to give back memory they can rebuild, before any
   program is parked.
 - Never parking a driver or an xOS service, and Supervisor restarting

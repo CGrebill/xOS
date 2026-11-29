@@ -26,7 +26,7 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
               Browser, Activity, Backup, Logs, Debugger, and whatever
               else is installed in /Programs
  ------------------------------------------------------------------
-  Services    Access   Filesystem   Display   Parking   Network
+  Services    Access   Filesystem   Display   Resources   Network
               Sound   Logging   Supervisor   Accounts   Updates
               Repair   Search, and the two environments
   Drivers     one program for each piece of hardware
@@ -93,7 +93,7 @@ connects them only when a capability says it may.
 - The kernel makes and removes connections, starts and ends programs, and
   is told which program is in use, only at the word of a short named set
   of xOS's own services in `/System`: Supervisor, Access, Display,
-  Parking and Filesystem. Any other program that asks is refused.
+  Resources and Filesystem. Any other program that asks is refused.
 - Two programs are never connected to each other of their own accord.
   xOS itself connects two programs in two cases. The Debugger can be
   pointed at a program by an administrator, to watch it. And two programs
@@ -171,7 +171,8 @@ Does:
   read.
 - Keeps its own records in a small buffer, which Logging empties.
 - Ends the program holding the most memory itself, as a last line of
-  defence, when memory has run out completely and Parking has not acted.
+  defence, when memory has run out completely and Resources has not
+  acted.
 - Tells xOS's own services what only it can know: when a program stops or
   crashes, how much of the processor and of memory each has used, and
   when memory is running short.
@@ -241,16 +242,16 @@ Does:
   capabilities its `Info` folder lists.
 - Makes the connections the first parts need, before Access is running.
 - Takes every request to end a program: from Display, from an
-  environment through Access, from Updates and from Parking.
+  environment through Access, from Updates, from Resources, and from an
+  administrator in Activity.
 - Remembers how each program last ended, and tells the library when the
   program next starts.
-- Records that a program started, ended or crashed, and gives Activity
-  its figures.
+- Records that a program started, ended or crashed.
 - Is told by the kernel when anything stops or crashes.
 - Restarts a driver or a service that crashes, an environment included,
   waiting a little longer each time.
-- Restarts a driver or a service that goes over the limit on memory its
-  `Info` folder states.
+- Restarts a driver or a service that Resources finds over the limit on
+  memory its `Info` folder states.
 - Carries out Restart and Shut Down: it stops everything, in order, and
   leaves the mark of a proper shutdown.
 
@@ -378,22 +379,30 @@ Accounts holds the choice, and Supervisor starts it at sign-in and swaps
 it when the choice changes. Each is an xOS service, so Supervisor
 restarts one that crashes, and the windows stay up meanwhile.
 
-### Parking
+### Resources
 
 Does:
 
-- Learns from the kernel when memory is running short.
+- Looks after memory and the processor. The kernel tells it how much each
+  part uses and when memory is running short.
 - Picks the program holding the most memory, counting a program and its
-  background services as one, and has it ended.
+  background services as one, and has it ended. That is parking.
 - Leaves out drivers, services and any program listed as an exception.
 - Does the parking for Hibernate, and for a window's Park button.
-- Records whether a program gave back memory when asked.
+- Asks programs to give back memory they can rebuild, and records whether
+  each did.
+- Keeps the memory xOS reserves for itself.
+- Notices a driver or a service that goes over its limit on memory, and
+  asks Supervisor to restart it.
+- Gives Activity its figures. Activity is the window onto Resources, as
+  Logs is onto Logging.
 
 Does not:
 
 - Save anything. What a program saved is already on the drive, put there
   by the library.
 - Wait on a program.
+- Start, end or restart anything itself. It asks Supervisor.
 
 ### Network
 
@@ -515,9 +524,11 @@ and ships with the capabilities its job needs.
 - **Text Editor** edits plain text.
 - **Browser** is built on Blink. It blocks advertisements, and keeps each
   web page in a background service that holds almost nothing.
-- **Activity** shows what is running, each copy of a background service
-  separately, what each program really costs, how much each device is
-  being used, and whether a program is verified.
+- **Activity** is the window onto Resources. It shows what is running,
+  each copy of a background service separately, what each program really
+  costs, how much each device is being used, and whether a program is
+  verified. It lists the drivers and services, where an administrator
+  can ask for one to be started, stopped or restarted.
 - **Backup** asks Filesystem for a snapshot when a backup is made, does
   all the sending to another drive, and brings things back.
 - **Logs** shows a person the records of their own programs, and shows an
@@ -667,7 +678,7 @@ capabilities, which hold however the program was built.
 
 ### Running out of memory
 
-1. Parking learns that memory has run out.
+1. Resources learns that memory has run out.
 2. It picks the program holding the most memory, even where that is the
    program in use. A program and its background services count as one.
    It leaves out drivers, services and any program the person has listed

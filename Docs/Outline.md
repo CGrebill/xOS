@@ -203,7 +203,7 @@ Once xOS has its own filesystem:
 - The powerful things the kernel can be asked for, it does only for a
   short, named set of xOS's own services: Supervisor, which starts and
   ends programs; Access, which has connections made and removed; Display,
-  which says which program is in use; Parking, which learns when memory is
+  which says which program is in use; Resources, which learns when memory is
   short; and Filesystem. Their powers are fixed by what ships in
   `/System`. No question is asked, because there is nobody to ask before
   they are running. Any other program that asks is refused.
@@ -230,7 +230,7 @@ Once xOS has its own filesystem:
   - keeps its own records in a small buffer of fixed size, which Logging
     empties;
   - ends the program holding the most memory itself, as a last line of
-    defence, when memory has run out completely and Parking has not
+    defence, when memory has run out completely and Resources has not
     acted;
   - tells xOS's own services what only it can know: when a program stops
     or crashes, how much of the processor and of memory each program has
@@ -278,7 +278,7 @@ Once xOS has its own filesystem:
   the level of the program in use, until it is out of the way.
 - The kernel keeps track of whose work each service is doing. Activity can
   then show what a program really costs, the drawing and the file work
-  done for it included. Activity is given its figures by Supervisor,
+  done for it included. Activity is given its figures by Resources,
   which the kernel tells.
 - Until there is a desktop to say which program is in use, the First
   Programs file says which level each program is at.
@@ -687,17 +687,33 @@ Programs that work together:
   in `/System`. For an ordinary program, a person sets an exception in the
   settings.
 - A driver or an xOS service states a limit on its memory in its `Info`
-  folder. Supervisor restarts one that goes over, as it does after a
-  crash.
+  folder. Resources notices one that goes over and asks Supervisor, which
+  restarts it as it does after a crash.
 - A background service does not have to provide saving. When its program
   is parked, or its person signs out, it is ended, and it starts clean
   the next time. Whatever it was halfway through starts again.
-- When memory has run out completely and Parking has not acted, the
-  kernel ends the program holding the most memory itself. Parking decides
+- When memory has run out completely and Resources has not acted, the
+  kernel ends the program holding the most memory itself. Resources decides
   in every ordinary case.
 - xOS keeps some memory reserved for itself at all times: enough that
   parking and xOS's services always have memory to work in, and not so
-  much that it slows the computer.
+  much that it slows the computer. Resources keeps the reserve.
+- One xOS service, Resources, looks after memory and the processor. The
+  kernel tells it how much each part uses and when memory is running
+  short. It does the parking, asks programs to give back memory they can
+  rebuild, and watches the limits of drivers and services.
+- Resources and Activity are a pair, as Logging and Logs are. Resources
+  is the service that does the work, and Activity is the window a person
+  opens onto it:
+
+  ```
+  /System/Data/Services/Resources/    looks after memory and the processor
+  /Programs/Activity/                 the window a person opens onto it
+  ```
+
+- Supervisor owns whether a part is running: starting, ending and
+  restarting. Resources owns how much each part uses. Neither does the
+  other's work.
 - Parking exists so that the computer stays usable and no data is lost.
 
 ### How a program is parked
@@ -911,9 +927,9 @@ What it cannot do:
 - Older versions of files stay on the system's own drive, since one is
   made at every save.
 - When xOS cannot start after a person has signed in at Starter, a small
-  recovery program, Repair, starts in its place. It checks that the person signing
-  in is an administrator, and then offers a few choices. One of them is
-  to roll back the update that broke the system, and restart.
+  recovery program, Repair, starts in its place. It checks that the person
+  signing in is an administrator, and then offers a few choices. One of them
+  is to roll back the update that broke the system, and restart.
 - Repair is built into xOS and is not Recovery. It is much smaller, and
   does only this. It is an xOS service, in `/System/Data`, because that
   is what the snapshot from before an update covers:
@@ -1094,7 +1110,8 @@ What it cannot do:
       Access/        gives out capabilities
       Filesystem/    files, snapshots, versions and encryption
       Display/       draws every program's interface and keeps the windows
-      Parking/       chooses what to park, and has it ended
+      Resources/     looks after memory and the processor: what each
+                     part uses, and parking when memory runs out
       Network/       the network
       Sound/         plays and records sound
       Logging/       collects and saves the records of what xOS and its
@@ -1272,9 +1289,9 @@ What it cannot do:
   copying files onto a USB drive and needs nothing made for it. The key
   file itself can only have come from the installation.
 - The same USB drive can serve as the installer.
-- After the recovery key has opened a drive in a different computer,
-  Recovery offers to tie the drive to that computer's security chip, where it has one, so that it starts there without the
-  recovery drive.
+- After the recovery key has opened a drive in a different computer, Recovery
+  offers to tie the drive to that computer's security chip, where it has one,
+  so that it starts there without the recovery drive.
 - Recovering cannot be done from inside the installed xOS while it is
   running. The computer is started from the recovery drive.
 - Only an administrator makes a recovery key, and recovering the system is
@@ -1392,10 +1409,11 @@ What it cannot do:
 - When an update's `Info` folder asks for more than the program asked for
   before, the new things are asked about afresh. An update never widens
   what was agreed without a system prompt.
-- A program's `Info` folder says where its updates come from. xOS fetches
-  the newer program file and replaces the program's `Data` and `Info`,
-  and those of its background services. It never touches `Settings`, so a person's settings, their saves and what
-  the program saved of where it was survive an update.
+- A program's `Info` folder says where its updates come from. xOS fetches the
+  newer program file and replaces the program's `Data` and `Info`, and those
+  of its background services. It never touches `Settings`, so a person's
+  settings, their saves and what the program saved of where it was survive an
+  update.
 - Before a program is updated, a snapshot of that program is taken. It
   covers the `Data` and `Info` of the program and of its background
   services, and never their `Settings`.
@@ -1462,8 +1480,8 @@ person uses. It is not asked of drivers and xOS services.
   to any program without changing it.
 - A program answers the system promptly. xOS can then tell when a program
   has hung, and offer to close it.
-- A program gives back memory it can rebuild when xOS asks for it, so that
-  parking is needed less often.
+- A program gives back memory it can rebuild when Resources asks for it,
+  so that parking is needed less often.
 - A program can read what an older version of itself saved, or says that
   it cannot, and is then given only what was open.
 - A program has no settings inside it. All settings live in the Settings
@@ -1492,7 +1510,7 @@ How a program is held to these:
   - The library does the saving. When a program is reopened, the library
     compares what the program reopened with the list of what was open.
 - Second, xOS records what a program does. Display records a program that
-  has stopped answering. Parking records whether a program gave back
+  has stopped answering. Resources records whether a program gave back
   memory when asked. The library records whether it came back from being
   parked as it was. Logging keeps this for each program, and works out
   from it whether the program is verified. The settings show it.
@@ -1560,6 +1578,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
   are in the background and which are parked. Its other tabs show how much
   each device is being used: the processor, the graphics card, the memory,
   the drives and so on.
+- Activity has a tab for the drivers and xOS services, as the Task
+  Manager in Windows has one for services: what each is and whether it
+  is running. An administrator can step in there by hand, to start, stop
+  or restart one. Activity only asks. Supervisor does it.
+- Activity is where a person parks or closes a program by hand.
 
 ## Web browser
 
@@ -1721,7 +1744,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Supervisor carries out Restart and Shut Down. It starts everything, so
   it stops everything, in order, and leaves the mark of a proper
   shutdown.
-- Parking does the parking for Hibernate, and for a window's Park button.
+- Resources does the parking for Hibernate, and for a window's Park
+  button.
 - Lock covers the screen and asks for the person's password before
   showing it again. xOS locks by itself after a time the person sets in
   the settings.
@@ -1753,7 +1777,7 @@ xOS ships with these programs. They live in `/Programs` like any other:
   that did the thing:
   - Supervisor, when a driver or a service was restarted, or a program
     crashed;
-  - Parking, when a program was parked, or memory is full;
+  - Resources, when a program was parked, or memory is full;
   - Updates, when an update is there to install, when an update would
     stop a program working, and when a recovery drive is out of date;
   - Backup, for the steps of a snapshot going to another drive.

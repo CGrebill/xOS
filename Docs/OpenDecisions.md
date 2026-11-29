@@ -68,18 +68,6 @@ share a job without a stated reason. Until the owner decides,
   who the person is, and what of the installed xOS it can reach without
   the key.
 
-### Parking and memory
-
-- Whether parking becomes part of one thing that looks after resources,
-  together with what Activity shows, and what that thing is: Parking has
-  to be an xOS service, and Activity is a program a person can close.
-- Whether anything but Supervisor manages the services.
-- Which part asks programs to give back memory they can rebuild, and
-  when.
-- Which part keeps the memory xOS reserves for itself.
-- How Supervisor learns that a driver or a service has gone over its
-  limit on memory.
-
 ## License
 
 - The wording of the exception for xOS's library. A program may use the
@@ -216,6 +204,8 @@ share a job without a stated reason. Until the owner decides,
 
 ## Memory
 
+- Which drivers and services an administrator can stop by hand in
+  Activity, since stopping some of them would stop the computer.
 - How much memory xOS keeps reserved. The number waits until stage 10 is
   built and it can be measured.
 - Whether an exception from parking is set for the whole computer or by

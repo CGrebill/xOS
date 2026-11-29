@@ -237,6 +237,8 @@ Once xOS has its own filesystem:
   3. everything else, sharing equally.
 - The share is counted per program, not per thread. A program that starts a
   hundred threads gets the same share as a program with one.
+- A program and its background services count as one program for the
+  share. A program does not get more by splitting itself up.
 - Shares matter only when there is not enough to go round. A core that
   would otherwise sit idle goes to whoever can use it.
 - When the program the person is using and everything else both want more
@@ -627,6 +629,8 @@ Programs that work together:
 - There is no swap.
 - When memory runs out, the program holding the most memory is parked.
   That holds even when it is the program in use.
+- A program and its background services count as one program for memory.
+  Parking a program ends its background services with it.
 - There is no other order. A person with programs open that fill memory
   can close them. Parking keeps their work when they do not.
 - Exceptions can be set in the system's settings. A program listed as an
@@ -1218,6 +1222,13 @@ What it cannot do:
 - A program that wants a part of its work to hold less than the program
   itself holds puts that part in a background service. Nothing else in
   xOS runs as a separate part of a program.
+- Several copies of one background service can run at once. The program
+  asks Access for each. Each copy stays distinct, and Activity shows each
+  one separately.
+- A background service can ask not to show in the system tray. It says so
+  in its `Info` folder, and an administrator is asked when the program is
+  installed, with the other questions. The answer shows in the settings,
+  where it can be switched off. Such a service still shows in Activity.
 - A background service does not run all the time. It is started when it
   is needed, does only what it has to, and closes itself when it has
   finished.

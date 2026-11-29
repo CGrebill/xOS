@@ -47,12 +47,9 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 16, the browser
 
-- **Background services as the browser's walled-off parts.** Not yet
-  said: whether several copies of one background service can run at
-  once, as one for each web page would need; how many of them show in
-  the system tray; and whether a program and its background services
-  count as one for the share of the processor, for memory and for
-  parking.
+- **Copies of a background service, and Access.** Each copy shows
+  separately in Activity. Nothing says whether each copy also holds its
+  own capabilities, apart from the other copies of the same service.
 
 ### Principles that pull against decisions
 

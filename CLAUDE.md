@@ -7,14 +7,18 @@ in the documents.
 
 ## Read these first
 
-Read all three in full before doing anything else. They are the whole
+Read all five in full before doing anything else. They are the whole
 design, and they are short enough to read.
 
 1. [Docs/Outline.md](Docs/Outline.md) records every design decision, area
-   by area, with what is still open.
-2. [Docs/Architecture.md](Docs/Architecture.md) shows how the parts fit
+   by area. It holds decisions and nothing else.
+2. [Docs/OpenDecisions.md](Docs/OpenDecisions.md) lists what the owner has
+   not yet decided, under the same areas.
+3. [Docs/KnownIssues.md](Docs/KnownIssues.md) lists where xOS does not yet
+   do what was decided, or does something wrong.
+4. [Docs/Architecture.md](Docs/Architecture.md) shows how the parts fit
    together. It adds no decisions of its own.
-3. [Docs/BuildPlan.md](Docs/BuildPlan.md) sets out the stages xOS is built
+5. [Docs/BuildPlan.md](Docs/BuildPlan.md) sets out the stages xOS is built
    in, and the rules for the work.
 
 ## What stays on the owner's computer
@@ -51,13 +55,12 @@ reports that, do not call a stage finished.
 
 Logging, tracing and debugging are first class in xOS. The Logging service
 is built in stage 5, so that everything written after it records what it
-does. The Logs program comes in stage 9. No stage has been chosen for the
-Debugger.
+does. The Logs program comes in stage 9 and the Debugger in stage 11.
 
 One decision is ahead of the code: the kernel is to refuse a call that
 does not come through the library. As built it answers a call made from
 anywhere in a program's own memory, and some of the tests in Trespass rely
-on that. The outline has it under "Programs and the kernel".
+on that. Stage 4 puts it right. It is the first item in the known issues.
 
 Each stage lists what the owner has to decide before it starts; ask those
 questions first. A stage with no such list still has decisions in it: ask
@@ -138,9 +141,11 @@ most:
 
 - Plain statements, one decision to a bullet, in the present tense.
 - A decision is written as the owner stated it, without added detail.
-- Things still to be settled within an area go under "Open:" in that
-  area. Areas not yet discussed go under "Not yet decided" at the end of
-  the outline.
+- Every item lives in one document only. A decision is in the outline.
+  Something the owner has not yet decided is in the open decisions, under
+  the same area, and moves to the outline when it is decided. Something
+  that needs work and not a decision is in the known issues, and comes off
+  the list when it has been put right.
 - Layouts of folders are shown in code blocks.
 
 ## Names

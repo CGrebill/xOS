@@ -3,7 +3,8 @@
 This document shows how the parts of xOS fit together. It adds no
 decisions of its own. Every statement here follows from a decision recorded
 in [Outline.md](Outline.md). Where those decisions leave a gap, the gap is
-listed at the end and nothing is assumed in its place.
+listed in [OpenDecisions.md](OpenDecisions.md) and nothing is assumed in
+its place.
 
 It describes xOS as it is designed, not as far as it has been built. How
 much has been built is recorded in [BuildPlan.md](BuildPlan.md).
@@ -209,7 +210,7 @@ person acted. There are two exceptions, and both are fixed by what is in
 4. The program is ended, and its memory is freed. The kernel does nothing
    it would not do for any program that ends.
 5. The program's window closes. Display shows a notification that says
-   what happened and offers to save and close, or to reopen.
+   what happened and offers to reopen it.
 6. Reopening starts the program, and it picks up from what it saved.
 
 ### A driver crashing
@@ -256,14 +257,14 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 ## Gaps
 
-These are things the design needs that no decision covers yet.
+What the design still lacks is listed in
+[OpenDecisions.md](OpenDecisions.md). Two of its items are why something
+is missing from the walk-throughs above:
 
-- **How the kernel's own records reach Logging.** A program's records go
-  through the library, down the connection to Logging that every program
-  starts with. The kernel is not a program and has no such connection. How
-  it hands over its records, and what small addition to the kernel that
-  needs, is not decided.
-- **How the Debugger reaches a program.** The Debugger records every step
-  of a program, or pauses it to look inside. Only the kernel can stop a
+- No walk-through shows the kernel's own records reaching Logging. A
+  program's records go through the library, down the connection every
+  program starts with. The kernel is not a program and has no such
+  connection.
+- No walk-through shows the Debugger at work. Only the kernel can stop a
   program or see its memory, so the Debugger needs something from the
-  kernel. What that is has not been decided.
+  kernel, and what that is has not been decided.

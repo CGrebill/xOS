@@ -1,0 +1,247 @@
+# xOS open decisions
+
+This is everything about xOS that the owner has not yet decided. The
+decisions themselves are in [Outline.md](Outline.md), and each area here
+has the same name as the area of the outline it belongs to.
+
+An item moves out of this document and into the outline when the owner
+decides it. Nothing here is to be filled in with whatever is usual.
+
+Where an item says "as first built", it describes what the code does
+today, which the owner has not yet confirmed or changed.
+
+## Contents
+
+- [Hardware](#hardware)
+- [Starter](#starter)
+- [Kernel](#kernel)
+- [Memory](#memory)
+- [Users](#users)
+- [Programs](#programs)
+- [Interface](#interface)
+- [Logging, tracing and debugging](#logging-tracing-and-debugging)
+- [Updating xOS](#updating-xos)
+- [Building xOS](#building-xos)
+- [Areas not yet discussed](#areas-not-yet-discussed)
+
+## Hardware
+
+- What xOS does about processors that can be made to leak memory from one
+  side of the wall between programs to the other. As first built it does
+  nothing about them.
+
+## Starter
+
+- What Starter does on a computer whose processor is not x86-64-v3. As
+  first built it does not check, and on such a computer it stops without a
+  word where it switches on the vector registers.
+- The wording of what Starter says when it cannot start xOS. As first
+  built it writes "xOS cannot start." and a reason, in the firmware's own
+  letters, leaves it up for ten seconds, and then gives the computer back
+  to the firmware. The reasons as first built are in
+  `Starter/Source/main.rs`.
+- The form of the kernel's own file. As first built it is the form Rust's
+  tools produce, called ELF, which Starter reads. Only programs and the
+  library are in xOS's own form.
+- How long the name of a test can be. As first built Starter hands on its
+  first 32 characters and drops the rest without a word.
+- What Starter does with a file that is there but cannot be read. As first
+  built, an unreadable kernel or First Programs file stops it with a
+  message, and an unreadable test file is taken as no test.
+
+## Kernel
+
+- Whether the kernel uses again the memory that UEFI's own services used.
+  As first built it leaves that memory alone, but for one page: the page
+  low in memory that the other cores are started in may be one of them.
+- Which clocks the kernel can tell the time by. As first built it reads one
+  kind, the one called HPET, and stops with a message on a computer that
+  has none.
+- Which firmware tables the kernel can read. As first built it reads only
+  the newer form of ACPI's tables, the one that has existed for as long as
+  x86-64-v3 processors have, and stops with a message on a computer that
+  offers only the older form.
+- What the kernel does when there is no memory left to hand out. As first
+  built it stops, with a message. Parking is the answer decided for this,
+  and parking is not built yet.
+
+### Sharing out processor time
+
+- Where the tenth kept for everything else can be changed. As first built
+  it is fixed in the kernel's code.
+- How programs at the same level share. As first built they share equally
+  at every level, and any number of programs can be at any level.
+- Whether the parts of xOS itself can be held to a limit. As first built
+  they have all the time they ask for, so that one of them wanting every
+  core would leave nothing for anything else.
+- Whether a program that did not use its share is owed it later. As first
+  built it is not, beyond one second's worth.
+- How long a thread runs before the kernel looks again at who should have
+  the core. As first built it is a hundredth of a second.
+
+### Cores
+
+- How many cores the kernel can use. As first built it is 255. Cores past
+  that number are left unused, without a word. On a computer whose firmware
+  has set the interrupt controller up in the way that more cores need, the
+  kernel stops with a message.
+- What the kernel does when one of the processor's cores does not start.
+  As first built it stops and says so.
+
+### Programs and the kernel
+
+- How many programs the kernel can run, how many threads one program can
+  have, and how large a program can be. As first built they are 64
+  programs, 1024 threads, and a gigabyte of memory laid out by the
+  program's file.
+- How a program is given more memory as it runs. As first built it cannot
+  be. It has what its file lays out, and a stack of 64 kilobytes for each
+  thread, all of it handed over when the program or the thread starts.
+- Whether a program is told when a thread it asked for was not started. As
+  first built the kernel answers, and the library does not pass the answer
+  on, so a program that has as many threads as it may is not told.
+- What a program shows when it notices for itself that it cannot go on. As
+  first built it ends, and its line says "ended."
+- What the kernel does when the First Programs file, the library in it or
+  a program in it is damaged, or when the file holds more programs than
+  the kernel can run. As first built it stops, with a message that says
+  which.
+
+### What the kernel writes on the screen
+
+- The wording of the line that says how many cores are not shown. As first
+  built it is "And 9 more cores."
+- The wording of what the kernel says of a program it stopped, for each
+  kind of fault other than the one the outline shows, and for each thing a
+  program can wrongly ask of the kernel. The words as first built are in
+  `System/Kernel/Source/failure.rs` and `System/Kernel/Source/calls.rs`.
+- What is shown of a program whose line the screen has no room for. As
+  first built nothing is, and no line says how many are not shown, as one
+  does for cores.
+- What the last-resort writer can draw. As first built it has letters for
+  the 95 plain characters of English and draws any other as a question
+  mark. It keeps a word whole, moving it to the next line when it does not
+  fit.
+- Where the notices of other people's work, such as Spleen's, are shown in
+  xOS itself.
+
+### When the kernel fails
+
+- The wording of what the kernel says for each kind of fault other than the
+  one the outline shows, and for each failure it notices for itself. The words as
+  first built are in `System/Kernel/Source/failure.rs`, and beside each
+  check the kernel makes of itself.
+
+## Memory
+
+- What is done when memory runs out and nothing can be parked.
+- How a program's saying it is busy is kept from becoming a way never to
+  be parked.
+- Whether a program in `/Programs` may say in its `Info` folder that it is
+  never parked, or only a driver or a service may.
+
+## Users
+
+- Whether more than one person can be signed in at once, and what becomes
+  of one person's programs when another signs in.
+
+### Recovery
+
+- Whether an earlier recovery key stops working when an administrator
+  makes a new one.
+
+## Programs
+
+- What becomes of a program's saved state, and of work not yet saved,
+  when a person closes the program themselves.
+- Whether a window has a fourth button, which closes a program and keeps
+  its place.
+- Where a program's background part sits inside the program's folder, and
+  whether it may talk to the rest of its program.
+
+### The executable file and the library
+
+- Which versions of the SDK a version of xOS will run, and what a person
+  is shown for a program built with one it will not. As first built,
+  nothing in the list of what the library offers is moved or taken away,
+  and new things are added at the end.
+- Where a program says which version of the SDK it was built with. As
+  first built it does not say.
+- What the SDK holds besides the library, and where it sits in the
+  repository.
+
+### What xOS requires of a program
+
+- What xOS does with a program that does not keep to the three that can
+  only be seen while it runs: answering promptly, giving back memory, and
+  reading what an older version saved.
+
+## Interface
+
+### Search
+
+- Which service does the searching.
+- How search reads inside a file whose format belongs to one program.
+
+### Accessibility
+
+- What a program that draws for itself owes the screen reader and search.
+  Neither can see inside the blank area, and a web page is drawn in one.
+
+### The two modes
+
+- Where the system tray sits in each of the two modes.
+
+## Logging, tracing and debugging
+
+- How the kernel hands over its records, and what small addition to the
+  kernel that needs.
+
+### Debugger
+
+- How the Debugger pauses a program and looks inside it, and what small
+  addition to the kernel that needs.
+
+## Updating xOS
+
+- What a restart for an update brings back of what was open.
+
+## Building xOS
+
+### The tools
+
+- Whether xOS is built in the form meant for speed. As first built every
+  part is built in the form meant for finding mistakes.
+
+## Areas not yet discussed
+
+These areas have not been discussed at all. Nothing is assumed about any
+of them.
+
+Formats:
+
+- The format of a program file.
+- What a program's `Info` folder contains and how it is written.
+- How a program describes its interface as data.
+- How the filesystem is laid out on the drive.
+- The list of names for the common file types.
+
+Hardware:
+
+- Graphics cards other than the one in the first real computer.
+- Battery and the rest of power management.
+- More than one screen.
+
+System:
+
+- The date and time, and the region.
+
+Interface:
+
+- The detailed look and layout of the desktop, the launcher, the
+  notification pane and the sign-in screen.
+- Keyboard shortcuts, other than the one for search.
+
+Network:
+
+- Wired and wireless connections, and how they are set up.

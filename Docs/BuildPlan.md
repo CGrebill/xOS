@@ -7,7 +7,9 @@ and each ending in something that can be seen working.
 
 It is a plan, not a set of decisions. Where a stage needs something the
 outline has not settled, the stage says so under "Decide first", and the
-owner decides it before that stage begins.
+owner decides it before that stage begins. Everything not yet decided is
+gathered in [OpenDecisions.md](OpenDecisions.md), and what is known to be
+wrong in what has been built is in [KnownIssues.md](KnownIssues.md).
 
 ## Contents
 
@@ -70,7 +72,9 @@ at stage 4.
 One decision made after stage 3 was finished is not yet in the code. The
 kernel is to refuse a call that does not come through the library. As
 built it answers a call made from anywhere in a program's own memory, and
-some of the tests in Trespass rely on that.
+some of the tests in Trespass rely on that. Stage 4 puts it right. It is
+listed, with the other things known to be wrong, in
+[KnownIssues.md](KnownIssues.md).
 
 | Stage | What it is                         | Where it stands |
 | ----- | ---------------------------------- | --------------- |
@@ -85,7 +89,7 @@ some of the tests in Trespass rely on that.
 | 8     | People, Access and the desktop     | Not begun       |
 | 9     | Programs                           | Not begun       |
 | 10    | Parking                            | Not begun       |
-| 11    | Search, Converter and Backup       | Not begun       |
+| 11    | Search, Converter, Backup, Debugger | Not begun      |
 | 12    | Locks and the installer            | Not begun       |
 | 13    | The network and Wi-Fi              | Not begun       |
 | 14    | Sound                              | Not begun       |
@@ -229,6 +233,8 @@ under [Kernel](Outline.md#kernel) and
 **Builds.**
 
 - Capabilities in the kernel.
+- The kernel refusing a call that does not come through the library, with
+  the tests in Trespass changed to match.
 - Connections: memory shared by two sides, made when a capability is given
   and removed when it is revoked.
 - Waking whoever a message is for.
@@ -360,6 +366,9 @@ as it was. A program that provides no saving does not build.
 - The launcher, finding programs by scanning `/Programs`.
 - Notifications that dismiss themselves into the notification pane.
 - Telling when a program has stopped answering, and offering to close it.
+- Closing a program completely, and signing out, which closes all of the
+  person's programs after their unfinished work has been saved.
+- The system tray, and a program's background part showing in it.
 - Permissions for people on files, private by default, with sharing in
   place.
 
@@ -394,6 +403,8 @@ files.
 - The terminal's commands, each an action followed by a thing.
 - Default programs for each file type, and asking where there is none.
 - What happens when a program crashes.
+- A program reading what an older version of itself saved, or being given
+  only what was open.
 
 **Decide first.**
 
@@ -421,6 +432,8 @@ refused. A bad update to xOS is rolled back at startup.
   kernel.
 - Asking programs to give back memory they can rebuild, before any
   program is parked.
+- Never parking a driver or a service, and parking last a program that
+  says it is busy.
 - The notification, with its two choices.
 - Reopening a parked program, which is starting it and letting it pick up
   from what it saved. It is the same after a restart.
@@ -434,7 +447,7 @@ back everything that was open.
 
 **Size.** Large.
 
-### Stage 11: Search, Converter and Backup
+### Stage 11: Search, Converter, Backup and Debugger
 
 **Goal.** The remaining built-in programs.
 
@@ -446,17 +459,22 @@ back everything that was open.
   their type on the way in and an extension on the way out.
 - Backup: backing up to another xOS drive in `/Volumes`, sending only what
   has changed.
+- Debugger: recording every step of one program, and pausing a program to
+  look inside it. Only administrators can use it.
 
 **Decide first.**
 
 - Which service does the searching, and how search reads inside a file
   whose format belongs to one program.
 - Which other systems' formats Converter reads first.
+- How the Debugger pauses a program and looks inside it, and what small
+  addition to the kernel that needs.
 
 **Done when.** A file is found by a word inside it. A picture is brought
 in from a drive in another system's format and arrives with the right
 type. A backup is made, changed files are added to it, and a file is
-brought back from it.
+brought back from it. A program is paused from the Debugger and looked
+into, and a person who is not an administrator cannot open the Debugger.
 
 **Size.** Medium.
 
@@ -579,7 +597,6 @@ advertisements blocked.
 
 These are decided, or wanted, but nothing above waits on them:
 
-- The Debugger. It is decided, and no stage has been chosen for it.
 - Bluetooth, the last driver in the order for the real desktop.
 - Sleep, battery and the rest of power management.
 - The screen reader, larger text and high contrast.

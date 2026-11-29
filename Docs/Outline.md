@@ -4,11 +4,13 @@ This is the map of xOS: each area of the design, what has been decided in
 it, and what is still open. Decisions are recorded as the owner states them.
 Nothing here is decided by convention or by default.
 
-Within an area, things still to be settled are listed under "Open". Where
-an open item says "as first built", it describes what the code does today,
-which the owner has not yet confirmed or changed. Areas that have not been
-discussed at all are listed at the end, under
-[Not yet decided](#not-yet-decided), so that nothing is missing silently.
+This document holds decisions and nothing else. Two others stand beside
+it:
+
+- [OpenDecisions.md](OpenDecisions.md) lists what the owner has not yet
+  decided, area by area, so that nothing is missing silently.
+- [KnownIssues.md](KnownIssues.md) lists where xOS does not yet do what was
+  decided here, or does something wrong.
 
 ## Contents
 
@@ -33,7 +35,6 @@ discussed at all are listed at the end, under
 - [Installing xOS](#installing-xos)
 - [Updating xOS](#updating-xos)
 - [Building xOS](#building-xos)
-- [Not yet decided](#not-yet-decided)
 
 ## Purpose
 
@@ -77,12 +78,6 @@ xOS is a modern operating system for a modern computer.
 - The kernel's own code uses them too.
 - xOS starts by UEFI only. It does not support the older BIOS way of
   starting a computer.
-
-Open:
-
-- What xOS does about processors that can be made to leak memory from one
-  side of the wall between programs to the other. As first built it does
-  nothing about them.
 
 ### The first real computer
 
@@ -168,25 +163,6 @@ What follows from it:
 - Starter also hands the kernel the screen, the list of memory that is
   free, and where the firmware's tables are.
 
-Open:
-
-- What Starter does on a computer whose processor is not x86-64-v3. As
-  first built it does not check, and on such a computer it stops without a
-  word where it switches on the vector registers.
-- The wording of what Starter says when it cannot start xOS. As first
-  built it writes "xOS cannot start." and a reason, in the firmware's own
-  letters, leaves it up for ten seconds, and then gives the computer back
-  to the firmware. The reasons as first built are in
-  `Starter/Source/main.rs`.
-- The form of the kernel's own file. As first built it is the form Rust's
-  tools produce, called ELF, which Starter reads. Only programs and the
-  library are in xOS's own form.
-- How long the name of a test can be. As first built Starter hands on its
-  first 32 characters and drops the rest without a word.
-- What Starter does with a file that is there but cannot be read. As first
-  built, an unreadable kernel or First Programs file stops it with a
-  message, and an unreadable test file is taken as no test.
-
 ## Kernel
 
 - xOS is a microkernel.
@@ -206,22 +182,6 @@ Open:
   written new, from the ACPI specification. They are not taken from a
   library.
 
-Open:
-
-- Whether the kernel uses again the memory that UEFI's own services used.
-  As first built it leaves that memory alone, but for one page: the page
-  low in memory that the other cores are started in may be one of them.
-- Which clocks the kernel can tell the time by. As first built it reads one
-  kind, the one called HPET, and stops with a message on a computer that
-  has none.
-- Which firmware tables the kernel can read. As first built it reads only
-  the newer form of ACPI's tables, the one that has existed for as long as
-  x86-64-v3 processors have, and stops with a message on a computer that
-  offers only the older form.
-- What the kernel does when there is no memory left to hand out. As first
-  built it stops, with a message. Parking is the answer decided for this,
-  and parking is not built yet.
-
 ### Sharing out processor time
 
 - The kernel shares out processor time fairly, by priority. There are three
@@ -240,35 +200,12 @@ Open:
 - Until there is a desktop to say which program is in use, the First
   Programs file says which level each program is at.
 
-Open:
-
-- Where the tenth kept for everything else can be changed. As first built
-  it is fixed in the kernel's code.
-- How programs at the same level share. As first built they share equally
-  at every level, and any number of programs can be at any level.
-- Whether the parts of xOS itself can be held to a limit. As first built
-  they have all the time they ask for, so that one of them wanting every
-  core would leave nothing for anything else.
-- Whether a program that did not use its share is owed it later. As first
-  built it is not, beyond one second's worth.
-- How long a thread runs before the kernel looks again at who should have
-  the core. As first built it is a hundredth of a second.
-
 ### Cores
 
 - xOS calls each thing that can run code at one moment a core. A processor
   whose cores each run two things at once has, as xOS counts them, twice as
   many cores as its maker says.
 - Cores are numbered from 1.
-
-Open:
-
-- How many cores the kernel can use. As first built it is 255. Cores past
-  that number are left unused, without a word. On a computer whose firmware
-  has set the interrupt controller up in the way that more cores need, the
-  kernel stops with a message.
-- What the kernel does when one of the processor's cores does not start.
-  As first built it stops and says so.
 
 ### Programs and the kernel
 
@@ -291,29 +228,6 @@ Open:
 - A fault in a program stops that program and nothing else. The one
   exception is trouble that the hardware itself reports: that stops the
   kernel, whatever was running.
-
-Open:
-
-- How many programs the kernel can run, how many threads one program can
-  have, and how large a program can be. As first built they are 64
-  programs, 1024 threads, and a gigabyte of memory laid out by the
-  program's file.
-- How a program is given more memory as it runs. As first built it cannot
-  be. It has what its file lays out, and a stack of 64 kilobytes for each
-  thread, all of it handed over when the program or the thread starts.
-- Whether a program is told when a thread it asked for was not started. As
-  first built the kernel answers, and the library does not pass the answer
-  on, so a program that has as many threads as it may is not told.
-- Refusing a call that does not come through the library is decided and
-  not yet built. As first built the kernel answers a call made from
-  anywhere in the program's own memory, and some of the tests in Trespass
-  rely on that.
-- What a program shows when it notices for itself that it cannot go on. As
-  first built it ends, and its line says "ended."
-- What the kernel does when the First Programs file, the library in it or
-  a program in it is damaged, or when the file holds more programs than
-  the kernel can run. As first built it stops, with a message that says
-  which.
 
 ### What the kernel writes on the screen
 
@@ -357,24 +271,6 @@ Open:
   file, and the name on it is the name the file gives. A program that has
   ended or been stopped keeps its line.
 
-Open:
-
-- The wording of the line that says how many cores are not shown. As first
-  built it is "And 9 more cores."
-- The wording of what the kernel says of a program it stopped, for each
-  kind of fault other than the one shown above, and for each thing a
-  program can wrongly ask of the kernel. The words as first built are in
-  `System/Kernel/Source/failure.rs` and `System/Kernel/Source/calls.rs`.
-- What is shown of a program whose line the screen has no room for. As
-  first built nothing is, and no line says how many are not shown, as one
-  does for cores.
-- What the last-resort writer can draw. As first built it has letters for
-  the 95 plain characters of English and draws any other as a question
-  mark. It keeps a word whole, moving it to the next line when it does not
-  fit.
-- Where the notices of other people's work, such as Spleen's, are shown in
-  xOS itself.
-
 ### When the kernel fails
 
 - When the kernel fails, every core stops, the screen is cleared so that the
@@ -396,13 +292,6 @@ Open:
   the file and the line of the kernel's code as the place.
 - Only the first failure is reported. After its message the kernel rests
   for good. Nothing restarts.
-
-Open:
-
-- The wording of what the kernel says for each kind of fault other than the
-  one shown above, and for each failure it notices for itself. The words as
-  first built are in `System/Kernel/Source/failure.rs`, and beside each
-  check the kernel makes of itself.
 
 ### Testing itself
 
@@ -494,7 +383,7 @@ How a program is given more:
   has not listed.
 - The first time a program reaches for one of those, xOS asks the person,
   and remembers the answer.
-- Running with no window open, and starting when a person signs in, are
+- Having a background part, and starting when a person signs in, are
   treated the same way. The program lists them in its `Info` folder, xOS
   asks the person the first time, and the settings show them, where they
   can be switched off. What matters is that they are always visible
@@ -550,6 +439,11 @@ What is given without a person acting:
 - What a program is doing on its own does not count, because most programs
   are always doing something.
 - Exceptions can be set in the system's settings.
+- Drivers and services are never parked. Something that is never to be
+  parked says so in its `Info` folder.
+- A program can say that it is busy with something the person is waiting
+  for, such as a long piece of work. A busy program is parked last. This
+  must not become a way for a program never to be parked.
 - Parking exists so that the computer stays usable and no data is lost.
 
 ### How a program is parked
@@ -637,10 +531,10 @@ What it cannot do:
 ### What the person sees
 
 - A parked program looks as though it has closed. A notification tells the
-  person it was parked and offers two choices: save and close the program,
-  or reopen it.
-- Save and close leaves the program closed and keeps what it saved, so
-  that it can be reopened later where it was.
+  person it was parked, and offers to reopen it.
+- Whenever xOS changes the state of a program without the person having
+  asked for it, as by a button on the program's window, a notification
+  says so.
 - The person can close other programs to free memory before reopening it.
 - Beside shutting down there is a separate choice, Hibernate, that parks
   every open program first, so that starting up brings everything back as
@@ -859,6 +753,9 @@ What it cannot do:
 - Every account belongs to a real person. There is no account for something
   that is not a person, and no all-powerful account.
 - Each person signs in with their own password, at a sign-in screen.
+- Signing out closes all of the person's programs. They are closed
+  completely, but only after each has been stopped safely and its
+  unfinished work has been saved to the drive.
 - A person can be marked as an administrator. Changes that affect the whole
   computer are made by administrators, and xOS asks them to confirm.
 - Only an administrator can add a person.
@@ -913,6 +810,11 @@ What it cannot do:
 - The same USB drive can serve as the installer.
 - Recovery cannot be done from inside the installed xOS while it is
   running. The computer is started from the recovery drive.
+- Only an administrator makes a recovery key, and recovering the system is
+  an administrator's work. The key opens everything an administrator can
+  open, every person's folder included.
+- Who holds the key, and what they do with it, is the administrator's
+  responsibility and not xOS's.
 
 - An update to xOS can leave the environment on a recovery drive out of
   date. The key does not go out of date. After an update xOS reminds the
@@ -938,6 +840,11 @@ What it cannot do:
 - When a program a person is using crashes, a notification says so and
   offers to reopen it. The program is not restarted automatically.
   Reopened, it picks up from what it last saved.
+- A program that a person closes is closed completely. Nothing of it goes
+  on running: no work in the background and nothing else.
+- Where a program needs something to go on running while it is closed,
+  that is a separate background part. It is kept inside the program's own
+  folder, and while it runs it shows in the system tray.
 
 ### Installing, updating and removing
 
@@ -985,21 +892,12 @@ What it cannot do:
 - When a program's `main` comes back, the whole program ends, its other
   threads with it.
 
-Open:
-
-- Which versions of the SDK a version of xOS will run, and what a person
-  is shown for a program built with one it will not. As first built,
-  nothing in the list of what the library offers is moved or taken away,
-  and new things are added at the end.
-- Where a program says which version of the SDK it was built with. As
-  first built it does not say.
-- What the SDK holds besides the library, and where it sits in the
-  repository.
-
 ### What xOS requires of a program
 
 Every program is built with the SDK or is one of xOS's own, so xOS can ask
-things of a program and refuse one that does not provide them.
+things of a program and refuse one that does not provide them. What is
+asked about saving and about the interface is asked of the programs a
+person uses. It is not asked of drivers and services.
 
 - A program provides saving, so that it can be parked: see
   [How a program is parked](#how-a-program-is-parked). Without it the
@@ -1018,12 +916,6 @@ things of a program and refuse one that does not provide them.
   parking is needed less often.
 - A program can read what an older version of itself saved, or says that
   it cannot, and is then given only what was open.
-
-Open:
-
-- What xOS does with a program that does not keep to the three that can
-  only be seen while it runs: answering promptly, giving back memory, and
-  reading what an older version saved.
 
 ### Software written for other systems
 
@@ -1136,11 +1028,6 @@ xOS ships with these programs. They live in `/Programs` like any other:
   about type, not about how a name ends.
 - A person finds only what they are allowed to see.
 
-Open:
-
-- Which service does the searching.
-- How search reads inside a file whose format belongs to one program.
-
 ### Power menu
 
 - The power menu has four choices: Sleep, Hibernate, Restart and Shut Down.
@@ -1239,11 +1126,6 @@ Open:
 - The settings hold a limit on how long records are kept. A new
   installation keeps them for 30 days.
 
-Open:
-
-- How the kernel hands over its records, and what small addition to the
-  kernel that needs.
-
 ### Debugger
 
 - xOS ships with a debugger, a program of its own:
@@ -1260,11 +1142,6 @@ Open:
 - Only administrators can use the Debugger.
 - Logs and the Debugger ship with the capabilities their jobs need, like
   the other built-in programs.
-
-Open:
-
-- How the Debugger pauses a program and looks inside it, and what small
-  addition to the kernel that needs.
 
 ## Installing xOS
 
@@ -1356,11 +1233,6 @@ Open:
 - Building and testing need Rust, installed with rustup, and QEMU with its
   UEFI firmware, which on Ubuntu are the packages `qemu-system-x86` and
   `ovmf`.
-
-Open:
-
-- Whether xOS is built in the form meant for speed. As first built every
-  part is built in the form meant for finding mistakes.
 
 ### The Workshop
 
@@ -1455,35 +1327,3 @@ Open:
                            own number is still in the vector registers
       Waiting/             waits three seconds, then ends
   ```
-
-## Not yet decided
-
-These areas have not been discussed. Nothing is assumed about any of them.
-
-Formats:
-
-- The format of a program file.
-- What a program's `Info` folder contains and how it is written.
-- How a program describes its interface as data.
-- How the filesystem is laid out on the drive.
-- The list of names for the common file types.
-
-Hardware:
-
-- Graphics cards other than the one in the first real computer.
-- Battery and the rest of power management.
-- More than one screen.
-
-System:
-
-- The date and time, and the region.
-
-Interface:
-
-- The detailed look and layout of the desktop, the launcher, the
-  notification pane and the sign-in screen.
-- Keyboard shortcuts, other than the one for search.
-
-Network:
-
-- Wired and wireless connections, and how they are set up.

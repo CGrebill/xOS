@@ -35,11 +35,12 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 4, connections
 
-- **Whether the kernel ever gives up on Supervisor.** The kernel restarts
-  Supervisor when it stops, waiting longer each time. A Supervisor that
-  never comes back can show no notification, so the person would see
-  nothing. Nothing says whether the kernel stops trying, or what is shown
-  then.
+- **How many times the kernel tries.** It gives up on Supervisor after a
+  set number of tries. The number is not decided.
+- **How a record outlives the kernel stopping.** What happened is to show
+  in Logs once the computer is started again. A kernel that has stopped
+  cannot write to the drive, which is reached through services that may
+  be gone. Nothing says how the record is kept.
 
 ### Before stage 5, Supervisor and the first drivers
 

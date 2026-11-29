@@ -233,6 +233,10 @@ What follows from it:
   The kernel tells Supervisor, once it is back, that it was restarted and
   what is running, and the notification is shown by Display like any
   other.
+- The kernel gives up after a set number of tries. It then stops, and the
+  last-resort writer says that Supervisor could not be restarted.
+- When the computer is started again after that and works normally, what
+  happened shows in Logs.
 - A program can make four calls to the kernel:
 
   ```

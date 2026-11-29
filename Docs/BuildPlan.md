@@ -267,7 +267,8 @@ keyboard.
   `Info` lists, is told by the kernel of a crash, and restarts with a
   growing wait.
 - The kernel telling xOS's own services what only it can know, and
-  restarting Supervisor when it stops, waiting longer each time.
+  restarting Supervisor when it stops, waiting longer each time and
+  giving up after a set number of tries.
 - Logging: the service that collects and saves the records of what xOS
   does. It is built here, as early as it can be, so that every driver and
   service written afterwards records what it does from its first day.
@@ -287,6 +288,8 @@ desktop has, so these drivers are written once and serve both.
 - What a driver's or a service's `Info` contains and how it is written.
 - How the kernel hands its records to Logging, and what small addition to
   the kernel that needs.
+- How many times the kernel tries to restart Supervisor, and how a record
+  of the kernel stopping is kept for Logs to show after a restart.
 - How the records are read before there is a desktop to show them on, and
   before there is a filesystem to keep them in.
 

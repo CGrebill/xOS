@@ -811,6 +811,8 @@ What it cannot do:
 - Every account belongs to a real person. There is no account for something
   that is not a person, and no all-powerful account.
 - Each person signs in with their own password, at a sign-in screen.
+- Only one person is signed in at a time. For another person to use the
+  computer, the first signs out.
 - Signing out closes all of the person's programs. They are closed
   completely, but only after each has been stopped safely and its
   unfinished work has been saved to the drive.

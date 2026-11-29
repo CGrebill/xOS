@@ -62,10 +62,6 @@ built until it is settled. Each item says what pulls against what.
   also held to the permissions of the person it is running for. Without
   that, Files or Search, which can see files, would show one person
   another's.
-- **More than one person signed in.** This was already open. It is here
-  because a dozen decided things assume the answer: "the program the
-  person is using", "the current person's folder", one clipboard, one
-  sign-in before xOS starts. It shapes what a message has to carry.
 
 ### Before stage 5, Supervisor and the first drivers
 

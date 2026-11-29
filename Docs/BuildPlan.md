@@ -360,14 +360,16 @@ file copies instantly.
 
 ### Stage 7: Display and the interface
 
-**Goal.** A program describes its interface as data and the system draws
-it.
+**Goal.** A program describes its interface as data and the library
+draws it.
 
 **Builds.**
 
-- The Display service, drawing onto the basic picture. No graphics driver
-  is needed yet; the processor does the drawing.
-- The way a program describes an interface as data.
+- The Display service, keeping the windows and putting what each
+  program's library drew onto the basic picture. No graphics driver is
+  needed yet; the processor does the drawing.
+- The way a program describes an interface as data, and the library
+  drawing it.
 - Saving and picking up, in the library, as the outline sets out: the
   saved state in two parts, drafts kept apart from both, the three things
   a developer provides, and the library doing the rest. A program that
@@ -376,9 +378,9 @@ it.
   first day. Parking itself comes in stage 10.
 - The SDK's checks at building: refusing to build a program that has a
   part a person can act on with no name, or that has words a person sees
-  written into its code. Display
-  holding to the same two: not drawing a part with no name, and drawing
-  only words that come from a program's language files.
+  written into its code. The library holding to the same two: not
+  drawing a part with no name, and drawing fixed words only from a
+  program's language files.
 - The parts interfaces are made of, in the WinUI 3 design language, with
   Inter and the Fluent icons.
 - Windows, and passing the mouse and keyboard to the right one.
@@ -391,7 +393,9 @@ it.
 - The detailed look of windows and of the parts interfaces are made of.
 - That the licences of Inter and of the Fluent icons allow them to be
   shipped with xOS.
-- Which key combination restarts Display.
+- How a program's menus reach the menu bar of an environment.
+- What Display takes as the person's own click, now that it does not
+  draw a program's controls.
 
 **Done when.** A test program describes a window with text, a button and a
 list. The window appears, responds, and changes with everything else when
@@ -568,14 +572,16 @@ brings back everything that was open.
   screen, covering programs, settings, and files by name, metadata and
   content. Reading inside a program's own format by the table the
   program gives in its `Info` folder.
-- Converter: reading drives in FAT32 and exFAT first, and NTFS second for
-  reading only, and giving files their type on the way in and an
-  extension on the way out.
+- FAT Filesystem and exFAT Filesystem, the services that read and write
+  those formats, and NTFS Filesystem second, for reading only.
+- Converter: reaching drives in those formats through their services,
+  and giving files their type on the way in and an extension on the way
+  out.
 - Backup: making a backup, which is a snapshot, of everything or of what
   is picked, and bringing things back from one. To another drive, all of
   it is copied the first time and after that only what has changed. Its
   background service, which does the sending while its window is not
-  open.
+  open, Backup Sender.
 - Debugger: recording every step of one program, and pausing a program to
   look inside it. Only administrators can use it.
 
@@ -611,7 +617,11 @@ encrypted.
   giving each folder a new key when a person stops being one.
 - Filesystem locking a person's things at signing out, and handing the
   kernel the key of the person signed in.
-- A backup drive's own lock.
+- A backup drive's own lock, and the recovery key as a lock that xOS can
+  close and cannot open.
+- Accounts owning whether the screen is locked, across a restart of
+  Display or of itself.
+- xOS's second key, kept offline, which names the key that signs.
 - Replacing Starter safely: the new one written beside the current one,
   checked, and switched to with one small write.
 - The record of an administrator's reach shown to the person reached, in
@@ -628,7 +638,7 @@ encrypted.
   to hand the key to any program. The passphrase that can lock the key
   file, and Recovery checked against xOS's signature when it starts.
 - After an update, the reminder that the recovery drive is out of date.
-- The installer: started from a USB drive, asking for the drive, the
+- The installer: a program on Recovery's desktop, asking for the drive, the
   first person and the keyboard layout, and warning once where the
   computer has no security chip.
 
@@ -636,7 +646,8 @@ encrypted.
 
 - Which established, examined code does the encrypting and the signing.
   Each library is put to the owner by name.
-- What the installer is, and where it lives.
+- Which characters a password may not hold, because the firmware may not
+  pass their keys on to Starter.
 - What the security chip measures, and how its release is tied to xOS's
   signing key.
 - Which parts start with Repair, where it gets its keys from, and how it
@@ -714,7 +725,8 @@ and a program without the capability cannot record.
   needs.
 - Display moved onto it: smooth movement, the screen's full resolution and
   refresh rate.
-- The means for a program that draws for itself to use the card.
+- The library's drawing moved onto it, and the means for a program that
+  draws for itself to use the card.
 - More than one screen.
 
 **Decide first.**
@@ -771,3 +783,4 @@ These are decided, or wanted, but nothing above waits on them:
 - The compatibility program built on Wine. It is a separate project.
 - A place for tools that start one another, so that xOS can be developed
   on xOS.
+- The IDE, one of the built-in programs.

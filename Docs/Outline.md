@@ -214,9 +214,10 @@ Once xOS has its own filesystem:
   short, named set of xOS's own services: Supervisor, which starts and
   ends programs; Access, which has connections made and removed; Display,
   which says which program is in use; Resources, which learns when memory is
-  short; and Filesystem. Their powers are fixed by what ships in
-  `/System`. Nobody is asked, because there is nobody to ask before
-  they are running. Any other program that asks is refused.
+  short; Filesystem; and Logging, which empties the kernel's buffer of
+  its own records and can ask for nothing else. Their powers are fixed by
+  what ships in `/System`. Nobody is asked, because there is nobody to
+  ask before they are running. Any other program that asks is refused.
 - Anything else that needs such a power is given it by Access, and only
   after an administrator has agreed. For a driver that is at install,
   and Supervisor then gives the driver what was agreed each time it
@@ -294,7 +295,7 @@ Once xOS has its own filesystem:
   program in use waits, whatever is in its way in that service runs at
   the level of the program in use, until it is out of the way.
 - The kernel keeps track of whose work each service is doing. Activity can
-  then show what a program really costs, the drawing and the file work
+  then show what a program really costs, the file work and the rest
   done for it included. Activity is given its figures by Resources,
   which the kernel tells.
 - Until there is a desktop to say which program is in use, the First
@@ -604,9 +605,6 @@ How a program is given more:
   Settings like any other capability.
 - On a new installation, a capability for a file expires 30 days after
   the program last used it. Settings can change that.
-- Reopening a file from a program's list of recent files counts as the
-  person picking it. A capability that has expired is given again by that
-  click.
 - A program lists the larger things it may want, such as the network, the
   camera, the microphone and playing sound, in its `Info` folder. It can
   never use one it has not listed.
@@ -665,8 +663,8 @@ What is given without a person acting:
   hands the thing to xOS. A program receives it only at the moment the
   person pastes into it, so no program can quietly read what was copied.
   Dragging from one window to another works the same way.
-- The clipboard is handled by Display, the same service that draws every
-  program's interface. Display also keeps the history of what was copied. See
+- The clipboard is handled by Display, the service that keeps the
+  windows. Display also keeps the history of what was copied. See
   [Clipboard](#clipboard).
 - No two programs can talk to each other of their own accord. A connection
   between two programs is only ever made by xOS itself, in the two cases
@@ -1013,8 +1011,8 @@ What it cannot do:
   format UEFI dictates. Starter, the piece of xOS that shows the sign-in
   screen and unlocks the rest, lives there. Where there is a security
   chip, it checks that Starter has not been tampered with. xOS writes to
-  this part of the drive itself when it updates Starter, although the
-  format is not its own.
+  this part of the drive itself when it updates Starter. The format is
+  FAT32, and the writing goes through FAT Filesystem.
 - The names of the people who use the computer are kept there too, so
   that the sign-in screen can show them. Someone who steals the computer
   can read those names, and nothing else.
@@ -1185,6 +1183,8 @@ What it cannot do:
   ```
   /Programs/Example Program/Settings/
       Access/        what an administrator agreed to at install
+      Logs/          the program's record for the whole computer, and
+                     whether it is verified
       User1/
           Saved/     what the library saved of where the program was
           Drafts/    that person's work not yet saved
@@ -1192,8 +1192,8 @@ What it cannot do:
           Access/    what that person has given the program
   ```
 
-- `Logs` is closed to the program itself. Only Logging writes there, and a
-  person reads it through the Logs program.
+- Each `Logs` folder is closed to the program itself. Only Logging writes
+  there, and a person reads it through the Logs program.
 - Both `Access` folders are closed to the program itself. Only Access
   writes there.
 - A background service's `Settings` is laid out the same way.
@@ -1245,6 +1245,30 @@ What it cannot do:
   example: `/System/Settings/User1/`
 - That folder is the person's own to see and change, through Settings. The
   rest of `/System` stays closed to them.
+- `/System/Settings` has one folder for the whole computer and one for
+  each person. Inside each is a folder for every driver or service that
+  keeps anything there:
+
+  ```
+  /System/Settings/
+      Computer/          kept for the whole computer
+          Accounts/      the people, their locked keys, and who is an
+                         administrator
+          Supervisor/    the mark of a proper shutdown
+          Network/       the networks this computer knows
+          Search/        the list of programs and settings
+      User1/             kept for one person, under their lock
+          Accounts/      their environment, and the time before locking
+          Access/        their default programs
+          Display/       light or dark, and the accent colour
+          Resources/     their exceptions, and what Hibernate parked
+          Supervisor/    how each of their programs last ended
+          Search/        the list of what is inside their files
+          Logs/          the system's records about them, such as an
+                         administrator's reach
+  ```
+
+- xOS's list of file types ships with xOS, in Filesystem's own `Data`.
 
 #### The folders of drivers and services
 
@@ -1264,8 +1288,15 @@ What it cannot do:
   /System/Data/Services/
       Access/        gives out capabilities, decides what a person is
                      asked, and is the one door for starting a program
-      Filesystem/    files, snapshots, versions and encryption
-      Display/       draws every program's interface and keeps the windows
+      Filesystem/    files, snapshots, versions and encryption, in
+                     xOS's own format
+      FAT Filesystem/      reads and writes FAT32: Starter's part of the
+                           drive, recovery drives and USB sticks
+      exFAT Filesystem/    reads and writes exFAT: larger USB drives,
+                           cameras and phones
+      NTFS Filesystem/     reads NTFS, and comes later
+      Display/       keeps the windows, the keyboard and the mouse, and
+                     draws what is xOS's own
       Resources/     looks after memory and the processor: what each
                      part uses, and parking when memory runs out
       Network/       the network
@@ -1331,10 +1362,14 @@ What it cannot do:
 - Files that cross between xOS and other systems are handled by Converter,
   which turns an extension into a type and back. It converts only the files
   the person chooses.
-- A drive in another system's format is touched only by Converter. The rest of
-  xOS does not read or write it. There are two exceptions, both in the format
-  UEFI reads: the part of the system's drive that holds Starter, and a
-  recovery drive.
+- Each format of another system has an xOS service of its own, which
+  reads and writes that format and nothing else. The format UEFI reads is
+  FAT32, so FAT Filesystem also serves Starter's part of the system's
+  drive and a recovery drive.
+- A drive in another system's format is reached only by Converter,
+  through the service for its format. No other program is given those
+  services. Updates, Accounts and Filesystem use FAT Filesystem for
+  Starter's part of the drive and for a recovery drive.
 - A file that arrives over the network, such as a download or an
   attachment, goes through Converter as well. The browser
   may come to do this itself.
@@ -1345,9 +1380,9 @@ What it cannot do:
   an archive need.
 - A setting has files converted as they arrive, without the person being
   asked each time. It is off on a new installation.
-- The first formats of other systems that Converter reads
-  are FAT32 and exFAT, which USB drives, cameras and phones use. NTFS
-  comes second, for reading only. Writing to NTFS is left out.
+- The first formats of other systems are FAT32 and exFAT, which USB
+  drives, cameras and phones use. NTFS comes second, for reading only.
+  Writing to NTFS is left out.
 
 ## Users
 
@@ -1384,7 +1419,12 @@ What it cannot do:
   computer are made by administrators, and xOS asks them to confirm.
 - Only an administrator can add a person.
 - Accounts refuses a name that xOS uses for a folder of its own, such as
-  `Access`.
+  `Access`, `Logs` and `Computer`.
+- When a password is set, Accounts refuses a character that needs a key
+  the firmware may not pass on to Starter, and says which.
+- Accounts owns whether the screen is locked. A Display that has been
+  restarted draws nothing until Accounts has told it. An Accounts that
+  has been restarted takes the screen to be locked.
 - Accounts does everything about people: adding and removing a person,
   making and unmaking an administrator, setting a new password, and
   keeping each person's key and the administrators' copies. It asks
@@ -1429,6 +1469,18 @@ What it cannot do:
   can be started into a whole working system.
 - Without the recovery key, Recovery is a working desktop with nobody
   signed in. The computer's own drive stays locked and out of reach.
+- Recovery runs from memory, and keeps nothing when it is shut down.
+- A recovery drive holds:
+
+  ```
+  EFI/
+      BOOT/
+          BOOTX64.EFI    Starter
+  xOS/
+      Recovery           all of Recovery, as one file
+      Recovery Key       the key file, which makes the drive belong to
+                         one installation
+  ```
 - With the key, Recovery opens the drive, and a person can:
   - set new passwords;
   - roll back to a snapshot;
@@ -1595,6 +1647,10 @@ What it cannot do:
   `Settings/Access/` folder, so Access can tell that it was never
   approved. The first attempt to start it runs the same checks and system
   prompts as a program file, for an administrator.
+- Access's record names the folder it was made for, by the folder's own
+  identity in its metadata. A copy of a program's folder is a new folder,
+  so the record in it does not match, and the copy counts as never
+  approved. A folder that is moved or renamed keeps its approval.
 - A program arrives as a single file, in a format of xOS's own. xOS unpacks
   it into `/Programs`. There is no store.
 - Program files are expected to come as downloads from wherever each program
@@ -1711,10 +1767,15 @@ How a program is held to these:
   not rely on that alone. It holds a program to them in three ways.
 - First, a requirement is enforced by the part of xOS that does the work,
   while the program runs:
-  - Display does not draw a part of an interface that has no name.
-  - Display draws only words that come from the program's language files.
+  - The library does not draw a part of an interface that has no name.
+  - The library draws a program's fixed words only from the program's
+    language files. Words that are content, such as a file's name, are
+    passed as content.
   - The library does the saving. When a program is reopened, the library
     compares what the program reopened with the list of what was open.
+- The library draws inside the program, so those two checks run where a
+  program built to get round them can. They hold an honest program to the
+  rule. The check at install does not depend on the program.
 - Second, xOS records what a program does. Display records a program that
   has stopped answering. Resources records whether a program gave back
   memory when asked. The library records whether it came back from being
@@ -1796,6 +1857,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
                     inside
 ```
 
+- xOS is also to have an IDE of its own among the built-in programs: one
+  program for writing, building and trying programs for xOS.
 - Activity has one tab that shows what is running, and marks which are
   background services and which programs are parked. Its other tabs show how
   much each device is being used: the processor, the graphics card, the
@@ -1840,7 +1903,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Backup has a background service of its own, which does the sending
   while Backup's window is not open: the snapshot from before an update,
   and bringing a backup drive over to a new key. It starts when a person
-  signs in.
+  signs in:
+
+  ```
+  /Programs/Backup/Services/Backup Sender/
+  ```
 - A backup that goes to another drive goes to one in xOS's own format,
   in `/Volumes`.
 - The place picked for backups can be a whole drive or a part of one. It
@@ -1860,10 +1927,13 @@ xOS ships with these programs. They live in `/Programs` like any other:
   the recovery key nothing on the backup drive opens, so a weak password
   does not give it up. On another computer a backup is opened only with
   the recovery key.
+- The recovery key is a lock that anyone can close and only the key can
+  open. xOS keeps the closing half, so a drive can be locked to a key
+  that xOS does not hold.
 - After a new recovery key is made, Backup brings an older backup drive
-  over to it the next time that drive is connected. Until then that
-  drive opens with each person's password, and the earlier key opens
-  nothing.
+  over to it the next time that drive is connected. Until then the
+  earlier key still opens that drive. xOS says so plainly, naming the
+  drive, when the new key is made and until it has been done.
 - Files and programs can be backed up one by one, where a person chooses
   that.
 
@@ -1872,9 +1942,14 @@ xOS ships with these programs. They live in `/Programs` like any other:
 ### Presentation
 
 - A program's whole interface is represented as data. The program describes
-  every part of it, and the system draws all of it.
-- Because the system draws it, every program follows the design language
-  without effort, and the system can change how everything looks at once.
+  every part of it, and the library draws all of it.
+- The library is xOS's own, one copy shared by every program. Because it
+  does the drawing, every program follows the design language without
+  effort, and an update to xOS changes how everything looks at once.
+- Display does not draw a program's interface. It keeps the windows and
+  puts on the screen what each program's library drew. It draws only what
+  is xOS's own: system prompts, the window for picking a file,
+  notifications and the sign-in screen.
 - A program that has to draw for itself, such as a game, a video player or
   an image editor, is given a blank area to draw in.
 
@@ -1897,9 +1972,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - An environment provides the taskbar, or the dock and the menu bar, and
   with them the launcher, the system tray, the notification pane and the
   power menu. Display still shows each notification as it arrives.
-- Where there is a menu bar, the environment provides the bar, and
-  Display draws a program's menus into it, as it draws the rest of that
-  program.
+- Where there is a menu bar, the environment provides the bar, and a
+  program's menus are shown in it.
 - Supervisor tells the environment which background services are
   running, for the system tray.
 - In Taskbar the system tray sits at the right-hand end of the taskbar.
@@ -1907,13 +1981,12 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Only the environment a person has chosen runs. Accounts holds the
   choice. Supervisor starts that environment when the person signs in,
   and swaps it when the choice is changed.
-- Display keeps the windows, the drawing of every program's interface,
-  the keyboard and the mouse, the clipboard, notifications and system
-  prompts.
+- Display keeps the windows, the keyboard and the mouse, the clipboard,
+  notifications and system prompts.
 - Whether a program's menus sit inside its window or in a bar along the
-  top is settled when Display draws that program. Each environment states
-  such rules in its `Info` folder, and Display follows the environment
-  the person has chosen.
+  top is settled when the library draws that program. Each environment
+  states such rules in its `Info` folder, and the library follows the
+  environment the person has chosen.
 - The two environments differ only where they obviously have to.
   Everything else is the same in both. A window's buttons are on the
   right in both.
@@ -2068,7 +2141,14 @@ xOS ships with these programs. They live in `/Programs` like any other:
   Meta + Q          closes the window in front
   Meta + Up         maximise
   Meta + Down       minimise
+
+  Control + Alt + Delete    restarts Display, when it has stopped
+                            answering
   ```
+
+- Control, Alt and Delete together are the one combination that does not
+  go through Display. The keyboard's driver hands it straight to
+  Supervisor.
 
 - Copy, cut, paste, undo and save stay on Control with C, X, V, Z and S.
 - Display catches every shortcut, since it holds the keyboard, and passes
@@ -2097,9 +2177,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Where xOS needs an answer from a person, it shows a system prompt: the
   system prompting the person for input. Wherever these documents say
   that xOS asks a person something, a system prompt is meant.
-- Three things are not system prompts, because they come before Display
-  is running or without it: Starter's sign-in screen, Repair's choices,
-  and what the installer asks.
+- Two things are not system prompts, because they come before Display
+  is running or without it: Starter's sign-in screen and Repair's
+  choices.
 - A system prompt appears only when something the person did needs a
   decision from them, such as the first use of the camera, which program
   opens a file, or an administrator's confirmation.
@@ -2168,9 +2248,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
   describe their interfaces as data, the system knows every button and
   label in every program.
 - A screen reader, larger text and high contrast therefore work wherever
-  the system draws the interface. A program has only to name its parts.
-  All three are Display's work, since Display draws everything.
-- What a program draws for itself, Display cannot read. Keeping the words
+  the library draws the interface. A program has only to name its parts.
+  The library draws larger text and high contrast. The screen reader is
+  Display's, and the library hands Display the names of what is on the
+  screen.
+- What a program draws for itself, xOS cannot read. Keeping the words
   a person sees there out of the program's code is that program's own
   business, and xOS does not hold it to that.
 - A program that draws an area for itself, as a game or the browser does,
@@ -2268,7 +2350,12 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - It takes only the drive that is picked. The installer writes nothing to
   any other drive in the computer, so a system on another drive is left
   exactly as it was.
-- The installer starts from a USB drive.
+- The installer starts from a USB drive. It is a program on Recovery's
+  desktop, and is found only there:
+
+  ```
+  /Programs/Installer/
+  ```
 - The installer asks for three things: which drive to install on, a name
   and a password for the first person, and the keyboard layout. That
   first person is an administrator. It offers one thing more, to lock the
@@ -2284,6 +2371,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   from wherever xOS is published.
 - xOS looks for updates by itself, to xOS and to each program, and tells
   an administrator. Nothing is installed until an administrator says so.
+- xOS has a second key, kept offline, whose only job is to name the key
+  that signs. Where the signing key is lost or copied, the second key
+  names a new one, and no computer has to be installed again.
 - The built-in programs are a core part of xOS. They are always updated
   together with the rest of xOS, and never on their own.
 - An update to xOS, and a program file, carry a version number inside

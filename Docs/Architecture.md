@@ -28,11 +28,13 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Resources   Network
               Sound   Logging   Supervisor   Accounts   Updates
-              Repair   Search   Taskbar   Dock
+              Repair   Search   Taskbar   Dock   FAT Filesystem
+              exFAT Filesystem   NTFS Filesystem
   Drivers     one program for each piece of hardware
  ------------------------------------------------------------------
   Library     one copy, joined to every program above this line when it
-              starts; it is how a program asks the kernel for anything
+              starts; it is how a program asks the kernel for anything,
+              and it draws the program's interface
  ------------------------------------------------------------------
   Kernel      processor time, memory, connections between programs,
               interrupts, timers and the time, starting and ending
@@ -93,7 +95,9 @@ connects them only when a capability says it may.
 - The kernel makes and removes connections, starts and ends programs, and
   is told which program is in use, only at the word of a short named set
   of xOS's own services in `/System`: Supervisor, Access, Display,
-  Resources and Filesystem. Any other program that asks is refused.
+  Resources and Filesystem. Logging is on the list for one thing only, to
+  empty the kernel's buffer of its own records. Any other program that
+  asks is refused.
 - Two programs are never connected to each other of their own accord.
   xOS itself connects two programs in two cases. The Debugger can be
   pointed at a program by an administrator, to watch it. And two programs
@@ -128,8 +132,7 @@ in `/System` or ships with xOS, not by anything a program can ask for:
 
 Each entry is taken from the outline. Where two parts share a job, the
 entry says how the work is split. A few jobs have not yet been given to a
-part, and those are listed in the open decisions, under
-[Found in the final review](OpenDecisions.md#found-in-the-final-review).
+part, and those are listed in the open decisions.
 
 ### Starter
 
@@ -214,6 +217,14 @@ Does:
 - Is the one way a program reaches the kernel and the services.
 - Lets a program describe its interface, ask for capabilities and
   exchange messages.
+- Draws the program's whole interface from that description, in the
+  design language, following the rules of the environment the person has
+  chosen, with larger text or high contrast where the person has set
+  them. It hands Display the finished picture of each window, and the
+  names of what is on it for the screen reader.
+- Holds a program to two requirements: it does not draw a part of an
+  interface that has no name, and it draws a program's fixed words only
+  from the program's language files.
 - Does all the saving: it writes the saved state five seconds after a
   change, at once when the person switches away, and once more before a
   program is closed, parked or ended by signing out. It hands the saved
@@ -231,6 +242,8 @@ Does:
 Does not:
 
 - Decide what a program's saved state means. That is the developer's.
+- Stop a program built to draw round it. It runs inside the program, so
+  its two checks hold an honest program and not a dishonest one.
 - Depend, for the saved state, on anything beneath itself.
 
 ### SDK
@@ -333,7 +346,8 @@ Does:
   missing, and offers the roll back, which Updates carries out.
 - Can tell a folder put into `/Programs` by hand, since nothing was
   agreed for it, and has it checked and asked about before it first
-  starts.
+  starts. Its record names the folder it was made for, so a copy of a
+  program's folder counts as never approved.
 
 Does not:
 
@@ -374,18 +388,20 @@ Does:
 Does not:
 
 - Show hardware as files, or hide any file.
-- Read or write a drive in another system's format, but for a recovery
-  drive, where it writes the key.
+- Read or write another system's format itself. It writes the key onto
+  a recovery drive through FAT Filesystem.
 - Decide what a program may do. That is Access's.
 
 ### Display
 
 Does:
 
-- Draws every program's interface from the description the program
-  sends, in the design language, following the rules of the environment
-  the person has chosen.
-- Keeps the windows, the keyboard and the mouse.
+- Keeps the windows, the keyboard and the mouse, and puts on the screen
+  what each program's library drew.
+- Draws what is xOS's own: system prompts, the window for picking a
+  file, notifications and the sign-in screen.
+- Draws nothing after a restart until Accounts has told it whether the
+  screen is locked.
 - Shows notifications, has Sound play a notification's sound, and draws
   every system prompt.
 - Draws the window for picking a file, which is Access's, and tells
@@ -400,17 +416,14 @@ Does:
   copied only at the moment the person pastes into it.
 - Tells the kernel which program is in use. Sound tells it which programs
   are playing.
-- Draws a program's menus into the menu bar, where the environment has
-  one.
-- Provides the screen reader, larger text and high contrast.
-- Holds a program to two requirements: it does not draw a part of an
-  interface that has no name, and it draws only words that come from the
-  program's language files.
+- Provides the screen reader, from the names each program's library hands
+  it.
 
 Does not:
 
 - Provide the taskbar, the dock, the menu bar, the launcher or the system
   tray. Those are the environment's.
+- Draw a program's interface. The library does, inside the program.
 - Read what a program draws for itself in a blank area.
 - Receive the one key combination that restarts it. That goes from the
   keyboard's driver straight to Supervisor.
@@ -424,7 +437,7 @@ Does:
   power menu.
 - Is told by Supervisor which background services are running, for the
   system tray.
-- States in its `Info` folder the rules Display follows when it draws a
+- States in its `Info` folder the rules the library follows when it draws a
   program, such as where a program's menus go.
 - Finds the installed programs by scanning `/Programs`, as search does.
 
@@ -500,7 +513,8 @@ Does:
   program's `Settings`, and the system's in `/System/Info/Logs/`.
 - Records, at startup, when xOS did not shut down properly the time
   before, and what the kernel last said.
-- Empties the kernel's buffer of its own records.
+- Empties the kernel's buffer of its own records. It is on the kernel's
+  short list for that and nothing else.
 - Keeps, for each program, the record of whether it kept to the
   requirements, and works out from it whether the program is verified.
   The mark is for the whole computer.
@@ -522,7 +536,10 @@ Does:
   to create or remove a person's folders.
 - Keeps each person's key and the administrators' copies, and makes and
   keeps the key of a shared item.
-- Refuses a name that xOS uses for a folder of its own.
+- Refuses a name that xOS uses for a folder of its own, and a character
+  in a password that the firmware may not pass on to Starter.
+- Owns whether the screen is locked. Restarted, it takes the screen to
+  be locked.
 - Warns before a person is signed out, since every program is closed.
 - Keeps the names of the people and the keyboard layout in step on
   Starter's part of the drive.
@@ -554,6 +571,8 @@ Does:
   it, and switches with one small write.
 - Refuses a program file or an update that is not newer than what is
   installed.
+- Accepts a new signing key for xOS only where xOS's second key, kept
+  offline, names it.
 - Judges when an update has been through its full power cycle, and tells
   Backup.
 - Asks Resources to park what is open before a restart for an update, and
@@ -566,6 +585,21 @@ Does not:
 
 - Touch `Settings` when it updates a program.
 - Install anything until an administrator says so.
+
+### FAT Filesystem, exFAT Filesystem and NTFS Filesystem
+
+Does:
+
+- Each reads and writes one format of another system, and nothing else.
+  NTFS Filesystem only reads, and comes later.
+- FAT Filesystem also serves Starter's part of the system's drive and a
+  recovery drive, since the format UEFI reads is FAT32.
+
+Does not:
+
+- Serve any program but Converter. Of xOS's own parts, Updates, Accounts
+  and Filesystem use FAT Filesystem.
+- Hold a key, or appear in `/Volumes`.
 
 ### Search
 
@@ -616,8 +650,8 @@ with the rest of xOS.
 - **Terminal** reaches everything, and only administrators can use it.
 - **Converter** turns an extension into a type and back, for files the
   person chooses and for files that arrive over the network. It is the
-  only part that touches a drive in another system's format, apart from
-  Starter's part of the drive and a recovery drive.
+  only program that reaches a drive in another system's format, through
+  the service for that format.
 - **Text Editor** edits plain text.
 - **Browser** is built on Blink. It blocks advertisements, and keeps each
   web page in a background service that holds almost nothing. It
@@ -633,8 +667,8 @@ with the rest of xOS.
 - **Backup** asks Filesystem for a snapshot when a backup is made, does
   all the sending to another drive, and brings things back. It brings an
   older backup drive over to a new recovery key when that drive is next
-  connected. A background service of its own does the sending while its
-  window is not open.
+  connected. A background service of its own, Backup Sender, does the
+  sending while its window is not open.
 - **Logs** shows a person the records of their own programs and of any
   administrator's reach into what is theirs, and shows an administrator
   all of them.
@@ -679,9 +713,11 @@ Does not:
   draws its choices itself and does not use Display. Anyone can try
   starting again or shut down, and an administrator can roll back and
   restart.
-- The installer starts from a USB drive. It asks which drive to install
-  on, for the first person's name and password, and for the keyboard
-  layout. It writes only to the drive that is picked, and puts the
+- The installer is a program on Recovery's desktop, so it starts from a
+  USB drive. Recovery runs from memory and keeps nothing. The installer
+  asks which drive to install on, for the first person's name and
+  password, and for the keyboard layout. It writes only to the drive that
+  is picked, and puts the
   recovery key on the USB drive it was started from. It says plainly that
   that drive becomes the recovery drive, and offers to lock the key with
   a passphrase. It warns once where the computer has no security chip.
@@ -717,8 +753,8 @@ What the developer must do, and how the program is held to it:
 | The developer                                   | How it is held                                              |
 | ----------------------------------------------- | ----------------------------------------------------------- |
 | Tells the library what is opened, closed and changed, and opens what a saved state lists | The build fails without it. The library compares what was reopened. |
-| Names every part of the interface a person can act on | The build fails. Display does not draw a part with no name. It is checked at install. |
-| Keeps the words a person sees out of the code   | The build fails. Display draws only words from language files. |
+| Names every part of the interface a person can act on | The build fails. The library does not draw a part with no name. It is checked at install. |
+| Keeps the words a person sees out of the code   | The build fails. The library draws fixed words only from language files. |
 | Hands Display the names in an area the program draws for itself | An area with no names is announced as unreadable, and that is recorded. |
 | Answers the system promptly                     | It is recorded, and counts toward being verified.           |
 | Gives back memory it can rebuild when asked     | It is recorded, and counts toward being verified.           |
@@ -780,7 +816,8 @@ capabilities, which hold however the program was built.
    connected to Filesystem since it started.
 5. The program asks Filesystem for the file. Filesystem finds it on the
    list Access gave it, and hands it over. It would refuse any other.
-   The program sends Display a description of its window.
+   The library draws the program's window and hands the picture to
+   Display.
 6. The file stays on Access's list until it is revoked or expires, so the
    program can list the file as recent.
 

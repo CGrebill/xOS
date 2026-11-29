@@ -28,76 +28,28 @@ today, which the owner has not yet confirmed or changed.
 
 ## Found in the final review
 
-Three readers went through all the documents before they were published.
-One looked for clashing and stale text, one for jobs that no part or two
-parts had been given, and one for whether the design would work at all.
-What needed no decision was put right, and most of what needed the owner
-has since been decided and is in the outline. What follows is what is
-left.
+Readers went through all the documents before they were published. What
+needed no decision was put right, and most of what needed the owner has
+since been decided and is in the outline. What follows is what is left.
 
-Each item says what happens, in a real situation, and not how to cure it.
-
-### Starting, updating and rolling back
-
-- **xOS's one key.** It signs every update and marks the built-in
-  programs. Nothing says what is done if it is lost or copied.
 - **What Repair runs on.** Repair draws for itself and does not use
   Display. Nothing says which parts start with it, where its keys come
   from, or how it knows the person is an administrator without Accounts.
   It is settled in stage 12.
-- **What the installer is.** Nothing says whether it is a program inside
-  Recovery or a thing of its own, or where it lives. Nothing sets out
-  what a recovery drive holds, or what Recovery runs as with nobody
-  signed in.
-
-### Keys and locks
-
-- **A service restarted while the screen is locked.** If Accounts or
-  Display is restarted then, it has to come back locked. Nothing says
-  what each service keeps across a restart.
-- **A new recovery key and an older backup.** Bringing a backup drive
-  over to a new key needs something of that key kept on the system, where
-  the key is never written. Until the drive is next connected, the
-  earlier key still opens it, whatever xOS says.
-- **Starter's keyboard.** Starter gets its keys from the firmware, which
-  may not report every key. Nothing checks, when a password is set, that
-  it can be typed at Starter.
-
-### What a program can reach
-
-- **A copied program folder.** Access tells an unapproved folder by its
-  empty `Settings/Access/` folder. A folder copied whole brings that
-  record with it, and the outline's own example of `Copy` copies a
-  program's folder.
-
-### Messages
-
-- **Logging and the kernel's buffer.** Logging empties it, and Logging is
-  not among the services the kernel obeys.
-
-### The desktop and daily use
-
+- **The second Starter.** A new Starter is written beside the current
+  one under a second name. The name is not chosen. It is settled in
+  stage 12.
 - **Settings that depend on the running program.** A mail program's
   accounts or a game's controller buttons cannot be drawn from `Info`
   alone, with the program not running.
-- **How much Display is asked to be.** It draws every control of every
-  program, holds the keyboard and sees every password, and is one service
-  that must never fall over. Words made while a program runs, such as a
-  file's name, cannot come from language files.
-- **Writing the format UEFI reads.** Updates, Accounts and Filesystem all
-  write to Starter's part of the drive or to a recovery drive. No part is
-  given the knowing how.
-- **Places with no path.** The mark of a proper shutdown, Search's list,
-  Resources' list for Hibernate, Supervisor's memory of how programs
-  ended, what Accounts keeps, xOS's list of file types, where the
-  verified mark is kept, the record of an administrator's reach that the
-  person reached can read, and the inside of `/System/Settings`.
-- **Names not yet chosen.** Backup's background service, the key
-  combination that restarts Display, and the second Starter on Starter's
-  part of the drive.
-
-### What may be larger than it looks
-
+- **The person's own click.** Pasting, having a link opened in another
+  program, and reopening a file whose capability has expired each rest on
+  xOS knowing that the person clicked. Display drew the controls when
+  that was decided. The library draws them now, inside the program, so
+  Display sees that a click landed in a window and not what was clicked.
+- **A program's menus and the menu bar.** The library draws inside a
+  program's own window. Nothing says how a program's menus reach the bar
+  an environment provides.
 - **Blink under xOS's rules.** A browser engine's parts pass connections
   to each other, which xOS forbids. Its walled-off parts start with the
   five capabilities, where on other systems they hold nothing. It is
@@ -255,6 +207,8 @@ Each item says what happens, in a real situation, and not how to cure it.
   programs.
 - How tools that start one another are given a place on xOS. It waits
   until after the stages of the build plan.
+- The IDE: its name, and how it runs the SDK's tools when no program can
+  start another.
 
 ### The executable file and the library
 

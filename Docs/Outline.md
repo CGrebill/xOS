@@ -1134,11 +1134,11 @@ Open:
   xOS, they are asked to close every parked program first. An update can
   change everything beneath the library, so a program frozen before it
   could not be relied on to wake after it.
-
-Open:
-
-- What is done about the parked programs of other people on the computer.
-- Whether the same is asked before one program is updated.
+- Another person on the computer may have programs parked while they are
+  not signed in. The administrator making the update can discard those,
+  after a clear warning that whatever was not saved in them will be lost.
+- The same is asked before one program is updated, of that one program
+  only: if it is parked, the person is asked to close it first.
 
 ## Building xOS
 

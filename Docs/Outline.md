@@ -461,12 +461,14 @@ The services are listed under
 
 What a program starts with:
 
-- A program starts with four capabilities and nothing else:
+- A program starts with five capabilities and nothing else:
   - to read its own `Data` and `Info`;
   - to read and write the current person's folder inside its own
     `Settings`;
   - to show its interface;
-  - to talk to the one service that gives out capabilities.
+  - to talk to the one service that gives out capabilities;
+  - to send records to Logging. It can only send. It cannot read anything
+    back.
 
 How a program is given more:
 
@@ -506,7 +508,7 @@ How a program is given more:
 
 What is given without a person acting:
 
-- The built-in programs need more than the four to do their jobs: the file
+- The built-in programs need more than the five to do their jobs: the file
   manager has to see a person's files, the settings program has to change
   settings, the conversion program has to read drives in other formats, and
   the terminal has to reach everything. They ship with those capabilities
@@ -1104,6 +1106,8 @@ Open:
   the program asking: that it started, ended or crashed, and each
   capability it was given or refused. A program can add records of its
   own.
+- The records reach Logging through a capability every program starts
+  with, which lets it send records and nothing more.
 - A person sees the records of their own programs. An administrator sees
   every record, the system's included.
 - Records are kept with what they belong to:
@@ -1125,8 +1129,6 @@ Open:
 
 - How the kernel hands over its records, and what small addition to the
   kernel that needs.
-- How the library reaches Logging. A program starts with four capabilities
-  and nothing else, and none of them leads to Logging.
 
 ### Debugger
 

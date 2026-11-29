@@ -271,8 +271,6 @@ desktop has, so these drivers are written once and serve both.
 **Decide first.**
 
 - What a driver's or a service's `Info` contains and how it is written.
-- How the library reaches Logging, when a program starts with four
-  capabilities and none of them leads there.
 - How the kernel hands its records to Logging, and what small addition to
   the kernel that needs.
 - How the records are read before there is a desktop to show them on, and

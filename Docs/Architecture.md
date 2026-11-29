@@ -90,7 +90,7 @@ connects them only when a capability says it may.
   only to services and drivers. The one exception is the Debugger, which
   an administrator can point at a program to watch it.
 
-A program begins with four connections and no others:
+A program begins with five connections and no others:
 
 | Connection                                                   | Leads to   |
 | ------------------------------------------------------------ | ---------- |
@@ -98,6 +98,7 @@ A program begins with four connections and no others:
 | The person's folder in its own `Settings`, to read and write | Filesystem |
 | Its interface                                                | Display    |
 | Asking for anything more                                     | Access     |
+| Its records, to send only                                    | Logging    |
 
 Every other connection a program ever holds was made by Access, because a
 person acted. There are two exceptions, and both are fixed by what is in
@@ -176,7 +177,7 @@ person acted. There are two exceptions, and both are fixed by what is in
 2. That counts as the person picking the file. Access finds the program
    set as that person's default for the file's type. If there is none, it
    asks which to use.
-3. Supervisor starts the program, with its four connections.
+3. Supervisor starts the program, with its five connections.
 4. Access gives the program a capability for that one file. The kernel
    makes the connection.
 5. The program reads the file through Filesystem and sends Display a
@@ -238,7 +239,7 @@ person acted. There are two exceptions, and both are fixed by what is in
 1. The person reopens a program that was parked. It may have been parked
    a moment ago, or before the computer was last restarted, or before xOS
    was last updated. It makes no difference.
-2. Supervisor starts the program, with its four connections, as it starts
+2. Supervisor starts the program, with its five connections, as it starts
    any program.
 3. The program's capabilities are still there. They are kept with the
    person's settings for the program, so the files it had open are files
@@ -252,12 +253,11 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 These are things the design needs that no decision covers yet.
 
-- **How a record reaches Logging.** The library writes the notable things
-  down for every program. But a program begins with four connections, and
-  none of them leads to Logging, so how the library reaches it is not
-  decided. Nor is how the kernel hands over its own records, or what small
-  addition to the kernel that needs. No walk-through above shows a record
-  being made, because that path is not decided.
+- **How the kernel's own records reach Logging.** A program's records go
+  through the library, down the connection to Logging that every program
+  starts with. The kernel is not a program and has no such connection. How
+  it hands over its records, and what small addition to the kernel that
+  needs, is not decided.
 - **How the Debugger reaches a program.** The Debugger records every step
   of a program, or pauses it to look inside. Only the kernel can stop a
   program or see its memory, so the Debugger needs something from the

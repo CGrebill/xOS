@@ -486,10 +486,11 @@ How a program is given more:
 - The first time a program reaches for one of those, xOS asks the person,
   and remembers the answer.
 - Running as a background service, and starting when a person signs in,
-  are treated the same way. The program lists them in its `Info` folder, xOS
-  asks the person the first time, and the settings show them, where they
-  can be switched off. What matters is that they are always visible
-  somewhere.
+  are listed in the program's `Info` folder too. They are asked about when
+  the program is installed, in the same question as the connection
+  between a program and its background service. The settings show them,
+  where each person can switch them off for themselves. What matters is
+  that they are always visible somewhere.
 - Access to the network can be narrower than all or nothing. A program can
   list in its `Info` folder the sites it talks to, and is then able to
   reach those and no others.
@@ -602,6 +603,9 @@ Programs that work together:
 - A background service has no window, so it would always be the program
   touched least. Background services are parked last, after everything
   with a window.
+- A background service does not have to provide saving. When it is parked,
+  or its person signs out, it is ended, and it starts clean the next
+  time. Whatever it was halfway through starts again.
 - A program can say that it is busy with something the person is waiting
   for, such as a long piece of work. A busy program is parked last.
 - Being busy only delays. Busy programs are parked after everything else,
@@ -973,6 +977,9 @@ What it cannot do:
   the files the person chooses.
 - A drive in another system's format is touched only by the conversion
   program. The rest of xOS does not read or write it.
+- A file that arrives over the network, such as a download or an
+  attachment, goes through the conversion program as well. The browser
+  may come to do this itself.
 
 ## Users
 

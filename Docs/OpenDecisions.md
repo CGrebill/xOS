@@ -72,12 +72,12 @@ built until it is settled. Each item says what pulls against what.
 - **Connected programs pass on what they hold.** Capabilities cannot be
   passed, but contents can. A program can hand a picked file to its
   extension, and an extension with the network can send it on.
-- **The rest about background services.** Nothing says whether one has to
-  provide saving, or how the question asked at install fits with the
-  question asked "the first time" for running in the background.
-- **A copy of the password question.** Every interface looks alike, so a
-  program could draw a convincing copy of the question that asks for a
-  password. Nothing marks the real one as xOS's own.
+- **A copy of the password question.** The owner's direction is that
+  some interfaces are shown only by xOS itself, such as the window for
+  picking a file and the question an administrator approves. A program
+  that draws for itself can still draw something that looks like one. A
+  copy of the window for picking a file gains it nothing. A copy of a box
+  that asks for a password gains it the password.
 - **Where the checks for the verified mark are run.** A program is given
   the mark when every check passes. Nothing says where the checks run, or
   who holds the key that makes the mark. A key kept inside the SDK or the
@@ -92,10 +92,10 @@ built until it is settled. Each item says what pulls against what.
 - **What removing a program leaves behind.** Each person's choice of
   default program, files of a subtype the program defined, its snapshot,
   and its background service.
-- **Files that arrive over the network.** Only Converter turns an
-  extension into a type, for files a person chooses. A download, an
-  attachment and the contents of an archive all arrive inside other
-  programs.
+- **A file that has arrived and is not yet converted.** It goes through
+  Converter. Nothing says what type it has until then, what opening it
+  does, or whether Converter takes many files at once, as the contents of
+  an archive would need.
 - **The licence, and programs by other people.** xOS is under the GPL,
   version 3 only. Every program is joined to xOS's library, and a small
   part of the library is built into each. With no exception stated, that

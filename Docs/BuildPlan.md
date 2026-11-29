@@ -243,10 +243,6 @@ under [Kernel](Outline.md#kernel) and
 - The library's part in it: sending, receiving, and waiting for an answer
   without stopping.
 
-**Decide first.**
-
-- The shape of a message, and how a service says whose work it is doing.
-
 **Done when.** Two programs exchange messages once given a capability, a
 third without one cannot reach either, and revoking the capability cuts
 the connection at once.
@@ -301,8 +297,6 @@ desktop has, so these drivers are written once and serve both.
 **Decide first.**
 
 - What a driver's or a service's `Info` contains and how it is written.
-- How the records are read before there is a desktop to show them on, and
-  before there is a filesystem to keep them in.
 
 **Done when.** Keys typed reach a test program, a block of the drive can be
 read and written, and a driver stopped on purpose comes back by itself,
@@ -546,7 +540,6 @@ brings back everything that was open.
 
 **Decide first.**
 
-- How search reads inside a file whose format belongs to one program.
 - How the Debugger pauses a program and looks inside it, and what small
   addition to the kernel that needs.
 

@@ -654,6 +654,19 @@ Programs that work together:
 - The kernel sets up that shared memory when a capability is given, and
   takes it away when the capability is revoked. That is how a capability is
   enforced: where there is no capability, there is nothing to send through.
+- Everything goes through shared memory and nothing else. The kernel's
+  only part in a message is to wake whoever it is for.
+- A message is a short fixed header followed by its content. The header
+  says what kind of message it is and how long it is, and carries a number
+  that pairs an answer with its question.
+- Anything large, such as the contents of a file or a picture, goes in a
+  piece of shared memory of its own, which the message points at. Nothing
+  large is ever copied.
+- Each connection belongs to one program, so the kernel knows who is at
+  the other end. When a service takes a message off a connection, the
+  kernel counts the service's work toward that program until the service
+  takes the next one. The service does not have to say whose work it is
+  doing.
 
 ## Date and time
 
@@ -1508,6 +1521,9 @@ person uses. It is not asked of drivers and xOS services.
   document, is a control, and stays in the program.
 - For a program that fills the screen, such as a game, its settings can
   be shown over it, with the program showing through.
+- A program describes its settings as data in its `Info` folder, as it
+  describes its interface. Settings draws them. Each person's choices are
+  kept in their folder inside the program's `Settings`.
 - A program runs only when it is actually needed, and takes up only the
   resources that what it is doing needs. It gives back what it is not
   using. With nothing to do it is suspended, and has none of the
@@ -1743,6 +1759,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
   about type, not about how a name ends.
 - What is inside a file is searched where the file's type makes that
   sensible.
+- Where a format belongs to one program, that program says in its `Info`
+  folder where the words sit in the format, as a table. Search reads the
+  file by the table. No code of the program's runs for it, and nothing
+  runs in the background. A format too involved for a table is not
+  searched inside.
 - Search covers every file on the system that the person is allowed to
   see, and nothing they are not.
 - With nothing to narrow it, a search looks at names, metadata and what is
@@ -1929,6 +1950,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - The kernel keeps its own records in a small buffer of fixed size, and
   Logging empties it. The buffer holds what the kernel records before
   Logging has started.
+- Until there is a filesystem, Logging holds its records in memory. Until
+  there is a desktop, the kernel goes on writing its own lines on the
+  screen, and the tests read them there.
 - That program is a service, Logging. It collects the records and saves
   them, and it runs the whole time xOS is on.
 - A person reads the records in a program of its own, Logs, which ships
@@ -2032,7 +2056,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 
 - The repository mirrors xOS's own hierarchy. The source of a thing sits
   where the thing will sit in xOS. The repository leaves out the `Data`
-  level, because it has no `Settings` or `Info` beside it to tell apart.
+  level: a part's `Source` stands where its `Data` would, with its `Info`
+  beside it.
 - The layout is:
 
   ```
@@ -2064,9 +2089,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Each part is laid out as:
 
   ```
-  System/Kernel/
+  System/Services/Network/
       Cargo.toml       what the part is, for Rust's build tool
       Source/          the part's code
+      Info/            the source of the part's `Info` folder, where it
+                       has one
   ```
 
 - The code of a part is in `Source`, and what building produces goes in

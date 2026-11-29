@@ -16,7 +16,6 @@ today, which the owner has not yet confirmed or changed.
 - [Hardware](#hardware)
 - [Starter](#starter)
 - [Kernel](#kernel)
-- [Access control and message passing](#access-control-and-message-passing)
 - [Memory](#memory)
 - [Programs](#programs)
 - [Interface](#interface)
@@ -71,8 +70,9 @@ today, which the owner has not yet confirmed or changed.
 - What the kernel does when there is no memory left to hand out, until
   parking is built. As first built it stops, with a message.
 - What says which level a program is at once the First Programs file is
-  gone, in stage 6, and before there is a desktop to say which program is
-  in use, in stage 8.
+  gone, in stage 6, and before there is a Display to say which program is
+  in use. The owner leans toward a small test program that stands in for
+  Display. Its name and folder are not chosen.
 
 ### Sharing out processor time
 
@@ -142,12 +142,6 @@ today, which the owner has not yet confirmed or changed.
   beside each
   check the kernel makes of itself.
 
-## Access control and message passing
-
-### Message passing
-
-- The shape of a message, and how a service says whose work it is doing.
-
 ## Memory
 
 - How much memory xOS keeps reserved. The number waits until stage 10 is
@@ -166,16 +160,7 @@ today, which the owner has not yet confirmed or changed.
 - What the SDK holds besides the library, and where it sits in the
   repository.
 
-### What xOS requires of a program
-
-- How a program tells Settings what its settings are, so that Settings can
-  show them.
-
 ## Interface
-
-### Search
-
-- How search reads inside a file whose format belongs to one program.
 
 ### The two environments
 
@@ -188,21 +173,12 @@ today, which the owner has not yet confirmed or changed.
 
 ## Logging, tracing and debugging
 
-- How the records are read before there is a desktop to show them on, and
-  before there is a filesystem to keep them in.
-
 ### Debugger
 
 - How the Debugger pauses a program and looks inside it, and what small
   addition to the kernel that needs.
 
 ## Building xOS
-
-### The repository
-
-- Where the source of an `Info` folder sits. The repository leaves out
-  the `Data` level because nothing sat beside it, and every driver,
-  service and program has an `Info` folder that someone writes.
 
 ### The tools
 

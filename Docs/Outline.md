@@ -776,7 +776,8 @@ What it cannot do:
 - The same lock covers everything else that is that person's: their folder
   inside each program's `Settings`, which holds their settings, their
   saves and what each program saved of where it was, their folder inside
-  the `Settings` of a program's background service, and their folder
+  the `Settings` of each of a program's background services, and their
+  folder
   inside `/System/Settings`.
 - Administrators hold a key to every person's folder.
 - Each person has a lock that anyone can close and only that person can
@@ -808,9 +809,16 @@ What it cannot do:
 
 ### Snapshots
 
+- A snapshot and a backup are the same thing: how things were at one
+  moment, kept so that it can be gone back to.
+- On the drive it was taken from, a snapshot is the old copies that copy
+  on write keeps. No data is copied. On another drive, the data is copied
+  there.
+- Where snapshots are kept is set in the settings: on the system's own
+  drive, or on another drive.
 - A snapshot of the system is taken automatically before every update to
   xOS.
-- A snapshot covers xOS itself and nothing else: what is in
+- That snapshot covers xOS itself and nothing else: what is in
   `/System/Data`. The settings, the people and the records are never
   rolled back.
 - At startup there is a choice to roll back to a snapshot, for when an
@@ -865,22 +873,28 @@ What it cannot do:
                  types it understands
 ```
 
-- A program that has a background service keeps it in a folder of its
-  own, inside the program's folder. The background service is a program
-  in its own right, with the same three folders:
+- A program's background services are kept in a `Services` folder inside
+  the program's folder, one folder for each. Each background service is
+  a program in its own right, with the same three folders. The folder is
+  `Services` even where there is only one:
 
   ```
   /Programs/Example Program/
       Data/
       Settings/
       Info/
-      Service/
-          Data/
-          Settings/
-          Info/
+      Services/
+          Example Sync/
+              Data/
+              Settings/
+              Info/
+          Example Mail Check/
+              Data/
+              Settings/
+              Info/
   ```
 
-- Deleting the program's folder removes the background service with it.
+- Deleting the program's folder removes its background services with it.
 - A program's settings are kept apart for each person, inside the program's
   own folder. For example:
   `/Programs/Example Program/Settings/User1/`
@@ -1371,8 +1385,12 @@ xOS ships with these programs. They live in `/Programs` like any other:
 ## Backups
 
 - xOS has backups built in.
+- A backup is a snapshot: see [Snapshots](#snapshots).
 - Backing up is done by a program of its own, `/Programs/Backup/`.
-- A backup goes to a drive in xOS's own format, in `/Volumes`.
+- A backup that goes to another drive goes to one in xOS's own format,
+  in `/Volumes`.
+- Files and programs can be backed up one by one, where a person chooses
+  that.
 
 ## Interface
 

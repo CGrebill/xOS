@@ -63,8 +63,6 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 9, programs
 
-- **The folder for several background services.** A program can have
-  more than one. The folder approved holds one.
 - **The licence, and programs by other people.** xOS is under the GPL,
   version 3 only. Every program is joined to xOS's library, and a small
   part of the library is built into each. With no exception stated, that
@@ -80,11 +78,16 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 12, locks and the installer
 
-- **Backups.** Nothing says what Backup backs up: a person's own files,
-  and whether their settings for each program, drafts included, go with
-  them. Nothing says whether a backup drive is encrypted or what
-  opens it. Backups are the answer to a failed computer, and are in a
-  format only xOS reads.
+- **Backups.** Not yet said: what a backup covers when nothing is
+  picked; whether what is copied to another drive stays locked, and what
+  opens it; what an update does when its snapshot is to go to a drive
+  that is not there; how Starter rolls back from a snapshot on another
+  drive; and whether older versions of files, made at every save, stay on
+  the system's drive.
+- **Part of a drive.** xOS takes the whole of the drive it is installed
+  on. Nothing says whether a part of another drive can be given to xOS,
+  for backups or anything else, while the rest of that drive belongs to
+  another system.
 
 ### Before stage 16, the browser
 

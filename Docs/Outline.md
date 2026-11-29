@@ -168,6 +168,18 @@ What follows from it:
 - xOS is a microkernel.
 - The kernel may take on more than the bare minimum, but only functions
   that belong at that low a level.
+- What is in `/System` is trusted by the system. Only an administrator or
+  an update to xOS can put anything there.
+- The powerful things the kernel can be asked for, it does only for a
+  short, named set of xOS's own services: Supervisor, which starts and
+  ends programs; Access, which has connections made and removed; Display,
+  which says which program is in use; Parking, which learns when memory is
+  short; and Filesystem. Their powers are fixed by what ships in
+  `/System`. No question is asked, because there is nobody to ask before
+  they are running. Any other program that asks is refused.
+- Anything else that needs such a power is given it by Access, and only
+  after an administrator has agreed. A driver installed later, reaching
+  its device, is one case. The Debugger, pointed at a program, is another.
 - The kernel does these things and nothing else:
   - hands out processor time;
   - hands out memory;
@@ -349,8 +361,19 @@ The services are listed under
 - A capability is also what lets a program talk to something at all. A
   program cannot send a message to a service unless it holds the capability
   for that service. Having access to the network and being able to message
-  the network service are the same fact. The kernel enforces it, in one
-  place, so a service cannot forget to.
+  the network service are the same fact.
+- Capabilities are enforced in two layers. The kernel decides which parts
+  may talk to each other at all: where there is no capability, there is no
+  connection. The detail within a connection is checked by the service at
+  the other end: which file, by Filesystem; which site, by Network;
+  recording, by Sound.
+- Access decides every permission. It keeps the one list of who has been
+  given what, tells the service concerned, and takes a permission back
+  when it is revoked. A service refuses whatever is not on the list Access
+  gave it.
+- The list is Access's own. It is not kept in a program's folder, so a
+  program cannot change it. When a program is removed, Access drops what
+  that program had been given, so that nothing is left behind.
 
 What a program starts with:
 
@@ -380,8 +403,8 @@ How a program is given more:
   so does dragging a file onto a program's window. In both cases xOS hands
   the program the capability.
 - A capability for a file lasts until the person revokes it or it expires.
-  The program keeps it with that person's settings, so a list of recent
-  files works. It shows in the settings like any other capability.
+  Access keeps it, so a program's list of recent files works. It shows in
+  the settings like any other capability.
 - A program lists the larger things it may want, such as the network, the
   camera and the microphone, in its `Info` folder. It can never use one it
   has not listed.
@@ -559,9 +582,8 @@ Which part is used:
 What it cannot do:
 
 - A program that is reopened is given its connections as any program is
-  when it starts, and has its capabilities, which are kept with its
-  settings. This is the same whether or not the computer was restarted in
-  between.
+  when it starts, and has its capabilities, which Access has kept. This is
+  the same whether or not the computer was restarted in between.
 - How well a program picks up is as good as its own saving. xOS makes sure
   that saving is provided. It cannot make sure that it is done well.
 - Work that was halfway through when a program was parked starts again,

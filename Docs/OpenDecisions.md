@@ -35,20 +35,6 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 4, connections
 
-- **What the kernel checks, and what a service checks.** The outline says
-  a capability is enforced by the kernel, in one place, so that a service
-  cannot forget to. The kernel can only decide whether two parts are
-  connected at all, and it does not look at the messages. Which file,
-  which site, which person, and playing against recording all have to be
-  checked by Filesystem, Network and Sound. Either the services enforce
-  the fine detail, and the outline says so, or every single file is a
-  connection of its own.
-- **Which programs the kernel takes orders from.** A program has four
-  calls. Nothing says how Supervisor starts and ends programs, how Access
-  has a connection made or removed, how Display says which program is in
-  use, how a driver reaches its device, or how Parking learns that memory
-  is short. Nor how the kernel knows that it is Supervisor asking and not
-  some other program.
 - **What the kernel's five jobs leave out.** The list is closed, yet the
   design needs the kernel to tell Supervisor when a program stops, to give
   Activity its figures, to hand records to Logging and to help the
@@ -113,9 +99,10 @@ built until it is settled. Each item says what pulls against what.
   or whether saving a document is all or nothing.
 - **A program's reach inside its own folder.** A program can read and
   write its person's folder. Its records are kept there, though it is
-  meant only to send them and never to read them back. Its capabilities
-  are "kept with its settings", where it could copy one and put it back
-  after the person revoked it.
+  meant only to send them and never to read them back.
+- **Where Access keeps its list.** The list of who has been given what is
+  Access's own and is not in any program's folder. Where it is kept, and
+  under whose lock, is not decided.
 - **No driver for USB storage.** The order of drivers has none. The
   recovery drive, Converter, Backup and `/Volumes` on the owner's desktop
   all need one. From stage 6 xOS starts from its own drive, and it is not

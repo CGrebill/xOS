@@ -236,6 +236,8 @@ under [Kernel](Outline.md#kernel) and
 **Builds.**
 
 - Capabilities in the kernel.
+- The calls that only xOS's own named services may make, refused from
+  any other program.
 - The kernel refusing a call that does not come through the library, with
   the tests in Trespass changed to match.
 - Connections: memory shared by two sides, made when a capability is given

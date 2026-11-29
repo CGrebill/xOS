@@ -88,6 +88,14 @@ connects them only when a capability says it may.
 - The kernel does not look at the messages. Its part is to make the
   connection when a capability is given and to remove it when the
   capability is revoked.
+- So capabilities are enforced in two layers. The kernel decides who may
+  talk to whom. The service at the other end checks the detail, against
+  the list Access gave it: Filesystem checks which file, Network which
+  site, Sound whether a program may record.
+- The kernel makes and removes connections, starts and ends programs, and
+  is told which program is in use, only at the word of a short named set
+  of xOS's own services in `/System`. Any other program that asks is
+  refused.
 - Two programs are never connected to each other of their own accord.
   xOS itself connects two programs in two cases. The Debugger can be
   pointed at a program by an administrator, to watch it. And two programs
@@ -187,12 +195,14 @@ person acted. There are two exceptions, and both are fixed by what is in
    as that person's default for the file's type. If there is none, it asks
    which to use.
 3. Supervisor starts the program, with its five connections.
-4. Access gives the program a capability for that one file. The kernel
-   makes the connection.
-5. The program reads the file through Filesystem and sends Display a
-   description of its window.
-6. The capability stays with the person's settings for that program until
-   it is revoked or expires, so the program can list the file as recent.
+4. Access adds that one file to what the program has been given, and
+   tells Filesystem. No new connection is needed: the program has been
+   connected to Filesystem since it started.
+5. The program asks Filesystem for the file. Filesystem finds it on the
+   list Access gave it, and hands it over. It would refuse any other.
+   The program sends Display a description of its window.
+6. The file stays on Access's list until it is revoked or expires, so the
+   program can list the file as recent.
 
 ### Reaching for the camera
 
@@ -244,9 +254,9 @@ person acted. There are two exceptions, and both are fixed by what is in
    Updates unpacks it into a new folder in `/Programs`.
 3. The launcher finds it there by its `Info` folder. The file types it
    understands are read from the same place.
-4. Removing it is deleting the folder. The launcher entry, the file types,
-   every person's settings for it and every capability it was given go
-   with the folder.
+4. Removing it is deleting the folder. The launcher entry, the file types
+   and every person's settings for it go with the folder, and Access
+   drops everything the program had been given.
 
 ### Reopening a parked program
 
@@ -255,9 +265,8 @@ person acted. There are two exceptions, and both are fixed by what is in
    was last updated. It makes no difference.
 2. Supervisor starts the program, with its five connections, as it starts
    any program.
-3. The program's capabilities are still there. They are kept with the
-   person's settings for the program, so the files it had open are files
-   it may open again.
+3. The program's capabilities are still there. Access has kept them, so
+   the files it had open are files it may open again.
 4. The library hands the program its saved state. The program opens what
    it lists, drafts of unsaved work included, and the library puts the
    interface back exactly as it was.

@@ -20,8 +20,9 @@ right. Before changing anything listed here, put it to the owner.
 These are decisions made after the code they concern was written. The code
 still does what it did before.
 
-- **The kernel answers a call that does not come through the library.**
-  The decision is that it refuses one. As built, it answers a call made
+- **As built, the kernel still answers a call that does not come through
+  the library.** The decision is that everything goes through the library
+  and the kernel refuses any other call. As built, it answers a call made
   from anywhere in a program's own memory, and some of the tests in
   `Tests/Trespass` rely on that by calling the kernel directly. The call
   is answered in `System/Kernel/Source/calls.rs`. The build plan puts the

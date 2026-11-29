@@ -383,8 +383,8 @@ How a program is given more:
   has not listed.
 - The first time a program reaches for one of those, xOS asks the person,
   and remembers the answer.
-- Having a background part, and starting when a person signs in, are
-  treated the same way. The program lists them in its `Info` folder, xOS
+- Running as a background service, and starting when a person signs in,
+  are treated the same way. The program lists them in its `Info` folder, xOS
   asks the person the first time, and the settings show them, where they
   can be switched off. What matters is that they are always visible
   somewhere.
@@ -439,11 +439,16 @@ What is given without a person acting:
 - What a program is doing on its own does not count, because most programs
   are always doing something.
 - Exceptions can be set in the system's settings.
-- Drivers and services are never parked. Something that is never to be
-  parked says so in its `Info` folder.
+- Drivers and services are never parked. Each says so in its `Info`
+  folder. xOS honours that only for drivers and services, which live in
+  `/System`. For an ordinary program, a person sets an exception in the
+  settings.
 - A program can say that it is busy with something the person is waiting
-  for, such as a long piece of work. A busy program is parked last. This
-  must not become a way for a program never to be parked.
+  for, such as a long piece of work. A busy program is parked last.
+- Being busy only delays. Busy programs are parked after everything else,
+  the one untouched longest first, and none is exempt. Activity shows
+  which programs say they are busy, and for how long. A person can switch
+  the ability off for any program in the settings.
 - Parking exists so that the computer stays usable and no data is lost.
 
 ### How a program is parked
@@ -460,14 +465,16 @@ The saved state:
 
 - The library keeps one saved state for each program and each person. It
   has two parts:
-  - what was open: the list of open documents and tabs, and a draft of
-    anything with changes not yet saved. A draft is an ordinary file of
-    the document's own kind, so any version of the program can read it;
+  - what was open: the list of open documents and tabs;
   - exactly where the person was: the positions of windows, the scrolling,
     the cursor and everything else. The library collects most of this by
     itself, because xOS already knows every part of the interface.
-- Work not yet saved is in the first part, so that falling back to it
-  never loses any.
+- Work not yet saved is kept apart from both parts, as drafts. A draft is
+  an ordinary file of the document's own kind, so any version of the
+  program can read it. Whichever part is used, or thrown away, the drafts
+  remain, so that no work is lost.
+- A draft comes back when the person next opens the document it belongs
+  to.
 - A program that opens nothing of its own, such as a calculator, says so.
   The library then keeps only the exact part for it, and the first part is
   not used.
@@ -476,6 +483,7 @@ The saved state:
 
   ```
   /Programs/Example Program/Settings/User1/Saved/
+  /Programs/Example Program/Settings/User1/Drafts/
   ```
 
 - The saved state does not depend on anything beneath the library. It
@@ -626,12 +634,13 @@ What it cannot do:
 - A program's settings are kept apart for each person, inside the program's
   own folder. For example:
   `/Programs/Example Program/Settings/User1/`
-- Two folders inside a person's folder there are xOS's own:
+- Three folders inside a person's folder there are xOS's own:
 
   ```
   /Programs/Example Program/Settings/User1/
-      Saved/    what the library saved of where the program was
-      Logs/     that person's records for the program
+      Saved/     what the library saved of where the program was
+      Drafts/    that person's work not yet saved
+      Logs/      that person's records for the program
   ```
 
 #### A person's folder
@@ -842,9 +851,15 @@ What it cannot do:
   Reopened, it picks up from what it last saved.
 - A program that a person closes is closed completely. Nothing of it goes
   on running: no work in the background and nothing else.
-- Where a program needs something to go on running while it is closed,
-  that is a separate background part. It is kept inside the program's own
-  folder, and while it runs it shows in the system tray.
+- A closed program starts fresh the next time. Where the person was is
+  thrown away. Work not yet saved is kept as a draft, and no question is
+  asked.
+- A window has a fourth button, which closes the program and keeps the
+  person's place, so that it reopens exactly where they were. It is
+  parking by hand.
+- Where something has to go on running with no window, it is a background
+  service: a separate program of its own, not a part of another program.
+  While it runs it shows in the system tray.
 
 ### Installing, updating and removing
 

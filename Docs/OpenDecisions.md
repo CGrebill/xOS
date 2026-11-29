@@ -135,10 +135,6 @@ today, which the owner has not yet confirmed or changed.
 ## Memory
 
 - What is done when memory runs out and nothing can be parked.
-- How a program's saying it is busy is kept from becoming a way never to
-  be parked.
-- Whether a program in `/Programs` may say in its `Info` folder that it is
-  never parked, or only a driver or a service may.
 
 ## Users
 
@@ -152,12 +148,13 @@ today, which the owner has not yet confirmed or changed.
 
 ## Programs
 
-- What becomes of a program's saved state, and of work not yet saved,
-  when a person closes the program themselves.
-- Whether a window has a fourth button, which closes a program and keeps
-  its place.
-- Where a program's background part sits inside the program's folder, and
-  whether it may talk to the rest of its program.
+- Whether a background service and the program it serves may talk to each
+  other, when no program has a line to another.
+- How a program and its background service are installed, updated and
+  removed together, when each is a program of its own.
+- Where a draft turns up when it belongs to a document that was never
+  saved, and so cannot be opened again.
+- The name of a window's fourth button.
 
 ### The executable file and the library
 

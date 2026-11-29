@@ -1019,18 +1019,25 @@ Open:
 
 - Logging, tracing and debugging are first class in xOS. They are a native
   part of the system, built in from the start and not added on afterwards.
-- Where it is possible, they are the work of a separate program.
+- The system is to be aware of everything that goes on in it, or at least
+  to have it written down somewhere.
+- They are for anyone who uses xOS. They are of most use to developers and
+  to the people working on xOS itself.
+- All of the code for them is in a separate program of its own: the
+  collecting, the saving and everything else. The kernel stays small.
+- Where the kernel, or the passing of messages, needs a small addition to
+  make this possible, the addition is allowed.
 
 Open:
 
-- Which part of xOS collects the records, and where they are kept.
-- How the kernel takes part. It reports only by writing on the screen, and
-  the list of what it does has no logging or tracing in it.
-- How drivers, services and programs hand over their records.
-- Who may read which records.
+- The name of that program, and where it sits.
+- What is written down.
+- How the kernel, the drivers, the services and the programs hand over
+  their records.
+- Where the records are kept, and for how long.
+- Who may read which records, and in what.
 - What debugging a running program means, when no program has a line to
   another.
-- Which program a person reads the records in.
 
 ## Installing xOS
 

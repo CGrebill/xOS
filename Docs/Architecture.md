@@ -218,9 +218,9 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 These are things the design needs that no decision covers yet.
 
-- **Logging, tracing and debugging.** They are first class in xOS and,
-  where possible, the work of a separate program. Nothing else about them
-  is decided: which part collects the records, how the kernel and the
-  services hand theirs over, where records are kept, and who may read
-  them. No walk-through above shows them, because there is nothing decided
-  to show.
+- **Logging, tracing and debugging.** They are first class in xOS. All of
+  the code for them is in a separate program of its own, so that the
+  kernel stays small. What is not decided is what that program is called
+  and where it sits, how the kernel and the other parts hand their records
+  to it, where records are kept, and who may read them. No walk-through
+  above shows them, because the path a record takes is not decided.

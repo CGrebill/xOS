@@ -545,8 +545,8 @@ advertisements blocked.
 These are decided, and no stage above has a place for them yet.
 
 - **Logging, tracing and debugging.** They are first class in xOS: a
-  native part of the system and, where possible, the work of a separate
-  program. Where they enter the stages has not been decided. The owner
+  native part of the system, with all of their code in a separate program
+  of its own. Where they enter the stages has not been decided. The owner
   wants it settled before the work goes much further.
 
 ## What comes after

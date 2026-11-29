@@ -33,21 +33,6 @@ other, and for things the design quietly relies on without saying so. What
 was found is here, grouped by the stage of the build plan that cannot be
 built until it is settled. Each item says what pulls against what.
 
-### Before stage 4, connections
-
-- **What the kernel itself said, after it has failed.** When the kernel
-  stops for a failure of its own, Logs can show afterwards only that xOS
-  did not shut down properly. The words on the last-resort screen are
-  lost, because a stopped kernel cannot write to the drive. Keeping them
-  would need the kernel to write to the firmware's own small storage.
-
-### Before stage 5, Supervisor and the first drivers
-
-- **A fast program waiting behind a slow one.** Work a service does is
-  charged to whoever asked, and runs at that program's level. A service
-  doing slow work for a background program may be holding something the
-  program in use is waiting for. Nothing says how that is avoided.
-
 ### Before stage 6, the filesystem
 
 - **The rest of rolling back.** A program updated since an update to xOS
@@ -71,18 +56,11 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 10, parking
 
-- **What parking cannot free.** How much memory xOS keeps reserved is not
-  decided. Programs a person has listed as exceptions are never parked,
-  and nothing says what happens when they fill memory.
-
-### Before stage 12, locks and the installer
-
-- **Backups.** Not yet said: what a backup covers when nothing is
-  picked; whether what is copied to another drive stays locked, and what
-  opens it; what shows that an update has worked, so that its snapshot
-  can leave the system's drive; whether older versions of files, made at
-  every save, stay on the system's drive; and whether the place picked
-  for backups still appears in `/Volumes`, when only Backup touches it.
+- **Memory that is full of exceptions.** A program listed as an
+  exception is never parked. Nothing says what happens when memory runs
+  out and every program left is an exception.
+- **How much memory xOS keeps reserved.** The number waits until stage 10
+  is built and it can be measured.
 
 ### Before stage 16, the browser
 

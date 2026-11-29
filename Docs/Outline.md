@@ -246,6 +246,9 @@ Once xOS has its own filesystem:
   against that program's share and runs at that program's level, not at
   the service's. A program that floods a service with work slows only
   itself.
+- A program that is waiting on a service lends its level. While the
+  program in use waits, whatever is in its way in that service runs at
+  the level of the program in use, until it is out of the way.
 - The kernel keeps track of whose work each service is doing. Activity can
   then show what a program really costs, the drawing and the file work
   done for it included.
@@ -364,6 +367,9 @@ Display's, and the kernel writes on it only as a last resort.
   the file and the line of the kernel's code as the place.
 - Only the first failure is reported. After its message the kernel rests
   for good. Nothing restarts.
+- The kernel also writes its message to the small storage the firmware
+  keeps, which survives a restart. Starter reads it at the next start,
+  and it reaches Logging, so that Logs can show what the kernel said.
 
 ### Testing itself
 
@@ -609,7 +615,8 @@ Programs that work together:
   That holds even when it is the program in use.
 - There is no other order. A person with programs open that fill memory
   can close them. Parking keeps their work when they do not.
-- Exceptions can be set in the system's settings.
+- Exceptions can be set in the system's settings. A program listed as an
+  exception is never parked.
 - Drivers and xOS services are never parked. Each says so in its `Info`
   folder. xOS honours that only for drivers and xOS services, which live
   in `/System`. For an ordinary program, a person sets an exception in the
@@ -819,6 +826,11 @@ What it cannot do:
   update is kept on the system's own drive until the update has been seen
   to work. It is then sent to the other drive and its space is freed. The
   person is notified of each step.
+- An update has been seen to work once a person has signed in after it.
+  The notification then offers to keep the snapshot on the system's drive
+  for longer.
+- Older versions of files stay on the system's own drive, since one is
+  made at every save.
 - At startup there is a choice to roll back to a snapshot, for when an
   update has gone badly. Only an administrator can roll back.
 - The Starter from before the update is kept beside the current one, so
@@ -1388,7 +1400,15 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - A backup that goes to another drive goes to one in xOS's own format,
   in `/Volumes`.
 - The place picked for backups can be a whole drive or a part of one. It
-  is touched only by Backup. Nothing else in xOS reads or writes it.
+  appears in `/Volumes` and can be read like any drive there.
+- xOS touches nothing a person has not told it to. It writes to a drive,
+  or a part of one, only where a person has picked it: at install, or as
+  the place for backups, or by saving a file there.
+- When nothing is picked, a backup covers everything: xOS, every program,
+  and everything that is each person's.
+- What is copied to another drive stays locked, exactly as it sits on the
+  system's drive. Each person's part opens with their password, and the
+  recovery key opens all of it.
 - Files and programs can be backed up one by one, where a person chooses
   that.
 

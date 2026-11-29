@@ -271,6 +271,11 @@ keyboard.
   giving up after ten tries.
 - The mark a proper shutdown leaves, and Logging recording at the next
   startup when it is missing.
+- The kernel writing its last message to the firmware's small storage,
+  and Starter handing it on at the next start, so that it reaches
+  Logging.
+- A program that waits on a service lending its level to what is in its
+  way there.
 - Logging: the service that collects and saves the records of what xOS
   does. It is built here, as early as it can be, so that every driver and
   service written afterwards records what it does from its first day.

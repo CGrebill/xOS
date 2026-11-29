@@ -1087,7 +1087,9 @@ What it cannot do:
 ## Users
 
 - Every account belongs to a real person. There is no account for something
-  that is not a person, and no all-powerful account.
+  that is not a person.
+- An administrator's reach into what is another person's is always a
+  deliberate step, and it is recorded. No power is used without a trace.
 - Each person signs in with their own password, at a sign-in screen. The
   screen shows the names of the people who use the computer.
 - Once xOS is running, a password is typed only after the person presses
@@ -1223,8 +1225,9 @@ What it cannot do:
   itself holds puts that part in a background service. Nothing else in
   xOS runs as a separate part of a program.
 - Several copies of one background service can run at once. The program
-  asks Access for each. Each copy stays distinct, and Activity shows each
-  one separately.
+  asks Access for each. Each copy stays distinct. Activity shows each one
+  separately, and Access keeps what each copy was given apart from what
+  the other copies were given.
 - A background service can ask not to show in the system tray. It says so
   in its `Info` folder, and an administrator is asked when the program is
   installed, with the other questions. The answer shows in the settings,
@@ -1575,7 +1578,13 @@ xOS ships with these programs. They live in `/Programs` like any other:
 
 - A notification dismisses itself into the notification pane after a short
   while.
-- No notification has to be dealt with by hand.
+- No notification has to be dealt with by hand. A notification tells a
+  person something and never needs an answer.
+- Where xOS needs an answer from a person, it shows a system prompt: the
+  system prompting the person for input. A system prompt appears only
+  when something the person did needs a decision from them, such as the
+  first use of the camera, which program opens a file, or an
+  administrator's confirmation.
 - Notifications are shown by the Display service.
 
 ### Terminal
@@ -1628,6 +1637,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
   part of the system, built in from the start and not added on afterwards.
 - The system is to be aware of everything that goes on in it, or at least
   to have it written down somewhere.
+- A program's own records go with the program when it is removed. The
+  system's records keep that the program was installed, each time it
+  crashed, and that it was removed. Those are in `/System/Info/Logs/` and
+  are not touched by the removal.
 - They are for anyone who uses xOS. They are of most use to developers and
   to the people working on xOS itself.
 - The collecting and the saving are the work of a separate program of its

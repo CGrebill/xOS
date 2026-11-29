@@ -45,28 +45,9 @@ built until it is settled. Each item says what pulls against what.
 - **How much memory xOS keeps reserved.** The number waits until stage 10
   is built and it can be measured.
 
-### Before stage 16, the browser
-
-- **Copies of a background service, and Access.** Each copy shows
-  separately in Activity. Nothing says whether each copy also holds its
-  own capabilities, apart from the other copies of the same service.
-
 ### Principles that pull against decisions
 
-These may each have been chosen knowingly. They are listed so that the
-choice is a deliberate one.
-
-- "No all-powerful account", against an administrator who holds every
-  key, sees every file, and has a terminal with all the power there is.
-  The first person, the daily one, is an administrator.
-- "Nothing is left behind", against "no data is lost", when a program is
-  removed.
-- "No notification has to be dealt with by hand", against the questions
-  xOS asks: the first use of the camera, which program opens a file, an
-  administrator's confirmation.
 - "No cruft and no excess", against two whole modes for the desktop.
-- "Have it written down somewhere", against a program's records going
-  when the program is removed.
 
 ## Hardware
 

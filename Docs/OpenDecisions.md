@@ -35,19 +35,11 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 4, connections
 
-- **What the kernel's five jobs leave out.** The list is closed, yet the
-  design needs the kernel to tell Supervisor when a program stops, to give
-  Activity its figures, to hand records to Logging and to help the
-  Debugger. Each is small. Together they are a sixth job that is not on
-  the list.
-- **Who restarts Supervisor.** Supervisor restarts every driver and
-  service that crashes. The kernel starts the first programs and no
-  others. Nothing restarts Supervisor itself.
-- **A program runs for a person.** Capabilities say what a program may do,
-  and permissions say what a person may do. Nothing says that a program is
-  also held to the permissions of the person it is running for. Without
-  that, Files or Search, which can see files, would show one person
-  another's.
+- **What a person can do once Supervisor has stopped.** The kernel stops
+  and the last-resort writer says what happened. The owner wants a choice
+  there to restart, roll back or recover. The last-resort writer can only
+  write: the keyboard is run by a driver outside the kernel. Where the
+  choice is offered is not decided.
 
 ### Before stage 5, Supervisor and the first drivers
 

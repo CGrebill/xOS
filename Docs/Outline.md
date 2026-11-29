@@ -186,6 +186,9 @@ What follows from it:
   - connects programs so that they can pass messages, and wakes whoever a
     message is for;
   - routes hardware interrupts and timers;
+  - tells xOS's own services what only it can know: when a program stops
+    or crashes, how much of the processor and of memory each program has
+    used, and when memory is running short;
   - writes to the screen as a last resort, to say what happened when
     everything else has failed.
 - Everything else runs outside the kernel as ordinary programs: drivers, the
@@ -308,6 +311,9 @@ Display's, and the kernel writes on it only as a last resort.
   the file and the line of the kernel's code as the place.
 - Only the first failure is reported. After its message the kernel rests
   for good. Nothing restarts.
+- Supervisor stopping is treated the same way. Nothing else can restart
+  what restarts everything else, so the kernel stops and the last-resort
+  writer says what happened.
 
 ### Testing itself
 
@@ -352,6 +358,11 @@ The services are listed under
 - What a program may do is controlled by capabilities.
 - What a person may do with a file is controlled by the permissions in the
   file's metadata.
+- Both apply at once. A program can do only what its own capabilities
+  allow and what the person signed in is allowed. Before handing a file
+  to any program, Filesystem compares the permissions in the file's
+  metadata with the person who is signed in. So the file manager, which
+  can see files, still shows a person only what that person may see.
 
 ### Capabilities
 

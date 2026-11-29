@@ -33,7 +33,8 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
               starts; it is how a program asks the kernel for anything
  ------------------------------------------------------------------
   Kernel      processor time, memory, connections between programs,
-              interrupts and timers, the last-resort screen
+              interrupts and timers, telling xOS's own services what only
+              it can know, the last-resort screen
  ------------------------------------------------------------------
   Hardware    an x86-64-v3 processor, started by UEFI
 ```
@@ -132,7 +133,10 @@ person acted. There are two exceptions, and both are fixed by what is in
   the window for picking a file, asks the person the first time a program
   reaches for something such as the camera, and keeps the record that the
   Settings program shows. Revoking or expiring a capability is done here.
-- **Filesystem** keeps the files and their metadata. It is copy on write,
+- **Filesystem** keeps the files and their metadata. Before handing a
+  file to any program it checks two things: that Access has given the
+  program that file, and that the person signed in is allowed it by the
+  file's permissions. Filesystem is copy on write,
   which is what makes snapshots, file versions and instant copies
   possible. It encrypts everything, with a separate lock on everything
   that is one person's: their folder in `/Users`, their folder inside each
@@ -160,7 +164,7 @@ person acted. There are two exceptions, and both are fixed by what is in
   `/System/Info/Logs/`. The Logs program shows a person the records of
   their own programs, and shows an administrator all of them.
 - **Supervisor** starts the drivers, the services and the programs. It
-  notices when one crashes. A driver or a service it restarts, waiting a
+  is told by the kernel when one stops or crashes. A driver or a service it restarts, waiting a
   little longer each time. A program it does not restart.
 - **Accounts** knows the people: their passwords, who is signed in and who
   is an administrator.

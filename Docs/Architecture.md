@@ -262,12 +262,15 @@ person acted. There are two exceptions, and both are fixed by what is in
    service it wants to be connected to, the administrator is asked about
    that now, and not again later.
 2. Trusting the file, this first time, is the administrator's judgment.
-   Updates unpacks it into a new folder in `/Programs`.
+   Updates checks what the file itself shows, and unpacks it into a new
+   folder in `/Programs`.
 3. The launcher finds it there by its `Info` folder. The file types it
    understands are read from the same place.
-4. Removing it is deleting the folder. The launcher entry, the file types
-   and every person's settings for it go with the folder, and Access
-   drops everything the program had been given.
+4. Removing it is deleting the folder. The administrator is first told
+   which people have drafts or saves in it, and is asked to confirm. The
+   launcher entry, the file types and every person's settings for it go
+   with the folder, and Access drops everything the program had been
+   given.
 
 ### Reopening a parked program
 

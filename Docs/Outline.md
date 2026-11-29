@@ -410,11 +410,12 @@ What is given without a person acting:
 
 ### Between programs
 
-- There is no direct line between two programs. They cannot talk to each
-  other.
-- There is one named exception. The Debugger, which only an administrator
-  can use, watches the program it is pointed at. See
-  [Debugger](#debugger).
+- No two programs can talk to each other of their own accord. There are
+  two named exceptions, and each takes a connection that xOS itself makes.
+- The first is the Debugger, which only an administrator can use. It
+  watches the program it is pointed at. See [Debugger](#debugger).
+- The second is a program and its own background service, as set out
+  below.
 - What a person needs to move between programs goes through xOS. Copying
   hands the thing to xOS. A program receives it only at the moment the
   person pastes into it, so no program can quietly read what was copied.
@@ -1179,8 +1180,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Recording every single step is an option, not the rule. The Debugger
   switches it on, for one program at a time.
 - The Debugger can also pause a program and look inside it.
-- Both mean one program watching another. The Debugger is the one named
-  exception to the rule that no program has a line to another.
+- Both mean one program watching another. The Debugger is one of the two
+  named exceptions to the rule that no two programs can talk to each
+  other.
 - Only administrators can use the Debugger.
 - Logs and the Debugger ship with the capabilities their jobs need, like
   the other built-in programs.

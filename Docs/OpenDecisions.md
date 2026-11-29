@@ -59,49 +59,21 @@ share a job without a stated reason. Until the owner decides,
 
 - Which part refuses to start a program whose needs are not met, and
   offers to roll it back.
-- Which part reminds an administrator that a recovery drive is out of
-  date.
 
-### Snapshots and backups
+### Recovering
 
-- Which part makes a snapshot, keeps to the limit, deletes one and rolls
-  back to one. The outline lists snapshots under Filesystem, has Updates
-  take one before an update, and has Backup do the backing up.
-- What Backup does that Settings and Updates do not, now that a snapshot
-  and a backup are the same thing.
-- Which part sends the snapshot from before an update to the other drive
-  once the update has worked.
 - What Repair's choices are besides rolling back, and which part tells
   the kernel that the desktop is up, so that the note is cleared.
 - What Recovery, as a full copy of xOS started from a USB drive, runs as:
   who the person is, and what of the installed xOS it can reach without
   the key.
-- Whether keeping three applies to the snapshots of one program, and to
-  snapshots kept on another drive.
-- Whether a new recovery key opens backups that were made before it, on
-  drives that were not plugged in when it was made.
-
-### The desktop
-
-- Which part draws a program's menus in the menu bar. An environment
-  provides the bar, and Display settles where a program's menus go.
-- Which part provides the notification pane, the power menu and the
-  window search is drawn in.
-- How the system tray learns what is running, and has a background
-  service closed.
-- Whether both environments run or only the one a person has chosen, and
-  which part switches between them.
-- Which part provides the screen reader, larger text and high contrast.
-- How a program that is playing sound comes to count as in use. Only
-  Display tells the kernel which program is in use, and it is Sound that
-  knows who is playing.
-- Which part sends each notification. Display shows them all. No sender
-  is named for: a driver or a service restarted, a program parked or
-  crashed, memory full, a program's state changed, the steps of a
-  snapshot, and what an administrator is told about updates.
 
 ### Parking and memory
 
+- Whether parking becomes part of one thing that looks after resources,
+  together with what Activity shows, and what that thing is: Parking has
+  to be an xOS service, and Activity is a program a person can close.
+- Whether anything but Supervisor manages the services.
 - Which part asks programs to give back memory they can rebuild, and
   when.
 - Which part keeps the memory xOS reserves for itself.
@@ -292,7 +264,6 @@ share a job without a stated reason. Until the owner decides,
 
 ### Search
 
-- Which service does the searching.
 - How search reads inside a file whose format belongs to one program.
 - What can follow `Changed:`.
 

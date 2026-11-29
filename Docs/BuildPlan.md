@@ -538,7 +538,7 @@ brings back everything that was open.
 
 **Builds.**
 
-- Search: opened with Meta and Space, drawn over the screen, covering
+- Search, an xOS service: opened with Meta and Space, drawn over the screen, covering
   programs, settings, and files by name, metadata and content.
 - Converter: reading drives in other systems' formats, and giving files
   their type on the way in and an extension on the way out.
@@ -551,8 +551,7 @@ brings back everything that was open.
 **Decide first.**
 
 - What can follow the filter `Changed:`.
-- Which service does the searching, and how search reads inside a file
-  whose format belongs to one program.
+- How search reads inside a file whose format belongs to one program.
 - Which other systems' formats Converter reads first, and whether it can
   be set to convert without being asked each time.
 - Everything under "Who does what" in the open decisions that concerns

@@ -267,7 +267,8 @@ Once xOS has its own filesystem:
   itself leave, shared equally, and the program in use has the rest.
 - The program the person is using means any program the person can see in
   front or can hear. A program that is playing sound is treated as in
-  use.
+  use. Sound tells Display which programs are playing, and Display alone
+  tells the kernel.
 - Work a service does for a program is charged to that program. It counts
   against that program's share and runs at that program's level, not at
   the service's. A program that floods a service with work slows only
@@ -890,6 +891,9 @@ What it cannot do:
 - Where snapshots are kept is set in the settings: on the system's own
   drive, or on another drive. It is the same setting as the place picked
   for backups, and it is set in Settings and nowhere else.
+- Filesystem makes every snapshot, keeps to the limit, deletes them and
+  rolls back. Updates asks for one before an update. Backup asks for one
+  when a backup is made, and does all the sending to another drive.
 - A snapshot of the system is taken automatically before every update to
   xOS.
 - That snapshot covers xOS itself and nothing else: what is in
@@ -933,6 +937,8 @@ What it cannot do:
 - Snapshots follow the same rule as file versions. A new installation keeps
   three. The settings can change the limit, or set it to keep them forever,
   or to keep none.
+- The limit counts for each thing: three of xOS, and three of each
+  program. It is the same on another drive.
 
 ### File versions
 
@@ -1100,6 +1106,8 @@ What it cannot do:
       Updates/       installs, updates and removes programs, drivers
                      and xOS itself
       Repair/        starts when xOS cannot, and offers to roll back
+      Search/        searches programs, settings and files, and keeps
+                     the list of what is inside files
   ```
 
 - The two environments are services as well. Their names, and so their
@@ -1461,6 +1469,12 @@ person uses. It is not asked of drivers and xOS services.
 - A program has no settings inside it. All settings live in the Settings
   program, and there is no such thing as settings within a program. This
   is a rule for developers, and what xOS's own programs do.
+- A setting is something a person chooses once and it stays, such as
+  which folder downloads go to. Something a person adjusts as part of
+  what they are doing, such as the size of a brush or the zoom of a
+  document, is a control, and stays in the program.
+- For a program that fills the screen, such as a game, its settings can
+  be shown over it, with the program showing through.
 - A program runs only when it is actually needed, and takes up only the
   resources that what it is doing needs. It gives back what it is not
   using. With nothing to do it is suspended, and has none of the
@@ -1579,6 +1593,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - What is copied to another drive stays locked, exactly as it sits on the
   system's drive. Each person's part opens with their password, and the
   recovery key opens all of it.
+- After a new recovery key is made, Backup brings an older backup drive
+  over to it the next time that drive is connected. Until then that
+  drive opens with each person's password, and the earlier key opens
+  nothing.
 - Files and programs can be backed up one by one, where a person chooses
   that.
 
@@ -1603,7 +1621,16 @@ xOS ships with these programs. They live in `/Programs` like any other:
   - one that works like macOS, with a single menu bar along the top shared
     by all programs, and a dock along the bottom.
 - An environment provides the taskbar, or the dock and the menu bar, and
-  with them the launcher and the system tray.
+  with them the launcher, the system tray, the notification pane and the
+  power menu. Display still shows each notification as it arrives.
+- Where there is a menu bar, the environment provides the bar, and
+  Display draws a program's menus into it, as it draws the rest of that
+  program.
+- Supervisor tells the environment which background services are
+  running, for the system tray.
+- Only the environment a person has chosen runs. Accounts holds the
+  choice. Supervisor starts that environment when the person signs in,
+  and swaps it when the choice is changed.
 - Display keeps the windows, the drawing of every program's interface,
   the keyboard and the mouse, the clipboard, notifications and system
   prompts.
@@ -1675,7 +1702,13 @@ xOS ships with these programs. They live in `/Programs` like any other:
 
 - `Type:` takes a type or a subtype. `Type: Image` finds every image, and
   `Type: PNG` finds only those in that one format.
-- To search inside files quickly, xOS keeps a list of what is in them.
+- Searching is the work of an xOS service of its own, Search:
+
+  ```
+  /System/Data/Services/Search/
+  ```
+
+- To search inside files quickly, Search keeps a list of what is in them.
   Each person's part of that list is kept under that person's lock, as
   their files are.
 
@@ -1716,7 +1749,14 @@ xOS ships with these programs. They live in `/Programs` like any other:
   while.
 - No notification has to be dealt with by hand. A notification tells a
   person something and never needs an answer.
-- Notifications are shown by the Display service.
+- Notifications are shown by the Display service. Each is sent by the part
+  that did the thing:
+  - Supervisor, when a driver or a service was restarted, or a program
+    crashed;
+  - Parking, when a program was parked, or memory is full;
+  - Updates, when an update is there to install, when an update would
+    stop a program working, and when a recovery drive is out of date;
+  - Backup, for the steps of a snapshot going to another drive.
 
 ### System prompts
 
@@ -1768,6 +1808,7 @@ xOS ships with these programs. They live in `/Programs` like any other:
   label in every program.
 - A screen reader, larger text and high contrast therefore work wherever
   the system draws the interface. A program has only to name its parts.
+  All three are Display's work, since Display draws everything.
 - What a program draws for itself, Display cannot read. Keeping the words
   a person sees there out of the program's code is that program's own
   business, and xOS does not hold it to that.

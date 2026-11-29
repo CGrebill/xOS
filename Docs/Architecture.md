@@ -28,7 +28,7 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
  ------------------------------------------------------------------
   Services    Access   Filesystem   Display   Parking   Network
               Sound   Logging   Supervisor   Accounts   Updates
-              Repair, and the two environments
+              Repair   Search, and the two environments
   Drivers     one program for each piece of hardware
  ------------------------------------------------------------------
   Library     one copy, joined to every program above this line when it
@@ -315,6 +315,7 @@ Does:
   `/System/Settings`.
 - Is given the keys to the drive by the kernel each time it starts, and
   is the only part that holds them. It makes a recovery key.
+- Makes every snapshot, keeps to the limit, deletes them and rolls back.
 - Keeps `/System` closed to anyone who is not an administrator, and
   records an administrator's reach into what is another person's.
 
@@ -338,7 +339,11 @@ Does:
   records a program that has stopped answering.
 - Handles the clipboard and its history. A program is handed what was
   copied only at the moment the person pastes into it.
-- Tells the kernel which program is in use.
+- Tells the kernel which program is in use. Sound tells it which programs
+  are playing.
+- Draws a program's menus into the menu bar, where the environment has
+  one.
+- Provides the screen reader, larger text and high contrast.
 - Holds a program to two requirements: it does not draw a part of an
   interface that has no name, and it draws only words that come from the
   program's language files.
@@ -354,7 +359,10 @@ Does not:
 Does:
 
 - Provides the desktop: the taskbar, or the dock and the menu bar, and
-  with them the launcher and the system tray.
+  with them the launcher, the system tray, the notification pane and the
+  power menu.
+- Is told by Supervisor which background services are running, for the
+  system tray.
 - States in its `Info` folder the rules Display follows when it draws a
   program, such as where a program's menus go.
 - Finds the installed programs by scanning `/Programs`, as search does.
@@ -365,7 +373,9 @@ Does not:
 - Keep windows, draw programs, or handle the keyboard, the mouse, the
   clipboard, notifications or system prompts. Those are Display's.
 
-Each person chooses one of the two. Each is an xOS service, so Supervisor
+Each person chooses one of the two, and only the one chosen runs.
+Accounts holds the choice, and Supervisor starts it at sign-in and swaps
+it when the choice changes. Each is an xOS service, so Supervisor
 restarts one that crashes, and the windows stay up meanwhile.
 
 ### Parking
@@ -399,6 +409,8 @@ Does:
 
 - Plays and records sound.
 - Checks whether a program may record.
+- Tells Display which programs are playing, since a program that can be
+  heard counts as in use.
 
 ### Logging
 
@@ -456,6 +468,20 @@ Does not:
 - Touch `Settings` when it updates a program.
 - Install anything until an administrator says so.
 
+### Search
+
+Does:
+
+- Searches programs, settings and files, by name, by metadata and by what
+  is inside.
+- Keeps the list of what is inside files, each person's part under that
+  person's lock.
+- Finds what is installed by scanning `/Programs`.
+
+Does not:
+
+- Show a person anything they are not allowed to see.
+
 ### Drivers
 
 Does:
@@ -492,8 +518,8 @@ and ships with the capabilities its job needs.
 - **Activity** shows what is running, each copy of a background service
   separately, what each program really costs, how much each device is
   being used, and whether a program is verified.
-- **Backup** makes backups, which are snapshots, and brings things back
-  from them.
+- **Backup** asks Filesystem for a snapshot when a backup is made, does
+  all the sending to another drive, and brings things back.
 - **Logs** shows a person the records of their own programs, and shows an
   administrator all of them.
 - **Debugger** records every step of one program, or pauses it to look

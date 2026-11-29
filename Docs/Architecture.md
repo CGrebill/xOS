@@ -142,8 +142,10 @@ Does:
   the kernel, the library, Supervisor, the driver for the drive, and
   Filesystem.
 - Makes the kernel's first map of memory, and hands the kernel the
-  computer, the keys to the drive, the time it got from UEFI, and what
-  the kernel last said if it failed the time before.
+  computer, the keys to the drive, who signed in, the time it got from
+  UEFI, and what the kernel last said if it failed the time before.
+- Starts the small recovery program, from the snapshot taken before the
+  last update, where the start before failed.
 
 Does not:
 
@@ -178,7 +180,8 @@ Does:
 - Refuses a call that does not come through the library, and stops a
   program that asks for what it does not offer.
 - Writes on the screen as a last resort, and leaves what it said in the
-  firmware's small storage.
+  firmware's small storage. It leaves a note there as it starts, cleared
+  once the desktop is up, by which a failed start is known.
 
 Does not:
 
@@ -271,6 +274,11 @@ Does:
 - Gives a power of the kernel's to a driver installed later or to the
   Debugger, and only after an administrator has agreed.
 - Refuses to hand the recovery key to any program.
+- Refuses to start the Terminal or the Debugger for anyone who is not an
+  administrator.
+- Can tell a folder put into `/Programs` by hand, since nothing was
+  agreed for it, and has it checked and asked about before it first
+  starts.
 
 Does not:
 
@@ -293,7 +301,10 @@ Does:
   person's: their folder in `/Users`, their folder inside the `Settings`
   of each program and of each background service, and their folder inside
   `/System/Settings`.
-- Is given the keys to the drive by the kernel each time it starts.
+- Is given the keys to the drive by the kernel each time it starts, and
+  is the only part that holds them. It makes a recovery key.
+- Keeps `/System` closed to anyone who is not an administrator, and
+  records an administrator's reach into what is another person's.
 
 Does not:
 
@@ -398,7 +409,13 @@ Does not:
 Does:
 
 - Knows the people: their passwords, who is signed in and who is an
-  administrator.
+  administrator. Filesystem tells it whose lock was opened at sign-in.
+- Does everything about people: adds and removes a person, makes and
+  unmakes an administrator, and sets a new password. It asks Filesystem
+  to create or remove a person's folders.
+- Keeps each person's key and the administrators' copies.
+- Keeps the names of the people and the keyboard layout in step on
+  Starter's part of the drive.
 - Owns the session: signing in and out, Lock, and locking after the set
   time.
 - Checks a password while xOS is running: at Lock, on waking from Sleep,
@@ -408,8 +425,15 @@ Does:
 
 Does:
 
-- Unpacks a program file into `/Programs`.
+- Does all the work around a program file: checks the signature and what
+  the file shows, compares what programs offer and need, asks what is
+  asked at install, through Access, and unpacks it into `/Programs`.
 - Fetches updates, and takes the snapshot before each one.
+- Removes a program, for Files and the Terminal: it gives the warning,
+  and deletes the folder and the program's snapshot.
+- Installs drivers, updates xOS, and updates Starter.
+- Writes Recovery onto a recovery drive. Filesystem makes the key and
+  writes it.
 
 Does not:
 
@@ -480,14 +504,19 @@ Does not:
 
 ### Recovery and the installer
 
-- Recovery is a small xOS of its own, started from a USB drive. From it an administrator sets new passwords, rolls back to a
-  snapshot, installs xOS again while keeping files, restores from a
+- Recovery is a full copy of xOS, with a usable desktop, started from a
+  USB drive. From it an administrator sets new passwords, rolls back to
+  a snapshot, installs xOS again while keeping files, restores from a
   backup, and ties a drive to a new computer. It is the only place the
   recovery key is accepted.
+- A much smaller recovery program is built into xOS. Starter starts it,
+  from the snapshot taken before the last update, when xOS could not
+  start. It offers an administrator a few choices, one of which is to
+  roll back and restart.
 - The installer starts from a USB drive. It asks which drive to install
   on, for the first person's name and password, and for the keyboard
-  layout. It writes only to the
-  drive that is picked, and puts the recovery key on the USB drive it was
+  layout. It writes only to the drive that is picked, and puts the
+  recovery key on the USB drive it was
   started from. It warns once where the computer has no security chip.
 
 ## xOS and the developer

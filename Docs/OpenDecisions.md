@@ -37,7 +37,6 @@ share a job without a stated reason. Until the owner decides,
 
 ### System prompts and passwords
 
-- Which part asks what is asked when a program is installed.
 - Whether a system prompt can appear when the person has done nothing, as
   when a background service started at sign-in reaches for something for
   the first time.
@@ -68,40 +67,15 @@ share a job without a stated reason. Until the owner decides,
 
 ### People and keys
 
-- How who signed in at Starter, and what opens that person's own lock,
-  reach Accounts and Filesystem. Starter hands the kernel the keys to the
-  drive, and the kernel gives them to nothing but Filesystem.
 - Which part shows the sign-in screen once xOS is running, after a person
   signs out.
-- Which part adds and removes a person, creates and removes their
-  folders, makes and unmakes an administrator, and sets a new password.
-- Which part keeps each person's key and the administrators' copies.
-- Which part keeps what Starter reads in step: the names of the people,
-  and the keyboard layout in use. Starter never writes.
-- Which part keeps `/System` closed to anyone who is not an
-  administrator, and keeps the Terminal and the Debugger to
-  administrators.
-- Which part records an administrator's reach into what is another
-  person's.
 
 ### Installing, updating and removing
 
-- Which part does each of these: checking a program file's signature,
-  the checks made at install, comparing what programs offer and need,
-  the warning before a program is removed, and deleting a removed
-  program's snapshot. The outline names Updates
-  only for unpacking, fetching and taking the snapshot.
-- What happens when an administrator puts a folder into `/Programs` by
-  hand, in Files or the Terminal: whether it is checked and asked about
-  as a program file is, and when.
-- Which part gives the warning before a program is removed, when the
-  removing is the deleting of a folder.
-- Which part installs a driver into `/System`, updates xOS itself, and
-  updates Starter on its part of the drive.
 - Which part refuses to start a program whose needs are not met, and
   offers to roll it back.
-- Which part writes a recovery drive, since no program can be given the
-  key, and which reminds an administrator that one is out of date.
+- Which part reminds an administrator that a recovery drive is out of
+  date.
 
 ### Snapshots and backups
 
@@ -113,11 +87,13 @@ share a job without a stated reason. Until the owner decides,
   and "the place picked for backups" are one setting or two.
 - Which part sends the snapshot from before an update to the other drive
   once the update has worked.
-- The small recovery program that starts when xOS cannot start: where it
-  lives, what notices that xOS could not start and starts it, how it
-  knows that the person is an administrator, what it shows a person who
-  is not, and what its other choices are. Whether it is Recovery itself,
-  kept on the drive with less reach than it has from a recovery drive.
+- The small recovery program that starts when xOS cannot start: what it
+  is called, where it lives, what its choices are besides rolling back,
+  and which part tells the kernel that the desktop is up, so that the
+  note is cleared.
+- What Recovery, as a full copy of xOS started from a USB drive, runs as:
+  who the person is, and what of the installed xOS it can reach without
+  the key.
 - Whether keeping three applies to the snapshots of one program, and to
   snapshots kept on another drive.
 - Whether a new recovery key opens backups that were made before it, on

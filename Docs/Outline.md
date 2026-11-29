@@ -188,8 +188,9 @@ Once xOS has its own filesystem:
   Supervisor.
 - Nothing of the starting-up remains but what cannot be avoided. Starter
   is the only part of xOS that runs from outside `/System`.
-- Starter hands the kernel the keys to the drive, once the person has
-  signed in.
+- Starter hands the kernel the keys to the drive, and who signed in, once
+  the person has signed in. The kernel gives both to Filesystem and to
+  nothing else, and Filesystem tells Accounts whose lock it opened.
 
 ## Kernel
 
@@ -239,7 +240,8 @@ Once xOS has its own filesystem:
     kernel never restarts, so the keys are not lost when Filesystem is;
   - writes to the screen as a last resort, to say what happened when
     everything else has failed, and leaves what it said in the firmware's
-    small storage.
+    small storage. It leaves a note there too as it starts, which is
+    cleared once the desktop is up.
 - Everything else runs outside the kernel as ordinary programs: drivers, the
   filesystem, networking and parking.
 - The kernel's definitions of the firmware's tables, called ACPI, are
@@ -887,6 +889,16 @@ What it cannot do:
   recovery program starts in its place. It checks that the person signing
   in is an administrator, and then offers a few choices. One of them is
   to roll back the update that broke the system, and restart.
+- That program is built into xOS and is not Recovery. It is much smaller,
+  and does only this.
+- Starter starts it from the snapshot taken before the update, which the
+  update cannot have broken.
+- xOS knows that it could not start by a note the kernel leaves in the
+  firmware's small storage as it starts. The note is cleared once the
+  desktop is up. Where Starter finds the note still there at the next
+  start, the start before failed.
+- A person who is not an administrator is told that xOS could not start
+  and that an administrator is needed, and can only shut down.
 - Only an administrator can roll back. Starter does not do it, since
   Starter never writes.
 - The Starter from before the update is kept beside the current one, so
@@ -1021,8 +1033,9 @@ What it cannot do:
   programs a person sees, such as the file manager and the settings
   program, live in `/Programs` like every other program.
 - `/System` is closed to anyone who is not an administrator. They cannot
-  open it, see inside it or change it. xOS enforces this itself; it is not
-  done by encryption, because xOS has to read `/System` to run.
+  open it, see inside it or change it. Filesystem enforces this, as it
+  checks the person on every file. It is not done by encryption, because
+  xOS has to read `/System` to run.
 - A person's system settings, such as their environment and their default
   programs, are kept in their own folder inside the system's settings. For
   example: `/System/Settings/User1/`
@@ -1055,10 +1068,10 @@ What it cannot do:
                      programs do
       Supervisor/    starts drivers, services and programs, and restarts
                      the ones that crash
-      Accounts/      the people: passwords, who is signed in and who is an
-                     administrator
-      Updates/       unpacks program files, fetches updates and takes the
-                     snapshot first
+      Accounts/      the people: passwords, keys, who is signed in and
+                     who is an administrator
+      Updates/       installs, updates and removes programs, drivers
+                     and xOS itself
   ```
 
 - The two environments are services as well. Their names, and so their
@@ -1129,6 +1142,7 @@ What it cannot do:
   that is not a person.
 - An administrator's reach into what is another person's is always a
   deliberate step, and it is recorded. No power is used without a trace.
+  Filesystem does the recording.
 - Each person signs in with their own password, at a sign-in screen. The
   screen shows the names of the people who use the computer.
 - Once xOS is running, a password is typed only after the person presses
@@ -1145,6 +1159,13 @@ What it cannot do:
 - A person can be marked as an administrator. Changes that affect the whole
   computer are made by administrators, and xOS asks them to confirm.
 - Only an administrator can add a person.
+- Accounts does everything about people: adding and removing a person,
+  making and unmaking an administrator, setting a new password, and
+  keeping each person's key and the administrators' copies. It asks
+  Filesystem to create or remove a person's folders.
+- Accounts keeps what Starter reads in step, on Starter's part of the
+  drive: the names of the people and the keyboard layout. Updates writes
+  Starter itself.
 - A person's files are private by default. Other people on the computer
   cannot see them unless the person shares them.
 - Sharing is done in place. A person marks a file or a folder as shared,
@@ -1175,8 +1196,9 @@ What it cannot do:
 
 ### Recovery
 
-- Recovering is done from a small xOS of its own, named Recovery, started
-  from a USB drive.
+- Recovering is done from Recovery, started from a USB drive. Recovery is
+  a full copy of xOS with a usable desktop, in the way a Linux USB drive
+  can be started into a whole working system.
 - From Recovery a person can:
   - set new passwords;
   - roll back to a snapshot;
@@ -1201,8 +1223,10 @@ What it cannot do:
   makes the first one, and writes it to the USB drive it was started
   from. That drive is then the installation's recovery drive.
 - A new recovery drive is made later from the settings, by an
-  administrator. xOS writes Recovery and a new key to a USB drive, and
-  the earlier key stops working.
+  administrator. Updates writes Recovery to a USB drive. Filesystem makes
+  the new key and writes it, since the key opens the drive and Filesystem
+  is the only part that holds the drive's keys. The earlier key stops
+  working.
 - xOS does not put the key anywhere but a USB drive. What is done with
   that drive afterwards is the administrator's to decide.
 - The key is given on the USB drive, and in no other way. It is not typed
@@ -1308,6 +1332,17 @@ What it cannot do:
 - A program can have more than one background service. Each is named
   plainly in the system prompt shown at install.
 - Only an administrator can install or remove a program.
+- Updates does all the work around a program file: checking the
+  signature, the checks made at install, comparing what programs offer
+  and need, and asking what is asked at install, through Access. It also
+  installs drivers, updates xOS, and updates Starter.
+- Only Files and the Terminal can delete a folder in `/Programs`. Both do
+  it through Updates, which gives the warning, and then deletes the
+  folder and the program's snapshot.
+- A folder put into `/Programs` by hand has nothing in its
+  `Settings/Access/` folder, so Access can tell that it was never
+  approved. The first attempt to start it runs the same checks and system
+  prompts as a program file, for an administrator.
 - A program arrives as a single file, in a format of xOS's own. xOS unpacks
   it into `/Programs`. There is no store.
 - Program files are expected to come as downloads from wherever each program
@@ -1668,7 +1703,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - xOS has a terminal.
 - The terminal reaches as deep into the system as possible, and gives
   whoever uses it all the power there is.
-- Only administrators can use the terminal.
+- Only administrators can use the terminal. Access refuses to start it
+  for anyone else.
 - A command is named after what it does, wherever that is possible. Nobody
   should have to look up what a command's name means.
 - A command is an action followed by the thing it acts on: `List Files`,
@@ -1775,7 +1811,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - The Debugger can also pause a program and look inside it.
 - Both mean one program watching another. The Debugger is one of the two
   cases in which xOS itself connects one program to another.
-- Only administrators can use the Debugger.
+- Only administrators can use the Debugger. Access refuses to start it
+  for anyone else.
 - Logs and the Debugger ship with the capabilities their jobs need, like
   the other built-in programs.
 

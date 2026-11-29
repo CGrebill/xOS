@@ -445,7 +445,8 @@ files.
   signature, taking a snapshot first, and replacing `Data` and `Info`
   while leaving `Settings` alone.
 - Updating xOS itself the same way, with the small recovery program
-  that starts when xOS cannot, and offers to roll back.
+  that Starter starts from the snapshot when xOS could not start, and
+  the note in the firmware's storage by which a failed start is known.
 - The first built-in programs: Files, Settings, Text Editor, Terminal,
   Activity and Logs. Logs is the window onto the records Logging has been
   keeping since stage 5.
@@ -583,8 +584,8 @@ encrypted.
   giving each folder a new key when a person stops being one.
 - The `All Users` place in Files, seen only by administrators.
 - `/System` closed to anyone who is not an administrator.
-- Recovery: a small xOS of its own, started from a USB drive in the
-  format UEFI reads, and the recovery key beside it, which is tied to the
+- Recovery: a full copy of xOS with a usable desktop, started from a
+  USB drive in the format UEFI reads, and the recovery key beside it, which is tied to the
   installation and not to the computer. From it: setting new passwords,
   rolling back to a snapshot, installing xOS again while keeping files,
   and restoring from a backup.

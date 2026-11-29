@@ -231,7 +231,9 @@ person acted. There are two exceptions, and both are fixed by what is in
 
 ### Installing a program
 
-1. An administrator opens a program file.
+1. An administrator opens a program file. If the program has a background
+   service it wants to be connected to, the administrator is asked about
+   that now, and not again later.
 2. Trusting the file, this first time, is the administrator's judgment.
    Updates unpacks it into a new folder in `/Programs`.
 3. The launcher finds it there by its `Info` folder. The file types it

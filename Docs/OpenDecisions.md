@@ -148,8 +148,6 @@ today, which the owner has not yet confirmed or changed.
 
 ## Programs
 
-- Whether the person is asked before a program and its background service
-  are first connected.
 - How a program and its background service are installed, updated and
   removed together, when each is a program of its own.
 

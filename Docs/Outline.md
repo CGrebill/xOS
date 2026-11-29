@@ -429,6 +429,9 @@ What is given without a person acting:
 - Access connects the two only where each names the other in its `Info`
   folder. Each still has to be given its own capabilities, and neither has
   the other's.
+- The question is asked once, when the program is installed. Nobody is
+  asked again when the two are first connected. The connection shows in
+  the settings, where it can be switched off.
 
 ### Message passing
 

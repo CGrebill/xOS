@@ -68,8 +68,9 @@ talking to a service.
 The library also does three things for every program, without the
 program asking:
 
-- It saves the program's interface, so that a program that is parked or
-  has crashed can pick up where it was.
+- It keeps the record of where the program was, so that a program that is
+  parked or has crashed can pick up from it. The developer tells the
+  library what is open and what has changed; the library does the saving.
 - It connects the program again to a driver or a service that crashed and
   has been restarted.
 - It writes the notable things about the program to Logging: that it
@@ -200,11 +201,11 @@ person acted. There are two exceptions, and both are fixed by what is in
 1. Parking sees that memory has run out.
 2. It picks the program the person has gone longest without interacting
    with, leaving out any the person has listed as exceptions.
-3. That program has already saved where it is. The library saved its
-   interface, and the program saved what only it knows, each time the
-   program went quiet. It is all in
-   `/Programs/<program>/Settings/<person>/`, the one folder a program can
-   always write to.
+3. The record of where that program was is already on the drive. The
+   library wrote it a few seconds after each change, and at once when the
+   person switched away. It is in
+   `/Programs/<program>/Settings/<person>/Saved/`, inside the one folder a
+   program can always write to.
 4. The program is ended, and its memory is freed. The kernel does nothing
    it would not do for any program that ends.
 5. The program's window closes. Display shows a notification that says
@@ -244,9 +245,13 @@ person acted. There are two exceptions, and both are fixed by what is in
 3. The program's capabilities are still there. They are kept with the
    person's settings for the program, so the files it had open are files
    it may open again.
-4. The library puts the program's interface back as it was, and the
-   program picks up the rest from what it saved.
-5. Anything that was halfway through, such as a download, starts again,
+4. The library hands the program its record. The program opens what the
+   record lists, drafts of unsaved work included, and the library puts
+   the interface back exactly as it was.
+5. If the program was updated in between and cannot read the exact part,
+   it is given only what was open. The same happens when a program has
+   crashed twice running on being reopened.
+6. Anything that was halfway through, such as a download, starts again,
    unless the program's author made it able to resume.
 
 ## Gaps

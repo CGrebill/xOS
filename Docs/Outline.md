@@ -559,26 +559,63 @@ What is given without a person acting:
   copy its memory.
 - The doing is the library's, so that every program behaves the same way.
   The responsibility is the developer's.
-- There are two kinds of saving. One keeps all of where a program was: its
-  state, its position and everything else. The other keeps only what was
-  open, such as documents and tabs.
-- A program parked because memory ran out is reopened from the first kind,
-  exactly where it was.
-- The SDK requires it. A program that does not provide saving does not
-  build.
-- The library saves a program's interface by itself, because xOS already
-  knows every part of it. The program saves what only it knows, such as
-  the document that is open and the changes not yet saved.
-- A program's state is saved whenever the program goes quiet, so that it
-  is already on the drive when the program has to be parked. Parking never
-  waits on a busy program.
 - Parking a program is ending it. Reopening it is starting it, and letting
-  it pick up from what it saved.
-- What a program saved is kept in the program's own folder, with that
-  person's settings for the program.
-- What a program saved does not depend on anything beneath the library. It
-  survives a restart of the computer, and an update to xOS does not
-  disturb it.
+  it pick up from what was saved.
+
+The record:
+
+- The library keeps one record for each program and each person. It has
+  two parts:
+  - what was open: the list of open documents and tabs, and a draft of
+    anything with changes not yet saved. A draft is an ordinary file of
+    the document's own kind, so any version of the program can read it;
+  - exactly where the person was: the positions of windows, the scrolling,
+    the cursor and everything else. The library collects most of this by
+    itself, because xOS already knows every part of the interface.
+- Work not yet saved is in the first part, so that falling back to it
+  never loses any.
+- The record is kept in the program's own folder, with that person's
+  settings for the program:
+
+  ```
+  /Programs/Example Program/Settings/User1/Saved/
+  ```
+
+- The record does not depend on anything beneath the library. It survives
+  a restart of the computer, and an update to xOS does not disturb it.
+
+What the developer does:
+
+- The developer provides three things. Without them the program does not
+  build:
+  1. telling the library when something is opened or closed;
+  2. telling the library when something changes, and handing over its
+     content when asked;
+  3. given a record back, opening what it lists.
+
+What the library does:
+
+- The library does everything else. It writes the record a few seconds
+  after any change, and at once when the person switches away from the
+  program.
+- It writes safely, so that a record is never left half written.
+- The record is therefore already on the drive when a program has to be
+  parked. Parking never waits on a busy program.
+- On reopening, the library hands the record back, with the exact part
+  first.
+
+Which part is used:
+
+- A program parked because memory ran out, or by Hibernate, is reopened
+  from the exact part, exactly where it was.
+- A program that crashed is reopened from the exact part once. If it
+  crashes again on reopening, it is given only what was open, so that a
+  bad state cannot trap it in a loop.
+- A program that has been updated is reopened from the exact part if the
+  new version can read it, and otherwise from what was open.
+
+What it cannot do:
+
 - A program that is reopened is given its connections as any program is
   when it starts, and has its capabilities, which are kept with its
   settings. This is the same whether or not the computer was restarted in
@@ -590,10 +627,8 @@ What is given without a person acting:
 
 Open:
 
-- How the work of saving is divided between the library and the program
-  in detail, and when the second kind of saving is used.
+- How many seconds "a few" is.
 - What a program with nothing to save has to provide.
-- When exactly a program counts as having gone quiet.
 - What parking does with a program running inside the compatibility
   program, which knows nothing of xOS's rules and cannot take part.
 
@@ -695,6 +730,13 @@ Open:
 - A program's settings are kept apart for each person, inside the program's
   own folder. For example:
   `/Programs/Example Program/Settings/User1/`
+- Two folders inside a person's folder there are xOS's own:
+
+  ```
+  /Programs/Example Program/Settings/User1/
+      Saved/    what the library saved of where the program was
+      Logs/     that person's records for the program
+  ```
 
 #### A person's folder
 
@@ -846,9 +888,12 @@ Open:
   - roll back to a snapshot;
   - install xOS again while keeping their files;
   - restore from a backup.
-- The environment itself is the same for everyone, and anyone can download
-  it. What makes a recovery drive belong to one installation is a small
-  file beside it, the recovery key.
+- The environment and the key are kept apart. The environment is an image
+  that is the same for everyone, and anyone can download it. The recovery
+  key is a small file, moved onto the USB drive beside it. The key is what
+  makes a recovery drive belong to one installation.
+- xOS uses the key only from within the recovery environment. Nothing else
+  in xOS accepts it.
 - The recovery key is tied to the installation of xOS, not to the
   computer. It opens the drive in any computer, so a computer that fails
   does not take what was on its drive with it. Whoever holds both the
@@ -865,11 +910,13 @@ Open:
 - Recovery cannot be done from inside the installed xOS while it is
   running. The computer is started from the recovery drive.
 
-Open:
-
-- How a recovery drive is kept in step with xOS as xOS is updated. An
-  environment made for an older xOS may not understand a drive that has
-  been updated since.
+- An update to xOS can leave the environment on a recovery drive out of
+  date. The key does not go out of date. After an update xOS reminds the
+  administrator, and offers to bring the drive up to date if it is plugged
+  in. The drive is not needed for an update, so that it can be kept away
+  from the computer.
+- An out-of-date recovery drive can also be put right from any computer,
+  by downloading the newer environment and keeping the same key file.
 
 ## Programs
 
@@ -966,7 +1013,7 @@ things of a program and refuse one that does not provide them.
 - A program gives back memory it can rebuild when xOS asks for it, so that
   parking is needed less often.
 - A program can read what an older version of itself saved, or says that
-  it cannot and starts fresh.
+  it cannot, and is then given only what was open.
 
 Open:
 

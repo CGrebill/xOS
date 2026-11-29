@@ -320,11 +320,12 @@ it.
 - The Display service, drawing onto the basic picture. No graphics driver
   is needed yet; the processor does the drawing.
 - The way a program describes an interface as data.
-- Saving and picking up, in the library. The library saves a program's
-  interface by itself, the program saves what only it knows, and a program
-  that does not provide saving does not build. It is built here, with the
-  interface, so that every program written afterwards has it from its
-  first day. Parking itself comes in stage 10.
+- Saving and picking up, in the library, as the outline sets out: the
+  record in two parts, the three things a developer provides, and the
+  library doing the rest. A program that does not provide them does not
+  build. It is built here, with the interface, so that every program
+  written afterwards has it from its first day. Parking itself comes in
+  stage 10.
 - Refusing to build a program that has a part a person can act on with no
   name, or that has words a person sees written into its code.
 - The parts interfaces are made of, in the WinUI 3 design language, with
@@ -337,8 +338,8 @@ it.
 
 - How a program describes its interface as data.
 - The detailed look of windows and of the parts interfaces are made of.
-- What a program with nothing to save has to provide, and when exactly a
-  program counts as having gone quiet.
+- What a program with nothing to save has to provide, and how many seconds
+  after a change the library writes the record.
 
 **Done when.** A test program describes a window with text, a button and a
 list. The window appears, responds, and changes with everything else when
@@ -476,7 +477,8 @@ encrypted.
 - `/System` closed to anyone who is not an administrator.
 - Recovery: the recovery environment, started from a USB drive in the
   format UEFI reads, and the recovery key beside it, which is tied to the
-  installation and not to the computer.
+  installation and not to the computer. After an update, the reminder
+  that the recovery drive is out of date.
 - The installer: started from a USB drive, asking for the drive and the
   first person.
 

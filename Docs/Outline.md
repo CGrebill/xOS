@@ -567,6 +567,10 @@ Programs that work together:
   program names it there.
 - The question is asked once, when the program is installed. Nobody is
   asked again when the two are first connected.
+- Capabilities cannot be passed between connected programs, but contents
+  can. A program can hand a file a person picked to its extension, and an
+  extension with the network could send it on. That is what connecting
+  two programs means, and the question at install says so plainly.
 - The connection shows in the settings. Each person can switch it off for
   themselves.
 - xOS's own programs cannot be extended.
@@ -740,6 +744,8 @@ What it cannot do:
   - snapshots of the system that can be rolled back to;
   - older versions of a file that can be got back;
   - instant copies of large files.
+- Saving a file is all or nothing. If the power goes halfway through, the
+  whole of the old file is there and none of the new one.
 - Hardware is not shown as files.
 - xOS has no hidden files. Nothing is hidden. Everything has its own place
   instead.
@@ -1132,6 +1138,17 @@ What it cannot do:
   program is deleting that folder. Nothing is left behind.
 - Before a program is removed, the administrator is told which people
   have drafts or saves in it, and is asked to confirm.
+- When a program is removed:
+  - a person's choice of default program is cleared where the program
+    removed was that choice, and xOS asks the next time such a file is
+    opened;
+  - files of a subtype the program defined are kept, since they are the
+    person's own. They show the subtype's name, and nothing opens them
+    until a program that can is installed;
+  - the program's snapshot is deleted;
+  - its background service is removed with it.
+- A program and its background service arrive in one program file. They
+  are installed, updated and removed as one.
 - Only an administrator can install or remove a program.
 - A program arrives as a single file, in a format of xOS's own. xOS unpacks
   it into `/Programs`. There is no store.
@@ -1233,6 +1250,12 @@ How a program is held to these:
   to steal.
 - A place is kept in the program file for a signed mark, in case checks
   run somewhere else are added later.
+- Every program starts unverified. It is verified once it has been parked
+  and brought back correctly, and has gone a set time in use with no
+  failure.
+- A failure takes the mark away, and an update starts the count again.
+- Whether a program is verified shows on its page in the settings and in
+  Activity. It is not shown in the launcher.
 
 ### Software written for other systems
 
@@ -1444,6 +1467,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
   label in every program.
 - A screen reader, larger text and high contrast therefore work wherever
   the system draws the interface. A program has only to name its parts.
+- A program that draws an area for itself, as a game or the browser does,
+  hands Display the names of whatever a person can act on in that area.
+  An area with no names is announced by the screen reader as one it
+  cannot read, and that goes in the program's record.
 
 ## Logging, tracing and debugging
 

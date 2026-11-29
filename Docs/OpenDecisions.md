@@ -63,25 +63,21 @@ built until it is settled. Each item says what pulls against what.
   may need a newer xOS than the one rolled back to. That holds for the
   built-in programs too, since each is updated on its own. Nothing says
   what a program's own snapshot covers.
-- **Whether saving a document is all or nothing.**
 
 ### Before stage 8, people and the desktop
 
-- **Connected programs pass on what they hold.** Capabilities cannot be
-  passed, but contents can. A program can hand a picked file to its
-  extension, and an extension with the network can send it on.
-- **What being unverified changes.** Nothing says what a person is shown
-  for an unverified program, how long a program has to keep to the
-  requirements before it is verified, or whether it can lose the mark.
-- **A program that draws for itself.** Display cannot see names or words
-  in an area a program draws for itself, as a game or the browser does.
-  Nothing says how such a program is held to those two requirements.
+- **The set time before a program is verified.** A program is verified
+  after a set time in use with no failure. The length is not decided.
+- **Words in an area a program draws for itself.** Such a program hands
+  Display the names of what can be acted on. Nothing says how it is held
+  to keeping the words a person sees out of its code.
 
 ### Before stage 9, programs
 
-- **What removing a program leaves behind.** Each person's choice of
-  default program, files of a subtype the program defined, its snapshot,
-  and its background service.
+- **Where a background service's folder is.** A program and its
+  background service arrive in one program file and are removed as one.
+  Each is a program of its own, and removing a program is deleting one
+  folder. Where the background service's folder sits is not decided.
 - **The licence, and programs by other people.** xOS is under the GPL,
   version 3 only. Every program is joined to xOS's library, and a small
   part of the library is built into each. With no exception stated, that
@@ -275,9 +271,6 @@ choice is a deliberate one.
   makes a new one.
 
 ## Programs
-
-- How a program and its background service are installed, updated and
-  removed together, when each is a program of its own.
 
 ### The executable file and the library
 

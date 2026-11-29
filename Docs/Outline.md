@@ -439,6 +439,9 @@ Programs that work together:
   has the other's.
 - Access connects a program and its background service only where each
   names the other in its `Info` folder.
+- Access connects a program to one that extends it only where the program
+  says in its `Info` folder that it can be extended, and the extending
+  program names it there.
 - The question is asked once, when the program is installed. Nobody is
   asked again when the two are first connected. The connection shows in
   the settings, where it can be switched off.
@@ -773,6 +776,11 @@ What it cannot do:
   those names, so that two programs that understand the same kind of file
   mean the same type. A program names a new type only for a format of its
   own.
+- A file's type has two levels. The type says what kind of thing the file
+  is, such as image, audio, text or data. The subtype says which format it
+  is in. JPEG and PNG are both subtypes of image, and MP3 and WAV are both
+  subtypes of audio.
+- The table of types and subtypes is xOS's own, defined by xOS.
 - When several programs understand a type, the person picks which one opens
   it by default. The choice is kept in their settings. Where there is no
   default, xOS asks which program to use.
@@ -889,6 +897,9 @@ What it cannot do:
 - Where something has to go on running with no window, it is a background
   service: a separate program of its own, not a part of another program.
   While it runs it shows in the system tray.
+- A background service does not run all the time. It is started when it
+  is needed, does only what it has to, and closes itself when it has
+  finished.
 
 ### Installing, updating and removing
 
@@ -961,7 +972,9 @@ person uses. It is not asked of drivers and services.
 - A program can read what an older version of itself saved, or says that
   it cannot, and is then given only what was open.
 - A program runs only when it is actually needed, and takes up only the
-  resources that what it is doing needs.
+  resources that what it is doing needs. It gives back what it is not
+  using. With nothing to do it is suspended, and has none of the
+  processor. Memory it does not need is freed.
 
 ### Software written for other systems
 
@@ -1084,7 +1097,21 @@ xOS ships with these programs. They live in `/Programs` like any other:
   and by the rest of the metadata. Filters can be set in the settings, or
   typed into the search itself.
 - A filter typed into the search is a word followed by a colon, such as
-  `Files:`. The colon is how search knows it is a filter.
+  `Files:`. The colon is how search knows it is a filter. Capital letters
+  do not matter in one.
+- The filters are:
+
+  ```
+  Programs:    only programs
+  Settings:    only settings
+  Files:       only files
+  Type:        files of one kind, as in  Type: Image  or  Type: PNG
+  Inside:      files with these words inside them
+  Changed:     files by when they were last changed
+  ```
+
+- `Type:` takes a type or a subtype. `Type: Image` finds every image, and
+  `Type: PNG` finds only those in that one format.
 - To search inside files quickly, xOS keeps a list of what is in them.
   Each person's part of that list is kept under that person's lock, as
   their files are.

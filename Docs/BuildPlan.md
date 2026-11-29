@@ -308,7 +308,7 @@ repeated on the real desktop.
 - How the filesystem is laid out on the drive. The layout has to leave
   room for encryption from the first day, although encryption is switched
   on in stage 12.
-- The list of names for the common file types.
+- The table of types and subtypes.
 
 **Done when.** xOS starts from its own drive, a snapshot can be taken and
 rolled back to, a changed file keeps three older versions, and a large
@@ -467,7 +467,7 @@ back everything that was open.
 
 **Decide first.**
 
-- Which filters search understands.
+- What can follow the filter `Changed:`.
 - Which service does the searching, and how search reads inside a file
   whose format belongs to one program.
 - Which other systems' formats Converter reads first.

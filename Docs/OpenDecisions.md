@@ -150,9 +150,6 @@ today, which the owner has not yet confirmed or changed.
 
 - How a program and its background service are installed, updated and
   removed together, when each is a program of its own.
-- Whether a program has to say that it can be extended before another
-  program can be connected to it, and what each of the two names in its
-  `Info` folder.
 
 ### The executable file and the library
 
@@ -170,8 +167,9 @@ today, which the owner has not yet confirmed or changed.
 - What xOS does with a program that does not keep to the three that can
   only be seen while it runs: answering promptly, giving back memory, and
   reading what an older version saved.
-- What running only when needed asks of a program in practice, and how
-  xOS holds a program to it.
+- How xOS holds a program to running only when needed, and to giving back
+  what it is not using. Whether xOS itself ever ends a background service
+  that has nothing to do, or leaves closing to the service.
 
 ## Interface
 
@@ -179,8 +177,7 @@ today, which the owner has not yet confirmed or changed.
 
 - Which service does the searching.
 - How search reads inside a file whose format belongs to one program.
-- Which filters search understands, and whether capital letters matter in
-  one.
+- What can follow `Changed:`.
 
 ### Accessibility
 
@@ -223,7 +220,10 @@ Formats:
 - What a program's `Info` folder contains and how it is written.
 - How a program describes its interface as data.
 - How the filesystem is laid out on the drive.
-- The list of names for the common file types.
+- The table of types and subtypes itself: which types there are, and which
+  subtypes each holds.
+- Whether a subtype can belong to more than one type, and whether a
+  program can add a type of its own or only a subtype.
 
 Hardware:
 

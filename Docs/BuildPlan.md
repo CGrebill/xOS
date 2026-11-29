@@ -248,7 +248,7 @@ under [Kernel](Outline.md#kernel) and
 
 **Decide first.**
 
-- The shape of a message.
+- The shape of a message, and how a service says whose work it is doing.
 
 **Done when.** Two programs exchange messages once given a capability, a
 third without one cannot reach either, and revoking the capability cuts
@@ -282,7 +282,9 @@ keyboard.
 - The kernel setting the fence for each device, so that a device can
   write only to the memory its driver has been given. xOS does not start
   without the fence.
-- The date and the time: one universal time, answered by the kernel.
+- The date and the time: one universal time, handed over by Starter and
+  answered by the kernel.
+- Charging the work a service does to the program it is done for.
 - The SATA drive driver.
 - The USB driver, with keyboard and mouse.
 

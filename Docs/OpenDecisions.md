@@ -43,16 +43,10 @@ built until it is settled. Each item says what pulls against what.
 
 ### Before stage 5, Supervisor and the first drivers
 
-- **Where the time comes from.** Either Starter asks UEFI for the time as
-  xOS starts and hands it to the kernel, or xOS has a driver for the
-  computer's clock, or both. Without a driver xOS cannot set the clock, or
-  read it again after Sleep.
-- **Time used on a program's behalf.** Shares are counted by program, and
-  the parts of xOS always get time. All drawing, file work and networking
-  is done by those parts for programs. A program at the lowest level that
-  floods Display with work spends unlimited time at the highest. Either
-  each service rations those who ask of it, or the time a service spends
-  is charged to whoever asked.
+- **A fast program waiting behind a slow one.** Work a service does is
+  charged to whoever asked, and runs at that program's level. A service
+  doing slow work for a background program may be holding something the
+  program in use is waiting for. Nothing says how that is avoided.
 
 ### Before stage 6, the filesystem
 

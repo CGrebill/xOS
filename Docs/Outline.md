@@ -221,6 +221,13 @@ What follows from it:
 - The program the person is using means any program the person can see in
   front or can hear. A program that is playing sound is treated as in
   use.
+- Work a service does for a program is charged to that program. It counts
+  against that program's share and runs at that program's level, not at
+  the service's. A program that floods a service with work slows only
+  itself.
+- The kernel keeps track of whose work each service is doing. Activity can
+  then show what a program really costs, the drawing and the file work
+  done for it included.
 - Until there is a desktop to say which program is in use, the First
   Programs file says which level each program is at.
 
@@ -530,6 +537,9 @@ Programs that work together:
 - The computer's own clock is read as universal time. On a computer that
   also runs Windows, Windows has to be set to do the same, or each system
   shows the wrong hour after the other has run.
+- As xOS starts, Starter asks UEFI for the time and hands it to the
+  kernel. A driver for the computer's clock is made when it is needed: to
+  set the clock, to read it again after Sleep, and to wake at a set time.
 
 ## Memory
 

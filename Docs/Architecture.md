@@ -244,6 +244,7 @@ Does not:
 - Decide what a program's saved state means. That is the developer's.
 - Stop a program built to draw round it. It runs inside the program, so
   its two checks hold an honest program and not a dishonest one.
+- Draw a privileged control. Display does.
 - Depend, for the saved state, on anything beneath itself.
 
 ### SDK
@@ -329,6 +330,8 @@ Does:
   onto a window, or reopened from a program's list of recent files.
 - Shows the whole address before a link is opened for a program that has
   not been given the network.
+- Has Display draw a privileged control when a program asks for one, so
+  that the click on it is known to be the person's.
 - Asks everything Updates needs asked at install in one system prompt,
   with a check box for each thing.
 - Has connections made: between a program and a service, between a
@@ -400,6 +403,9 @@ Does:
   what each program's library drew.
 - Draws what is xOS's own: system prompts, the window for picking a
   file, notifications and the sign-in screen.
+- Draws the privileged controls inside a program's window, at Access's
+  word, and takes their clicks itself: Paste, the list of recent files,
+  and a link or a file to be opened in another program.
 - Draws nothing after a restart until Accounts has told it whether the
   screen is locked.
 - Shows notifications, has Sound play a notification's sound, and draws
@@ -646,7 +652,8 @@ with the rest of xOS.
   place named `All Users`.
 - **Settings** shows and changes settings. It shows each capability a
   program has been given, where the person can keep it, revoke it or set
-  it to expire. An administrator makes a new recovery drive from it.
+  it to expire. An administrator makes a new recovery drive from it. It
+  can be opened over any program, on that program's page.
 - **Terminal** reaches everything, and only administrators can use it.
 - **Converter** turns an extension into a type and back, for files the
   person chooses and for files that arrive over the network. It is the
@@ -674,6 +681,8 @@ with the rest of xOS.
   all of them.
 - **Debugger** records every step of one program, or pauses it to look
   inside. Only administrators can use it.
+- **IDE** comes after the stages of the build plan: one program for
+  writing, building and trying programs for xOS.
 
 ### A background service
 

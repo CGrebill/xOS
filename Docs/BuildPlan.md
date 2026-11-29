@@ -394,8 +394,6 @@ draws it.
 - That the licences of Inter and of the Fluent icons allow them to be
   shipped with xOS.
 - How a program's menus reach the menu bar of an environment.
-- What Display takes as the person's own click, now that it does not
-  draw a program's controls.
 
 **Done when.** A test program describes a window with text, a button and a
 list. The window appears, responds, and changes with everything else when
@@ -422,6 +420,9 @@ as it was. A program that provides no saving does not build.
 - Closing a program completely, and signing out, which closes all of the
   person's programs after their unfinished work has been saved.
 - The clipboard and its history, in Display.
+- The privileged controls, which Display draws at Access's word: Paste,
+  the list of recent files, and a link or a file to be opened in another
+  program.
 - The first keyboard shortcuts.
 - Dates and times shown the way the outline sets out.
 - The system tray, and background services showing in it.
@@ -500,7 +501,8 @@ files.
   drafts or saves in it.
 - Showing, revoking and expiring capabilities in the Settings program.
 - Every program's settings shown in the Settings program, with none
-  inside the program.
+  inside the program. Settings opened over a program, on that program's
+  page.
 - Installing a driver that does not ship with xOS.
 
 Updates are taken from a file in this stage. Fetching them comes with the

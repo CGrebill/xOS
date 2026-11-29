@@ -600,6 +600,17 @@ How a program is given more:
 - The window for picking a file, and the system prompt an administrator
   approves, are shown only by xOS itself. A copy of either drawn by a
   program gives that program nothing.
+- A control whose click gives a program something is a privileged
+  control. A program asks Access for one. Display draws it inside the
+  program's window and takes the click itself, so xOS knows that the
+  click was the person's. The library does not draw these.
+- The privileged controls are Paste, a program's list of recent files,
+  and a link or a file to be opened in another program.
+- Display writes on a privileged control what it does: the address a
+  link goes to, or the name of the file.
+- Reopening a file from the list of recent files counts as the person
+  picking it. A capability that has expired is given again by that
+  click.
 - A capability for a file lasts until the person revokes it or it expires.
   Access keeps it, so a program's list of recent files works. It shows in
   Settings like any other capability.
@@ -634,7 +645,8 @@ What every program may do without asking:
   is.
 - A program can have a link or a file opened in another program, but only
   as the result of the person's own click, and only through xOS. The
-  program that asked is given nothing back.
+  click is on a privileged control. The program that asked is given
+  nothing back.
 - When a program that has not been given the network asks to have a link
   opened, a system prompt shows the whole address first, since an address
   can carry anything the program holds.
@@ -1752,6 +1764,12 @@ not asked of background services.
   document, is a control, and stays in the program.
 - For a program that fills the screen, such as a game, its settings can
   be shown over it, with the program showing through.
+- Settings can be opened from inside any program. It then opens small,
+  on that program's page, over the program.
+- A setting that needs the program's own code, such as signing in to a
+  mail account or choosing a controller's buttons, is done by the program
+  while Settings is open over it. Opened on its own, Settings shows such
+  a setting with a button that opens the program with Settings over it.
 - A program describes its settings as data in its `Info` folder, as it
   describes its interface. Settings shows them. Each person's choices are
   kept in their folder inside the program's `Settings`.
@@ -1857,8 +1875,13 @@ xOS ships with these programs. They live in `/Programs` like any other:
                     inside
 ```
 
-- xOS is also to have an IDE of its own among the built-in programs: one
-  program for writing, building and trying programs for xOS.
+- xOS is also to have an IDE among the built-in programs: one program
+  for writing, building and trying programs for xOS. It is named IDE, and
+  comes after the stages of the build plan:
+
+  ```
+  /Programs/IDE/
+  ```
 - Activity has one tab that shows what is running, and marks which are
   background services and which programs are parked. Its other tabs show how
   much each device is being used: the processor, the graphics card, the
@@ -1949,7 +1972,7 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Display does not draw a program's interface. It keeps the windows and
   puts on the screen what each program's library drew. It draws only what
   is xOS's own: system prompts, the window for picking a file,
-  notifications and the sign-in screen.
+  privileged controls, notifications and the sign-in screen.
 - A program that has to draw for itself, such as a game, a video player or
   an image editor, is given a blank area to draw in.
 
@@ -2116,6 +2139,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Display handles the clipboard. Copying hands the thing to Display, and
   Display hands it to a program only at the moment the person pastes into
   it.
+- Pasting is done with Control and V, which Display catches, or with a
+  Paste control, which Display draws.
 - Display keeps a history of what was copied. It opens with the Meta key
   and V.
 - A new installation keeps the last 25 things copied, and clears the

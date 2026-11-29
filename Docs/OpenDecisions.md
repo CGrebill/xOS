@@ -39,14 +39,6 @@ since been decided and is in the outline. What follows is what is left.
 - **The second Starter.** A new Starter is written beside the current
   one under a second name. The name is not chosen. It is settled in
   stage 12.
-- **Settings that depend on the running program.** A mail program's
-  accounts or a game's controller buttons cannot be drawn from `Info`
-  alone, with the program not running.
-- **The person's own click.** Pasting, having a link opened in another
-  program, and reopening a file whose capability has expired each rest on
-  xOS knowing that the person clicked. Display drew the controls when
-  that was decided. The library draws them now, inside the program, so
-  Display sees that a click landed in a window and not what was clicked.
 - **A program's menus and the menu bar.** The library draws inside a
   program's own window. Nothing says how a program's menus reach the bar
   an environment provides.
@@ -205,10 +197,10 @@ since been decided and is in the outline. What follows is what is left.
 - A program rolled back onto saves that its newer version wrote. The
   number on a stored form is decided for xOS's own parts and not for
   programs.
-- How tools that start one another are given a place on xOS. It waits
-  until after the stages of the build plan.
-- The IDE: its name, and how it runs the SDK's tools when no program can
-  start another.
+- Whether a program can ask Access to have another program started, with
+  Supervisor starting it, and on what terms. Tools that start one
+  another, as a build tool starts a compiler, wait on this, and so does
+  how the IDE runs the SDK's tools.
 
 ### The executable file and the library
 

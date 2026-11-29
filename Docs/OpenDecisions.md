@@ -148,8 +148,8 @@ today, which the owner has not yet confirmed or changed.
 
 ## Programs
 
-- Whether Access only makes the connection between a program and its
-  background service, or also carries every message between them.
+- Whether the person is asked before a program and its background service
+  are first connected.
 - How a program and its background service are installed, updated and
   removed together, when each is a program of its own.
 
@@ -171,13 +171,6 @@ today, which the owner has not yet confirmed or changed.
   reading what an older version saved.
 
 ## Interface
-
-### Clipboard
-
-- How many things the history of the clipboard keeps, and for how long.
-- Whether a program can keep something it copies out of the history, as a
-  program that holds passwords would want to.
-- How a person opens the history.
 
 ### Search
 
@@ -241,7 +234,8 @@ Interface:
 
 - The detailed look and layout of the desktop, the launcher, the
   notification pane and the sign-in screen.
-- Keyboard shortcuts, other than the one for search.
+- Keyboard shortcuts, other than those for search and for the history of
+  the clipboard.
 
 Network:
 

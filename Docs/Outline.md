@@ -420,10 +420,14 @@ What is given without a person acting:
   person pastes into it, so no program can quietly read what was copied.
   Dragging from one window to another works the same way.
 - The clipboard is handled by Display, the same service that draws the
-  desktop. Display also keeps the history of what was copied.
-- A program and its background service do not talk to each other
-  directly. A connection between them is asked of Access. Each still has
-  to be given its own capabilities, and neither has the other's.
+  desktop. Display also keeps the history of what was copied. See
+  [Clipboard](#clipboard).
+- A program and its background service can be connected, and only by
+  asking Access. Access makes the connection and then steps out. It does
+  not carry the messages. This is how every connection in xOS is made.
+- Access connects the two only where each names the other in its `Info`
+  folder. Each still has to be given its own capabilities, and neither has
+  the other's.
 
 ### Message passing
 
@@ -1057,6 +1061,20 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - The power menu has four choices: Sleep, Hibernate, Restart and Shut Down.
 - Sleep keeps everything in memory on low power, and wakes at once.
 - Hibernate parks every open program and then powers off.
+
+### Clipboard
+
+- Display handles the clipboard. Copying hands the thing to Display, and
+  Display hands it to a program only at the moment the person pastes into
+  it.
+- Display keeps a history of what was copied. It opens with the Meta key
+  and V.
+- A new installation keeps the last 25 things copied, and clears the
+  history when the person signs out. The history is kept in memory and is
+  not written to the drive. How many are kept, and when the history is
+  cleared, can be changed in the settings.
+- A program can mark something it copies as not for the history, as a
+  program that holds passwords would.
 
 ### Notifications
 

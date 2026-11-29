@@ -88,9 +88,11 @@ connects them only when a capability says it may.
 - The kernel does not look at the messages. Its part is to make the
   connection when a capability is given and to remove it when the
   capability is revoked.
-- Two programs are never connected to each other. A program is connected
-  only to services and drivers. The one exception is the Debugger, which
-  an administrator can point at a program to watch it.
+- Two programs are never connected to each other, with two exceptions.
+  The Debugger can be pointed at a program by an administrator, to watch
+  it. And a program can be connected to its own background service, where
+  each names the other in its `Info` folder. Access makes that connection
+  as it makes any other, and then steps out.
 
 A program begins with five connections and no others:
 

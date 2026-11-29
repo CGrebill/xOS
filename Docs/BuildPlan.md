@@ -308,7 +308,7 @@ repeated on the real desktop.
 - How the filesystem is laid out on the drive. The layout has to leave
   room for encryption from the first day, although encryption is switched
   on in stage 12.
-- The table of types and subtypes.
+- Which subtypes each of the seven types holds.
 
 **Done when.** xOS starts from its own drive, a snapshot can be taken and
 rolled back to, a changed file keeps three older versions, and a large

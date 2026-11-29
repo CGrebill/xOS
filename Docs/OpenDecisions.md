@@ -168,8 +168,7 @@ today, which the owner has not yet confirmed or changed.
   only be seen while it runs: answering promptly, giving back memory, and
   reading what an older version saved.
 - How xOS holds a program to running only when needed, and to giving back
-  what it is not using. Whether xOS itself ever ends a background service
-  that has nothing to do, or leaves closing to the service.
+  what it is not using.
 
 ## Interface
 
@@ -220,10 +219,7 @@ Formats:
 - What a program's `Info` folder contains and how it is written.
 - How a program describes its interface as data.
 - How the filesystem is laid out on the drive.
-- The table of types and subtypes itself: which types there are, and which
-  subtypes each holds.
-- Whether a subtype can belong to more than one type, and whether a
-  program can add a type of its own or only a subtype.
+- Which subtypes each of the seven types holds.
 
 Hardware:
 

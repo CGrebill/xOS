@@ -781,6 +781,15 @@ What it cannot do:
   is in. JPEG and PNG are both subtypes of image, and MP3 and WAV are both
   subtypes of audio.
 - The table of types and subtypes is xOS's own, defined by xOS.
+- The types are:
+
+  ```
+  Image    Audio    Video    Text    Document    Archive    Data
+  ```
+
+- A program can add a subtype, for a format of its own. It cannot add a
+  type.
+- Each subtype belongs to exactly one type.
 - When several programs understand a type, the person picks which one opens
   it by default. The choice is kept in their settings. Where there is no
   default, xOS asks which program to use.
@@ -900,6 +909,10 @@ What it cannot do:
 - A background service does not run all the time. It is started when it
   is needed, does only what it has to, and closes itself when it has
   finished.
+- xOS does not close a background service itself. One that is waiting for
+  something has none of the processor, and may have good reason to wait.
+  xOS starts it only when it is needed, shows it, and lets the person
+  close it.
 
 ### Installing, updating and removing
 

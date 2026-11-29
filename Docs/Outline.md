@@ -574,6 +574,9 @@ The record:
     itself, because xOS already knows every part of the interface.
 - Work not yet saved is in the first part, so that falling back to it
   never loses any.
+- A program that opens nothing of its own, such as a calculator, says so.
+  The library then keeps only the exact part for it, and the first part is
+  not used.
 - The record is kept in the program's own folder, with that person's
   settings for the program:
 
@@ -625,12 +628,13 @@ What it cannot do:
 - Work that was halfway through when a program was parked starts again,
   unless the program's author made it able to resume.
 
+- None of this reaches a program running inside the compatibility
+  program. xOS does nothing to save one. When it is parked it is ended,
+  and what it had is lost.
+
 Open:
 
 - How many seconds "a few" is.
-- What a program with nothing to save has to provide.
-- What parking does with a program running inside the compatibility
-  program, which knows nothing of xOS's rules and cannot take part.
 
 ### What the person sees
 
@@ -1031,6 +1035,9 @@ Open:
   engine.
 - The Wine-based compatibility program is a separate project, to be done
   later. It is not part of the core of xOS and does not ship with it.
+- Only programs made for xOS get the full set of xOS's features. For a
+  program inside the compatibility program, running at all is the whole of
+  the promise.
 
 ### Printing
 

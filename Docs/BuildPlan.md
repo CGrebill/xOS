@@ -338,8 +338,7 @@ it.
 
 - How a program describes its interface as data.
 - The detailed look of windows and of the parts interfaces are made of.
-- What a program with nothing to save has to provide, and how many seconds
-  after a change the library writes the record.
+- How many seconds after a change the library writes the record.
 
 **Done when.** A test program describes a window with text, a button and a
 list. The window appears, responds, and changes with everything else when

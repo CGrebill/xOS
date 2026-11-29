@@ -180,8 +180,6 @@ Each item says what happens, in a real situation, and not how to cure it.
 
 ### Messages
 
-- **Shared memory that changes.** Nothing large is copied, so a program
-  can change what a service has checked before the service uses it.
 - **Shared memory that is full.** Nothing says what happens when the
   memory a message travels through is full.
 - **Logging and the kernel's buffer.** Logging empties it, and Logging is

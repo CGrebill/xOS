@@ -242,6 +242,8 @@ under [Kernel](Outline.md#kernel) and
 - Connections: memory shared by two sides, made when a capability is given
   and removed when it is revoked. A revoke takes it from the program at
   once, and the service keeps its view until it lets go.
+- The kernel freezing what a program hands over, until the service has
+  finished with it.
 - Waking whoever a message is for.
 - The library's part in it: sending, receiving, and waiting for an answer
   without stopping.
@@ -252,8 +254,7 @@ under [Kernel](Outline.md#kernel) and
   kernel switches on.
 - How a program is given more memory as it runs, and what the kernel does
   when there is none left to hand out, until parking is built.
-- What becomes of a message when the memory it travels through is full,
-  and what keeps a program from changing what a service has checked.
+- What becomes of a message when the memory it travels through is full.
 
 **Done when.** Two programs exchange messages once given a capability, a
 third without one cannot reach either, and revoking the capability cuts

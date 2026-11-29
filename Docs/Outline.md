@@ -222,8 +222,9 @@ Once xOS has its own filesystem:
     is doing;
   - hands out memory, and fences each device to the memory its driver has
     been given;
-  - connects programs so that they can pass messages, and wakes whoever a
-    message is for;
+  - connects programs so that they can pass messages, wakes whoever a
+    message is for, and freezes what a program hands over until the
+    service has finished with it;
   - routes hardware interrupts and timers, and answers what the time is;
   - starts the first programs, starts and ends programs at Supervisor's
     word, checks a program's file before using any of it, and restarts
@@ -686,6 +687,9 @@ Programs that work together:
 - Anything large, such as the contents of a file or a picture, goes in a
   piece of shared memory of its own, which the message points at. Nothing
   large is ever copied.
+- When a program hands over something large, the kernel freezes it: the
+  program can read that memory and cannot change it, until the service
+  has finished with it. What a service checked is then what it uses.
 - Each connection belongs to one program, so the kernel knows who is at
   the other end. When a service takes a message off a connection, the
   kernel counts the service's work toward that program until the service

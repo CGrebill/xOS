@@ -161,7 +161,9 @@ Does:
   and keeps track of whose work each service is doing.
 - Hands out memory, and fences each device to the memory its driver has
   been given.
-- Makes and removes connections, and wakes whoever a message is for.
+- Makes and removes connections, wakes whoever a message is for, and
+  freezes what a program hands over until the service has finished with
+  it.
 - Routes hardware interrupts and timers, and answers what the time is.
 - Starts the first programs, starts and ends programs at Supervisor's
   word, checks a program's file before using any of it, and restarts

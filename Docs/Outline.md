@@ -660,7 +660,8 @@ What a program starts with:
     back;
   - to hear from xOS. It can only receive. On it Supervisor and Resources
     tell the program how it last ended, that it is about to be ended, and
-    that memory is wanted back.
+    that memory is wanted back. The program's side of it cannot be
+    written to, and Supervisor and Resources never wait on it.
 
 How a program is given more:
 
@@ -695,8 +696,14 @@ How a program is given more:
 - Some places can never be picked for a program: anything in `/System`,
   anything in `Deleted`, and the `Data`, `Content`, `Info`, `Access` and
   `Logs` folders of any program.
-- A pick inside another person's folder holds for that one time, and is
-  recorded as an administrator's reach.
+- A pick of a folder that holds one of these places is given without
+  it. `/` cannot be picked.
+- A pick an administrator makes inside another person's folder lasts
+  until the program closes, and is recorded as an administrator's reach.
+  It is not kept in the list of recent files or in a saved state, and is
+  not lent to a tool or given to a background service.
+- A pick of something another person shared is an ordinary pick, and ends
+  when the sharing stops.
 - A program that works on many files at once, as a video project does,
   is given them by the person picking the folder they are in.
 - A program keeps a reference to a file as the file's ID and the name it
@@ -929,6 +936,10 @@ Programs that work together:
 - The clock is set from the network. Network fetches the time.
 - A large jump in the time from the network is put to an administrator
   before it is taken.
+- The time Starter hands over from the computer's own clock is held to
+  the same rule. xOS keeps the last time it knew inside the locked drive,
+  and a start that finds the clock before it, or far after it, is put to
+  an administrator. Many small steps count as one large jump.
 - What expires, and how long things are kept, is counted in days on
   which the computer was used, and not by the calendar. A clock set
   forward therefore expires nothing. Settings can change each number of
@@ -1422,6 +1433,12 @@ What parking cannot do:
   example: `/System/Settings/User1/`
 - That folder is the person's own to see and change, through Settings. The
   rest of `/System` stays closed to them.
+- Settings writes a service's settings itself, in one file of settings
+  in that service's folder, and writes nothing else there. The service is
+  told, checks each value, and falls back to its own default for one that
+  makes no sense.
+- What is an action and not a setting goes through the service that owns
+  it: a new password, making an administrator, a new recovery key.
 - `/System/Settings` has one folder for the whole computer and one for
   each person. Inside each is a folder for every driver or service that
   keeps anything there. For example:
@@ -1621,6 +1638,9 @@ What parking cannot do:
   running, everything loaded from `/System/Data` is checked against xOS's
   signature at each start, by Starter and then by Supervisor. The list of
   administrators is sealed with an administrator's key.
+- xOS's signature is over one list of everything in that version of xOS,
+  with the version's number, so that a part from an older xOS cannot be
+  put among newer ones.
 - Of xOS's services, only Filesystem ever holds a key that is open.
   Accounts keeps keys only in their locked form.
 - Anything that runs with powers no person gave it is checked each time
@@ -1761,7 +1781,11 @@ What parking cannot do:
   has been restarted takes the screen to be locked.
 - An administrator can confirm something inside another person's session,
   with their own name and password. Nothing of the administrator's is
-  opened by it.
+  opened by it. The confirmation covers the one thing named on the
+  screen, once, and the session stays that person's.
+- The Terminal, the Debugger, `All Users`, setting a password and making
+  or unmaking an administrator are never done this way. The
+  administrator signs in for those.
 
 ### Signing out
 
@@ -1793,6 +1817,11 @@ What parking cannot do:
 - An administrator's reach into what is another person's is always a
   deliberate step, and it is recorded. No power is used without a trace.
   Filesystem does the recording.
+- Filesystem records a reach each time it opens anything under another
+  person's lock with an administrator's copy of the key, whichever
+  program asked and wherever the thing sits: in `/Users`, in a program's
+  `Settings`, in a snapshot, in `Deleted` or on a backup drive.
+- Backup brings a person's things back only to that person's own place.
 - An administrator can see every person's files. Day to day an
   administrator sees only their own. Seeing another person's is a
   deliberate step, and it is recorded. In search the step is a filter,
@@ -1850,8 +1879,9 @@ What parking cannot do:
   close.
 - Close closes that window. A program with several windows closes when
   its last window is closed.
-- A program that a person closes is closed completely. Nothing of it goes
-  on running: no work in the background and nothing else.
+- A program that a person closes is closed completely. Its background
+  services close with it, all but one that was allowed at install to
+  stay open.
 - A closed program starts fresh the next time. Where the person was is
   thrown away. Work not yet saved is kept as a draft, and no system
   prompt is shown.
@@ -1878,8 +1908,9 @@ What parking cannot do:
   service at install. Anything more a copy is given is that copy's alone,
   and ends with it.
 - A background service can ask in its `Info` folder for its program's
-  folder for that person, in the program's `Settings`. An administrator
-  is asked when the program is installed.
+  folder for that person, in the program's `Settings`, all but the
+  `Access` and `Logs` folders in it. An administrator is asked when the
+  program is installed.
 - A background service can ask not to show in the system tray. It says so
   in its `Info` folder, and an administrator is asked when the program is
   installed. The answer shows in Settings, where it can be switched off.
@@ -1887,17 +1918,24 @@ What parking cannot do:
 - A background service does not run all the time. It is started when it
   is needed, does only what it has to, and closes itself when it has
   finished.
-- xOS does not close a background service itself, other than when its
-  program is parked, updated or removed, at signing out, and at shutting
-  down. One that is waiting for
-  something has none of the processor, and may have good reason to wait.
-  xOS starts it only when it is needed, shows it, and lets the person
-  close it.
+- A background service closes when the program that opened it is
+  closed. It stays open only where its `Info` folder asks for that and an
+  administrator agreed when the program was installed. The answer shows
+  in Settings, where it can be switched off.
+- Beyond that, xOS does not close a background service itself, other
+  than when its program is parked, updated or removed, at signing out,
+  and at shutting down. One that is waiting for something has none of
+  the processor, and may have good reason to wait. xOS starts it only
+  when it is needed, shows it, and lets the person close it.
 - A background service is started in one of three ways: its own program
   asks for it, through Access; it starts when the person signs in, where
   the person has allowed that; or it starts at a time it set itself
   before it closed, which Settings shows. It is never started any other
   way.
+- Starting at a set time is listed in the `Info` folder and asked when
+  the program is installed, as starting at sign-in is. Each person can
+  switch it off. A time that was set is dropped when the person closes
+  the background service, and at signing out.
 - A background service never causes a system prompt. One that reaches
   for something it has not been given is refused, and the person is
   asked the next time they use its program.
@@ -1977,6 +2015,10 @@ What parking cannot do:
   `Settings/Access/` folder, so Access can tell that it was never
   approved. The first attempt to start it runs the same checks and system
   prompts as a program file, for an administrator.
+- Only an administrator can put a folder into `/Programs`, and nothing
+  but Updates changes the `Data` or `Info` of a program that is there.
+  The launcher and search do not list a folder that has never been
+  approved.
 - Access's record names the folder it was made for, by the folder's ID. A
   copy of a program's folder is a new folder, so the record in it does not
   match, and the copy counts as never approved. A folder that is moved or
@@ -2726,9 +2768,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Only administrators can use the Debugger. Access refuses to start it
   for anyone else.
 - The Debugger is not pointed at one of xOS's own services unless an
-  administrator has set a switch in Settings that allows it. While the
-  switch is on, every person is told so when they sign in. It is there
-  for the people working on xOS itself.
+  administrator has set a switch in Settings that allows it. The switch
+  covers drivers as well as services. Every person is told at their next
+  sign-in that the switch has been on since they last signed in, even
+  where it is off again. It is there for the people working on xOS
+  itself.
 - An administrator is asked each time the Debugger is pointed at a
   program. The Debugger ships with the capability to be a debugger. The
   reach into one program is given afresh each time.
@@ -2873,7 +2917,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   signed in. The computer's own drive stays locked and out of reach.
 - With nobody signed in, Recovery runs a session that belongs to no
   person, in Taskbar. It counts as an administrator's only once the
-  recovery key has opened the drive.
+  recovery key has opened the drive. Every program open in that session
+  is closed before the key is asked for.
 - Recovery runs from memory, and keeps nothing when it is shut down.
 - With the key, Recovery opens the drive, and a person can:
   - set new passwords;
@@ -2965,6 +3010,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - A separate copy of FAT Filesystem runs for each drive. The copy that
   serves Starter's part of the drive never serves a removable drive.
 - Converter cannot reach Starter's part of the drive, or a recovery key.
+  A recovery key is known by what is in the file, and not by its name or
+  place.
 - An update to xOS can leave the Recovery on a recovery drive out of
   date. The key does not go out of date. After an update xOS reminds the
   administrator, and offers to bring the drive up to date if it is plugged

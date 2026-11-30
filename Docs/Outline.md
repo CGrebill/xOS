@@ -2875,7 +2875,6 @@ xOS ships with these programs. They live in `/Programs` like any other:
   EFI/BOOT/BOOTX64.EFI
   ```
 
-
 ### Repair
 
 - When xOS fails to start twice in a row after a person has signed in at

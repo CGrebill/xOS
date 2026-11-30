@@ -298,6 +298,14 @@ under [Kernel](Outline.md#kernel) and
 - How a program hands over something large: which of its memory it may hand
   over, and how the service says it has finished with it.
 - Whether a program is told when a thread it asked for was not started.
+- Whether the two ends of a connection differ: which end is the service's,
+  what only that end may do, and how the kernel knows it while the service
+  is a test program.
+- How a program names a connection it holds, and how it learns that one was
+  made or removed.
+- Whether the library offers a program a heap here or only whole pages, and
+  how much memory one program may be given.
+- Which named service may make each of the new calls.
 
 **Done when.** Two programs exchange messages once given a capability, a
 third without one cannot reach either, and revoking the capability cuts the
@@ -396,6 +404,9 @@ desktop has, so these drivers are written once and serve both.
   run at the first level.
 - The names and places of the stage's test programs under `Tests/`, the
   tests added to `cargo test-xos`, and the word after `cargo prepare-usb`.
+- Whether a driver installed later and a helper use this same form of
+  `Info`, and how a driver's `Info` names a device so that it can be shown
+  in plain words.
 
 **Done when.** Keys typed reach a test program, a block of the drive can be
 read and written, and a driver stopped on purpose comes back by itself,
@@ -403,6 +414,9 @@ with its stopping and its restart found in Logging's records. All of it is
 repeated on the real desktop, where the drive written to is the SATA SSD
 set aside for xOS and no other. Supervisor stopped on purpose is restarted
 by the kernel. A service's work for a program shows on that program's line.
+A driver that points its device at memory it was not given is blocked and
+restarted. A silent driver is restarted. The kernel's last message is found
+in Logging's records after a restart.
 
 **Size.** Huge. USB alone is larger than everything built before it.
 
@@ -433,8 +447,7 @@ by the kernel. A service's work for a program shows on that program's line.
 - An ID on every file and folder, never used again, counting only on the
   drive it was made on.
 - Logging moving its records onto the drive, in `/System/State/Computer/Logs/`.
-- Filesystem checking everything it reads, laying out a new drive, and
-  telling what format a drive is in.
+- Filesystem checking everything it reads, and laying out a new drive.
 - Writing by adding to a file, and freeing the oldest versions when space
   runs low.
 - Only what differs stored between the versions of a file and between
@@ -442,8 +455,6 @@ by the kernel. A service's work for a program shows on that program's line.
 - The kernel and the library each as one file in `/System/Data`.
 - Filesystem's half of `Deleted`: a deleted file kept in its owner's folder
   there, and brought back to where it came from.
-- Space freed for a person only from that person's own `Cache` and
-  versions, and never from `Deleted`.
 
 **Decide first.**
 
@@ -453,7 +464,7 @@ by the kernel. A service's work for a program shows on that program's line.
   item, a limit counted for each folder, a snapshot of xOS alone or of one
   program, a new xOS put beside the old and switched to with one write, and
   the place that says which snapshot Starter starts from. Encryption itself
-  is switched on in stage 12.
+  is switched on in stage 12a.
 - Which subtypes each of the seven ordinary types holds.
 - How close together a program's saves of one file have to be to count as
   one version.
@@ -465,9 +476,9 @@ by the kernel. A service's work for a program shows on that program's line.
 - How the Workshop puts xOS's own filesystem on QEMU's drive and on a USB
   drive.
 - Whether the code that does the encrypting, and the keys the layout has to
-  leave room for, are chosen here and not in stage 12.
-- Who the person is, for permissions and for `/Users`, before people
-  arrive in stage 8.
+  leave room for, are chosen here and not in stage 12a.
+- Who the person is, for permissions and for `/Users`, before people arrive
+  in stage 8a.
 - What a snapshot is taken of in this stage, before there are programs.
 - What the executable file inside a part's `Data` is named.
 - What type the files in an `Info`, a `Logs` and an `Access` folder have,
@@ -478,12 +489,19 @@ by the kernel. A service's work for a program shows on that program's line.
 - Whether the kernel's own file stays in the form Rust's tools produce.
 - The names and places of the stage's test programs under `Tests/`, the
   tests added to `cargo test-xos`, and the word after `cargo prepare-usb`.
+- What else the layout leaves room for: a key for a second drive and for a
+  backup drive, kept on the system's drive; the closing half of the
+  recovery key; the mark that says whether a drive carries people; a count
+  of what each person holds in `Cache`, `Deleted` and versions; the lowest
+  version of xOS that may be started; and a snapshot that takes some
+  folders of a person's `State` and leaves others.
 
 **Done when.** xOS starts from its own drive, a snapshot can be taken and
 rolled back to, a changed file keeps three older versions, and a large file
 copies instantly. A file damaged on purpose is reported. `Report` and
 `report` are one file. A program is refused a file of type `System`.
-Logging's records are found on the drive after a restart.
+Logging's records are found on the drive after a restart. QEMU stopped
+halfway through a save leaves the whole old file.
 
 **Size.** Huge. It is a checked, copy-on-write filesystem. Everything a
 person keeps will sit on it.
@@ -546,9 +564,10 @@ draws it.
 - How light is switched to dark, and a test program started and stopped,
   before Settings and the launcher exist.
 - The name of the file of settings in a service's folder.
-- The short fixed time for the last write.
+- The short time for the last write, as a new installation has it.
 - The names and places of the stage's test programs under `Tests/`, the
   tests added to `cargo test-xos`, and the word after `cargo prepare-usb`.
+- The names of the SDK's tools.
 
 **Done when.** A test program describes a window with text, a button and a
 list. The window appears, responds, and changes with everything else when
@@ -573,14 +592,15 @@ for it.
 
 **Builds.**
 
-- Accounts: people, passwords, administrators. Signing in happens after
-  xOS has started for now. It moves in front of startup in stage 12.
+- Accounts: people, passwords, administrators. Signing in happens after xOS
+  has started for now. It moves in front of startup in stage 12b.
 - An administrator setting a new password for someone who has forgotten
   theirs.
 - Permissions for people on files, private by default, with sharing in
   place.
-- The locked screen, asking for the person's password, and locking after
-  a set time. Nothing drawing but the locked screen while it is up.
+- The locked screen, asking for the person's password, and locking after a
+  set time, but not while the program in front fills the screen. Nothing
+  drawing but the locked screen while it is up.
 - An administrator confirming inside another person's session.
 - The Meta key and P before any password is typed, a key press no program
   receives, with the reminder on screen.
@@ -599,9 +619,10 @@ for it.
   Access as the one door for having a program started.
 - The places that can never be picked for a program, left out of a picked
   folder that holds one.
-- The privileged controls, which Display draws at Access's word: Paste,
-  the list of recent files, a file to be opened in another program, and
-  a set of files a document refers to. The box Display shows for a link.
+- The privileged controls, which Display draws at Access's word: Paste, the
+  list of recent files, a file to be opened in another program, and a set
+  of files a document refers to, and a control that lets a program fill the
+  screen.
 - What is kept from a program on the screen: its real name on its frame
   and its notifications, a copy taken only from the program in front, and
   the notice of which program pasted.
@@ -612,6 +633,10 @@ for it.
 - Closing a program completely, and signing out, which closes all of the
   person's programs after their unfinished work has been saved.
 - The warning before signing out.
+- The clipboard and its history, in Display.
+- Display showing a notification as it arrives. The pane comes in stage 8b.
+- A device connected while the screen is locked given no driver until it is
+  unlocked.
 
 **Decide first.**
 
@@ -624,6 +649,9 @@ for it.
   before Settings exists.
 - How long a privileged control has to be still, and how long a system
   prompt takes no input.
+- The time before the screen locks.
+- How a person signs out, and a test program is started through Access,
+  before the power menu and the launcher exist.
 
 **Done when.** A person signs in. A test program can open a file only after
 it has been picked. A second person cannot see the first one's files.
@@ -641,7 +669,7 @@ it has been picked. A second person cannot see the first one's files.
 - The first person starting with Taskbar, and a later one with the
   environment of the administrator who added them.
 - The launcher, finding programs by scanning `/Programs`.
-- The system tray. Background services show in it from stage 9.
+- The system tray. Background services show in it from stage 9c.
 - Notifications that dismiss themselves into the notification pane.
 - The notification each time a driver or a service is restarted, which
   has had nowhere to show until now.
@@ -654,7 +682,6 @@ it has been picked. A second person cannot see the first one's files.
   startup when it is missing.
 - The first keyboard shortcuts.
 - Dates and times shown the way the outline sets out.
-- The clipboard and its history, in Display.
 - Windows brought to the front or moved only by the person.
 - A file opened from the desktop counting as picked.
 - Telling when a program has stopped answering, and offering to close it.
@@ -664,8 +691,8 @@ it has been picked. A second person cannot see the first one's files.
 - The detailed look and layout of the desktop, the launcher, the
   notification pane and the sign-in screen.
 - How an environment and Display talk.
-- The time before the screen locks, how long a notification stays, and how
-  long a program is silent before it has stopped answering.
+- How long a notification stays, and how long a program is silent before it
+  has stopped answering.
 - Where a person's time zone is kept, before the region is built.
 - How the kernel powers off on a real computer, where the value it needs
   sits in the firmware's own program code.
@@ -681,7 +708,7 @@ environment without signing out.
 
 This stage is built in four parts, each with a test of its own.
 
-#### Stage 9a: the first programs
+#### Stage 9a: the first built-in programs
 
 **Goal.** xOS has its first built-in programs, and a person does real work
 in them.
@@ -692,7 +719,8 @@ in them.
   and Logs. Logs is the window onto the records Logging has been
   keeping since stage 5.
 - xOS's own programs marked as such in the launcher and in a system prompt.
-- The terminal's commands, each an action followed by a thing.
+- The Terminal's commands, each an action followed by a thing, all but the
+  six that use the words on the power menu.
 - Pasted text in the Terminal waiting for Enter, and the folders the
   Terminal cannot write in.
 - Logs saving a program's records as a file.
@@ -721,7 +749,7 @@ in them.
   asking the first time a program is to open a type.
 - One copy of a program running for each person, and a file opened for a
   program that is already running handed to that copy.
-- What happens when a program crashes.
+- The notification when a program crashes, with its offer to reopen it.
 - A capability for a file expiring 30 days after its last use, counted
   in days on which the computer was used.
 - The 30 days not running for a standing folder, or for a file in a saved
@@ -741,6 +769,11 @@ in them.
 - A person's folder in a program's `State`: the `Settings` file that only
   the Settings program writes, the `Saved State` file and the `Saves`
   folder.
+- Space freed for a person only from that person's own `Cache` and
+  versions, never from `Deleted`, and a write that would need anyone else's
+  freed, refused.
+- One file cleared from `Deleted`, and the time in `Deleted` and the limits
+  on versions and on records kept for each person.
 
 **Decide first.**
 
@@ -748,14 +781,24 @@ in them.
 - How much of the drive xOS reserves, and the limit a program's `State`,
   drafts, `Cache` and records start with.
 - How the running clock is carried across a restart.
-- Which part keeps the count of days, where it is kept, and what makes a
-  day one on which the computer, or a program, was used.
+- Where Supervisor keeps the count of days, how many hours make a day one
+  on which the computer was used, and what makes a day one on which a
+  program was used.
 - How a test moves the count of days forward.
 - Where the notices of other people's work are shown.
+- How a built-in program is known as xOS's own, and given what it ships
+  with, before signatures are checked in stage 9b.
+- How a number Settings changes reaches the kernel, and Starter before the
+  drive is open: the tries before the kernel gives up on Supervisor, and
+  the failed starts that bring Repair up.
+- The layout and words of each of the five programs.
+- Where a person marks a file as shared.
 
 **Done when.** A text file is written, saved and reopened. A deleted file
 is brought back from `Deleted`, and clearing it from Settings removes it
-for good. A capability is revoked in Settings.
+for good. A capability is revoked in Settings. A second deleted file,
+cleared from Settings by itself, is gone for good. A capability expires
+once the count of days is moved past 30.
 
 **Size.** Large.
 
@@ -803,11 +846,16 @@ and removed.
 - An update to a program, or to a driver that did not ship with xOS, seen
   to work after seven days with no failure.
 - Installing a driver that does not ship with xOS, with a snapshot taken
-  first.
+  first, the administrator shown its devices in plain words, and a driver
+  that ships with xOS keeping its device unless replaced by name.
 - A driver installed later kept in `/Programs`, outside what xOS signs and
-  replaces, and the Browser's own list and lowest version.
-- A program's `Content` folder, for what it fetches for the whole
-  computer, written only while an administrator is using the program.
+  replaces.
+- A program's `Content` folder, for what it fetches for the whole computer,
+  written only while an administrator is using the program, or in another
+  person's use once an administrator has confirmed that fetch.
+- Supervisor finding a later driver in `/Programs` and matching devices to
+  it, and every person told at their next sign-in that one was installed.
+- The Terminal's `Install Program` and `Remove Program`.
 
 Updates are taken from a file in this stage. Fetching them comes with the
 network, in stage 13.
@@ -822,7 +870,7 @@ network, in stage 13.
   library is put to the owner by name.
 - Where xOS's signing key is kept while the Workshop builds.
 - What the signed form sets aside for xOS's second key, which is built in
-  stage 12.
+  stage 12b.
 - The wording of the exception for xOS's library.
 - The name and place of the helper of Updates.
 - The limit `Content` starts with.
@@ -832,7 +880,8 @@ network, in stage 13.
 **Done when.** A program is installed from a program file, updated, and
 removed by deleting its folder, leaving nothing behind. An update with the
 wrong signature is refused. A program rolled back has its saves as they
-were, and is offered the later ones back.
+were, and is offered the later ones back. A driver installed from a file is
+given its device.
 
 **Size.** Large.
 
@@ -873,10 +922,26 @@ or a tool.
   program for each kind in Settings.
 - The kinds of link a program lists shown at install, and the ending a
   program states for a subtype it adds.
+- The box Display shows for a link.
+- An administrator adding a tool to a program's list, and a tool that any
+  program may start.
+- A click on a background service's notification opening its program, and a
+  larger thing asked for on behalf of a background service.
+
+**Decide first.**
+
+- How `Info` names a background service, a tool, the programs that may
+  start it, an extension and a kind of link.
+- How a tool is handed its job, reports as it goes and gives its answer.
+- How the Terminal makes a command of a tool's name.
+- Which kinds of link xOS uses itself.
+- Where in Settings an administrator adds a tool to a program's list.
+- The wording of the system prompts for a connection, a tool and a link.
 
 **Done when.** A program starts its background service and a tool, and each
 does its work. A link of a kind a program lists is handed to it once the
-person has agreed.
+person has agreed. A tool reads the file it was lent and no other, and
+nothing after the run.
 
 **Size.** Large.
 
@@ -886,12 +951,12 @@ person has agreed.
 
 **Builds.**
 
-- Updating xOS itself the same way, the built-in programs with it, with
-  Repair, the small repair service that starts from the snapshot when
-  xOS has failed to start twice in a row, and the note in the firmware's
-  storage that counts failed starts. Repair's check that the person is
-  an administrator comes with stage 12, when signing in moves in front
-  of startup.
+- Updating xOS itself the same way as a program, the built-in programs with
+  it, with Repair, the small repair service that starts from the snapshot
+  when xOS has failed to start twice in a row, and the note in the
+  firmware's storage that counts failed starts. Repair's check that the
+  person is an administrator comes with stage 12b, when signing in moves in
+  front of startup.
 - An update to xOS put whole beside the old one and switched to with one
   write, and the next update waiting on the last.
 - A number on every form a part of xOS keeps on the drive, and an update
@@ -904,12 +969,16 @@ person has agreed.
 - A key held down at Starter starting Repair, Repair saying that it is
   running the earlier xOS, and its offer to start without the drivers
   installed after xOS was.
+- Filesystem writing which snapshot to start from and the lowest version
+  allowed, and an administrator rolling xOS back from Settings.
 
 **Decide first.**
 
 - Which parts start with Repair.
 - Which key held at Starter starts Repair.
 - Where the new xOS is put beside the old one, and what the one write is.
+- The words of Repair's choices.
+- The name of the note that counts failed starts, and what it holds.
 
 **Done when.** After a bad update to xOS has failed to start twice, Repair
 starts and rolls it back.
@@ -1015,8 +1084,9 @@ brings back everything that was open.
 - `Deleted` on every drive in xOS's own format.
 - Supervisor starting the separate copy of Filesystem for every drive but
   the system's, and the copy telling the drive's format. A removable drive
-  carrying no people, and a drive that stays in the computer encrypted with
-  a key of its own.
+  carrying no people.
+- The last snapshot sent to a backup drive kept on the system's drive, and
+  freed last of all, with a notification.
 
 **Decide first.**
 
@@ -1070,18 +1140,19 @@ of their own.
   only to their own place.
 - An administrator's pick inside another person's folder lasting until the
   program closes.
-- Filesystem checking the seals each time it hands over what is sealed, and
-  installing done only by an administrator who is signed in.
 - A backup drive's own lock, and the recovery key as a lock that xOS can
   close and cannot open.
-- Recording stopped at Lock unless the person allowed the program, and a
-  device connected while locked given no driver.
+- A drive that stays in the computer, encrypted with a key of its own that
+  Filesystem keeps on the system's drive, each person's things on it under
+  that person's lock.
+- The `All Users:` filter in search.
 
 **Decide first.**
 
 - Which established, examined code does the encrypting, and whether the
-  code chosen in stage 9 checks signatures in Starter too. Each library is
+  code chosen in stage 9b checks signatures in Starter too. Each library is
   put to the owner by name.
+- Which established code turns a password into a key.
 
 **Done when.** Everything on the drive is encrypted. A second person's
 folder stays locked while the first is signed in.
@@ -1108,14 +1179,17 @@ started.
   record of what was agreed at install sealed.
 - xOS's signature over one list of everything in a version.
 - Starter refusing an xOS older than the lowest version allowed.
-- Filesystem writing which snapshot to start from and the lowest version
-  allowed, and an administrator rolling xOS back from Settings.
 - Replacing Starter safely: the new one written beside the current one,
   checked, and switched to with one small write. A copy kept where UEFI
   looks when its own list is empty, and xOS's key added beside the
   firmware's own.
 - xOS's second key, kept offline, which names the key that signs.
 - The computer's clock at a start held to the rule for a large jump.
+- Filesystem checking the seals each time it hands over what is sealed, and
+  installing done only by an administrator who is signed in.
+- Starter treating what it reads from its own part of the drive, and the
+  kernel's note, as untrusted.
+- Repair checking that the person is an administrator.
 
 QEMU can stand in for the security chip, so all of this is built and tested
 there first.
@@ -1178,6 +1252,7 @@ drive to a different virtual computer does not open it. A file changed in
 **Decide first.**
 
 - The form of the Recovery file, and how xOS runs from memory.
+- The look and words of the installer.
 
 **Done when.** xOS is installed from a USB drive onto an empty drive in
 QEMU. A drive moved to a different virtual computer opens once that
@@ -1243,6 +1318,7 @@ huge part, and it is the first driver that cannot be tried in QEMU.
 - Sound telling Display which programs are playing, so that a program
   that can be heard counts as in use.
 - Not locking by itself while the program in front is playing sound.
+- Recording stopped at Lock unless the person allowed the program.
 
 **Decide first.**
 
@@ -1299,6 +1375,7 @@ the card works, which makes this possible. It does not make it small.
 - Blocking advertisements.
 - Downloading videos.
 - The Browser updated on its own, still signed with xOS's key.
+- The Browser's own list and lowest version.
 
 **Decide first.**
 

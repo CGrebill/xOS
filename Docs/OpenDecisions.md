@@ -49,10 +49,10 @@ today, which the owner has not yet confirmed or changed.
 
 - The place and names of the two Starters on Starter's part of the
   drive. A new Starter is written beside the current one under a second
-  name. It is settled in stage 12.
+  name. It is settled in stage 12b.
 - What stops an older Starter that xOS once signed from being put back,
   and what tells a person that the sign-in screen is Starter's own. The
-  owner has put these off until stage 12.
+  owner has put these off until stage 12b.
 - What Starter does on a computer whose processor is not x86-64-v3. As
   first built it does not check, and on such a computer it stops without a
   word where it switches on the vector registers.
@@ -85,6 +85,15 @@ today, which the owner has not yet confirmed or changed.
 - What the kernel does when there is no memory left to hand out, until
   parking is built. As first built it stops, with a message.
 
+### Cores
+
+- How many cores the kernel can use. As first built it is 255. Cores past
+  that number are left unused, without a word. On a computer whose firmware
+  has set the interrupt controller up in the way that more cores need, the
+  kernel stops with a message.
+- What the kernel does when one of the processor's cores does not start.
+  As first built it stops and says so.
+
 ### Sharing out processor time
 
 - Where the tenth kept for everything else can be changed. As first built
@@ -98,15 +107,6 @@ today, which the owner has not yet confirmed or changed.
   built it is not, beyond one second's worth.
 - How long a thread runs before the kernel looks again at who should have
   the core. As first built it is a hundredth of a second.
-
-### Cores
-
-- How many cores the kernel can use. As first built it is 255. Cores past
-  that number are left unused, without a word. On a computer whose firmware
-  has set the interrupt controller up in the way that more cores need, the
-  kernel stops with a message.
-- What the kernel does when one of the processor's cores does not start.
-  As first built it stops and says so.
 
 ### Programs and the kernel
 
@@ -191,7 +191,7 @@ today, which the owner has not yet confirmed or changed.
   program's `State` folder, its drafts, its `Cache` and its records
   start with.
 - How close together saves have to be to count as one version.
-- Exactly what the security chip measures. It is settled in stage 12.
+- Exactly what the security chip measures. It is settled in stage 12b.
 - Whether the browser comes to give arriving files their type itself, in
   place of Converter.
 - Files from another system that refer to each other by name, such as a
@@ -202,17 +202,14 @@ today, which the owner has not yet confirmed or changed.
 
 - What limits and records wrong guesses at a password, at Starter and
   once xOS is running, and at the passphrase of a recovery key. The owner
-  has put this off until stage 12.
+  has put this off until stage 12b.
 
 ## Programs
 
 - Showing the screen to a program. It has no way yet.
-
 - The format of a program file.
 - What an `Info` folder contains and how it is written, for a program,
   for a driver and for a service.
-- How the IDE works with a compiler from another author, since xOS's own
-  programs cannot be extended. It waits until the IDE is built.
 
 ### The executable file and the library
 
@@ -232,6 +229,8 @@ today, which the owner has not yet confirmed or changed.
   the browser is built, in stage 16.
 - How a program that has just been built is run and debugged. It waits
   until the IDE is built.
+- How the IDE works with a compiler from another author, since xOS's own
+  programs cannot be extended. It waits until the IDE is built.
 
 ## Interface
 

@@ -29,6 +29,7 @@ today, which the owner has not yet confirmed or changed.
 - [Logging, tracing and debugging](#logging-tracing-and-debugging)
 - [Repair](#repair)
 - [Building xOS](#building-xos)
+- [Put to the owner, and waiting for an answer](#put-to-the-owner-and-waiting-for-an-answer)
 
 ## License
 
@@ -273,3 +274,116 @@ today, which the owner has not yet confirmed or changed.
 
 - Whether xOS is built in the form meant for speed. As first built every
   part is built in the form meant for finding mistakes.
+
+## Put to the owner, and waiting for an answer
+
+These came out of the last review of the documents. They keep the numbers
+they were asked under, so that an answer can name one. Each moves to the
+outline, or to its own area above, once it is answered. One marked
+"changes" would alter something already decided.
+
+From the seven readers:
+
+1. Converting under a closed lock: each part writes the new form from
+   then on, and converts older things when they are next opened.
+2. Days of use counted for each person, for what is theirs (changes).
+3. After a rollback, Updates tells each person and offers back what was
+   taken once the program is updated again.
+4. A share of the drive for each person, set by an administrator.
+5. The reserve only for xOS's own writing and the next update, with room
+   held for each saved state.
+6. A program told which limit it hit, and able to ask how much room is
+   left.
+7. Only `Cache` freed without asking, and the person asked before older
+   versions go (changes).
+8. A `Cache` file that its running program has open is not freed.
+9. The library asks before closing a document whose draft was not kept
+   (changes).
+10. New forms written beside the old, and the lowest version raised only
+    after the first good start on them.
+11. Recovery reads the form numbers first, never goes below the lowest
+    version, and writes only the form it finds.
+12. The two numbers read before the drive opens kept beside the lowest
+    version, each between a least and a most, and Repair able to start
+    with xOS's settings as shipped.
+13. The kind of a drive chosen by an administrator when it is laid out,
+    and written on it.
+14. A backup drive as a sealed store that only Backup shows (changes).
+15. Supervisor tells the kernel which copy of Filesystem is the system
+    drive's.
+16. A later driver lists only its devices and the one service its kind
+    serves.
+17. A later driver is a driver in every way, with its own `State`.
+18. The snapshot before a driver is installed is of the driver's folder.
+19. While locked: a hub counts with the keyboard and mouse, a device in
+    use at Lock is served on return, a keyboard and mouse run only by
+    xOS's own drivers, and a second keyboard needs a yes.
+20. Park by hand leaves a sign-in background service running, and a park
+    for memory ends it and starts it again (changes).
+21. Network fetches for Updates and the helper only unpacks; a helper is
+    a kind of its own (changes).
+22. Access takes the microphone and camera at Lock, and the person is
+    asked the first time a lock would cut a recording.
+23. The control that opens Settings is a privileged control, and Settings
+    opened over a program changes only that program's settings.
+24. A tool's answer holds only under that starter, a tool can lend on
+    what it was lent, and a starter can lend a folder in its own `Cache`.
+25. A notice that a folder changed says which item changed and how.
+26. A notification may stay while its sender keeps it up (changes).
+27. The mouse held inside a program that fills the screen, and which of
+    the frame's buttons lets a program fill it.
+28. xOS's records about a program limited for that program, with a
+    repeated thing kept as one record and a count.
+29. A rollback, a restore and installing again keep every record a
+    person has yet to be told of.
+30. Everyone told when a recovery key is made or copied, or a person is
+    made an administrator.
+31. The Terminal unable to read the keys Accounts and Filesystem keep
+    (changes).
+32. xOS runs on the time it last knew until an administrator answers
+    about a jump.
+33. An ending that xOS's table or another signer's program holds cannot
+    be claimed.
+34. Accounts passes a typed password and the locked key to Filesystem,
+    and the lock opening is the check.
+35. Work for no program runs at the third level, and a service's queue
+    is served by the level of whose work it is (changes).
+36. Starter's sign-in moves into stage 12a.
+37. The items marked "as first built" confirmed in one sitting before
+    stage 4.
+38. Two more known issues, both stage 5's: xOS starts where there is no
+    fence, and the kernel leaves no last message in the firmware's
+    storage.
+39. One rule that Settings can change every number, with its exceptions.
+40. Two edits to `CLAUDE.md`: the Logs program in stage 9a, and the
+    power commands named as the exception.
+
+From the reader in a user's chair:
+
+1. xOS says what only the recovery key can open, at install, when a
+   backup place or second drive is picked, and before a key is replaced.
+2. xOS says that a new key ends the spare recovery drives, and keeps the
+   earlier key until every drive is brought over.
+3. xOS says that a removable drive is not encrypted, when it is written.
+4. Settings says that nothing protects against a failed drive until a
+   backup drive exists.
+5. xOS says that the weakest password guards the computer, whenever a
+   person is added.
+6. What "verified" tells a person, or another word for it.
+7. The power menu names what Hibernate and a restart do not bring back.
+8. Settings says beside the lock timer what holds it off.
+9. A reminder when a backup is missing or overdue, and a second place
+   for backups. Thinning backups by age (changes).
+10. A warning before the program in use is parked (changes).
+11. A terminal for every person, within their own reach (changes).
+12. Files browsing a drive in another system's format, through Converter.
+13. A setting that installs updates from the same signer by itself
+    (changes).
+14. Sign Out able to park, by choice (changes).
+15. Limits by person for a child's account.
+16. Printing, pictures of the screen and extensions for the Browser.
+17. Magnifiers and on-screen keyboards as xOS's own.
+18. Deleting for good outside Settings (changes).
+19. Installing by confirmation in another person's session (changes).
+20. An off switch for each notice that is shown often.
+21. Converting arriving files by default.

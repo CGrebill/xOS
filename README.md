@@ -57,3 +57,7 @@ the repository is inside WSL on Windows.
 
 xOS is licensed under the GNU General Public License, version 3 only. See
 [LICENSE](LICENSE).
+
+## The design so far
+
+The owner has answered about 450 design questions, over about 20 hours.

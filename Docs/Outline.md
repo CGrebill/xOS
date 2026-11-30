@@ -632,9 +632,12 @@ Display's, and the kernel writes on it only as a last resort.
 - xOS's parts tell each other what the others need to know. Supervisor
   tells Access when a program has ended. Accounts tells the services who
   has signed in and out. Display tells Accounts when the person is idle.
-  Filesystem tells Access when a file was last used, and tells Search
-  what has changed. The library tells Access which files have a draft.
-  Logging answers whether a program is verified.
+  Filesystem tells Access when a file was last used, and tells Search what
+  has changed. The library tells Access which files have a draft. Logging
+  answers whether a program is verified. Accounts tells Supervisor when the
+  screen is locked and unlocked. Display tells Access when a program comes
+  to the front. Supervisor tells Updates when every part of xOS has
+  started, and tells Access, Filesystem and Logging each day it counts.
 - A helper is a service of xOS's own that holds nothing at all. Supervisor
   starts one when the service it belongs to asks, for one job, and it ends
   when the job is done. A helper is how an xOS service reads what a
@@ -778,9 +781,10 @@ How a program is given more:
   Settings like any other capability.
 - On a new installation, a capability for a file expires 30 days after
   the program last used it. Settings can change that.
-- The 30 days do not run for a folder a person picked as a standing
-  place, such as a music library or the folder downloads go to, or for a
-  file that is in a saved state or has a draft.
+- The 30 days do not run for a folder a person picked as a standing place,
+  such as a music library or the folder downloads go to, or for a file that
+  is in a saved state or has a draft. A standing place is a folder picked
+  in Settings.
 - Reopening a file from the list of recent files counts as the person
   picking it. A capability that has expired is given again by that
   click.
@@ -846,8 +850,9 @@ What is given without a person acting:
   folder has to be given them like anything else.
 - A driver or a service lists the capabilities it needs in its `Info`
   folder. Supervisor gives it exactly those when starting it. No person
-  acts. Because drivers and services live in `/System`, only an
-  administrator or an update to xOS can change what they are given.
+  acts. Because drivers and services live in `/System`, or were installed
+  by an administrator, only an administrator or an update to xOS can change
+  what they are given.
 
 ### Between programs
 
@@ -1031,8 +1036,9 @@ Programs that work together:
   program asking for more memory is refused. xOS notifies the person that
   memory is full, and names the exceptions holding it.
 - Drivers and xOS services are never parked. Each says so in its `Info`
-  folder. xOS honours that only for drivers and xOS services, which live in
-  `/System`. For an ordinary program, a person sets an exception in Settings.
+  folder. xOS honours that only for xOS services and for drivers, whether
+  an administrator installed them later or they live in `/System`. For an
+  ordinary program, a person sets an exception in Settings.
 - A driver or an xOS service states a limit on its memory in its `Info`
   folder. Resources notices one that goes over and asks Supervisor, which
   restarts it as it does after a crash.
@@ -1123,10 +1129,10 @@ What the library does:
   program. A crash at the worst moment therefore loses five seconds of work
   at most. Settings can change the five seconds.
 - It writes once more before a program is closed, parked or ended by
-  signing out, so that not even the last five seconds are lost. The
-  library is told that the program is about to be ended, and has a short
-  fixed time for that last write. After it the program is ended, whether
-  or not the write finished. Settings can change the time.
+  signing out, so that not even the last five seconds are lost. The library
+  is told that the program is about to be ended, and has a short time for
+  that last write. After it the program is ended, whether or not the write
+  finished. Settings can change the time.
 - When memory has run out there is no wait at all. What was saved within
   the last five seconds is used.
 - It writes safely, so that a saved state is never left half written.
@@ -1234,8 +1240,8 @@ What parking cannot do:
 - What is in `Deleted` is not freed to make room. It goes when its days are
   up, or when the person clears it.
 - Space is freed for a person only from that person's own `Cache` and
-  versions. Nobody else's writing frees them, and a write that would need
-  it is refused.
+  versions. Nobody else's writing frees them, and Filesystem refuses a
+  write that would need it.
 - The last snapshot sent to a backup drive is freed last of all, and a
   notification says so, since the next backup then has to be sent whole.
 - Activity shows how much of the drive programs, file versions and
@@ -1246,10 +1252,13 @@ What parking cannot do:
 - A person's file that is deleted goes to `Deleted`, at the top of its
   drive, whichever program deleted it. `Delete Item` in the Terminal sends
   a file there too. It is kept there for 30 days and can be brought back.
-  Settings can change the time.
+  Filesystem removes it then. Settings can change the time.
 - It goes to the folder of the person whose file it is, whoever deleted it.
   It is brought back to the place it came from, under another name where
   its own is taken. Moving a file to another drive is not deleting it.
+- `Deleted` holds only a person's own files. What a program deletes
+  inside its own folder does not go there, and a program's folder removed
+  through Updates is gone at once.
 - `Deleted` is isolated from the rest of the system, and nothing trusts
   what is in it. No program can be given anything in it. Nothing in it
   is opened, started or read inside until it has been brought back. Files
@@ -1262,9 +1271,6 @@ What parking cannot do:
   in it, which is done from Settings.
 - The time a file stays in `Deleted`, and the limits on versions and on
   records, are each person's own, for their own files.
-- `Deleted` holds only a person's own files. What a program deletes
-  inside its own folder does not go there, and a program's folder removed
-  through Updates is gone at once.
 
 ### File names
 
@@ -1338,9 +1344,9 @@ What parking cannot do:
 - The first time a program is to open a type of file, xOS asks, even
   where it is the only program that understands the type. The types a
   program declares are listed in the system prompt at install.
-- When several programs understand a type, the person picks which one opens
-  it by default. The choice is kept in their settings. Where there is no
-  default, xOS asks which program to use.
+- When several programs understand a type, the person chooses which one
+  opens it by default. The choice is kept in their settings. Where there is
+  no default, xOS asks which program to use.
 
 ### Files from other systems
 
@@ -1393,7 +1399,7 @@ What parking cannot do:
 /Programs/    one folder per program
 /Users/       one folder per person
 /Volumes/     other storage: extra drives and removable storage
-/Deleted/     what each person has deleted, kept for a time
+/Deleted/     each person's deleted files, kept for a time
 ```
 
 - `/Volumes` holds only drives in xOS's own format. A drive in another
@@ -1405,9 +1411,10 @@ What parking cannot do:
 - A removable drive carries no people. It has no permissions and no lock,
   and its `Deleted` has no folders inside. Nothing on it is private.
 - A drive that stays in the computer, beside the system's, is encrypted
-  with a key of its own, which Filesystem keeps on the system's drive. It
-  carries each person's things under that person's lock. Moved to another
-  computer, it opens only with the recovery key.
+  with a key of its own, which Filesystem keeps on the system's drive and
+  hands to that drive's copy. It carries each person's things under that
+  person's lock. Moved to another computer, it opens only with the recovery
+  key.
 - Every drive in xOS's own format has a `Deleted` folder at its top. On the
   system's drive, and on a drive that stays in the computer, it holds one
   folder for each person, under that person's lock:
@@ -1765,17 +1772,18 @@ What parking cannot do:
 - xOS's signature is over one list of everything in that version of xOS,
   with the version's number, so that a part from an older xOS cannot be
   put among newer ones.
+- The record of what an administrator agreed to when a program was
+  installed is sealed, as the list of administrators is.
 - Filesystem checks the seal on the list of administrators, and on the
   record of what was agreed at install, each time it hands one over.
 - Of xOS's services, only Filesystem ever holds a key that is open.
-  Accounts keeps keys only in their locked form.
+  Filesystem makes every key, and seals what is sealed. Accounts keeps keys
+  only in their locked form.
 - Anything that runs with powers no person gave it is checked each time
   it starts. Supervisor checks a built-in program against xOS's
   signature, as it checks what is in `/System/Data`. It checks a driver
   that did not ship with xOS against its author's signature, which is
   recorded when the driver is installed.
-- The record of what an administrator agreed to when a program was
-  installed is sealed, as the list of administrators is.
 
 #### Starter's part of the drive
 
@@ -1853,7 +1861,7 @@ What parking cannot do:
   removing a person gives the drive one. An earlier locked key and its old
   password then open nothing as the drive now is.
 - Accounts offers a new recovery key, and a new key for the backup drive,
-  at the same time, and after a new password.
+  when a person stops being an administrator, and after a new password.
 - A shared item has a key of its own, which the people it is shared with
   hold too. The item stays where it is, in its owner's folder, and can be
   read while its owner is signed out. Filesystem makes that key, and
@@ -2036,10 +2044,10 @@ What parking cannot do:
   xOS runs as a separate part of a program.
 - Several copies of one background service can run at once. The program
   asks Access for each. Each copy stays distinct. Activity shows each one
-  separately, and Access keeps what each copy was given apart from what
-  the other copies were given. A copy starts with what was agreed for the
-  service at install. Anything more a copy is given is that copy's alone,
-  and ends with it.
+  separately, and Access keeps what each copy was given apart from what the
+  other copies were given. A copy starts with what was agreed for the
+  background service at install. Anything more a copy is given is that
+  copy's alone, and ends with it.
 - A background service can ask in its `Info` folder for its program's
   folder for that person, in the program's `State`, all but the `Access`
   and `Logs` folders in it, to read and to change, but never to write the
@@ -2050,9 +2058,9 @@ What parking cannot do:
   finished.
 - A background service is started in one of three ways: its own program
   asks for it, through Access; it starts when the person signs in, where
-  the person has allowed that; or it starts at a time it set itself
-  before it closed, which Settings shows. It is never started any other
-  way.
+  the person has allowed that; or it starts at a time it set itself before
+  it closed, which Access keeps and Settings shows. It is never started any
+  other way.
 - Starting at a set time is listed in the `Info` folder and asked when
   the program is installed, as starting at sign-in is. Each person can
   switch it off. A time that was set is dropped when the person closes
@@ -2064,11 +2072,11 @@ What parking cannot do:
 - A background service that started at sign-in, or at a time it set, does
   not close with the program. One that starts at sign-in is started again
   after its program is updated.
-- Beyond that, xOS does not close a background service itself, other
-  than when its program is parked, updated or removed, at signing out,
-  and at shutting down. One that is waiting for something has none of
-  the processor, and may have good reason to wait. xOS starts it only
-  when it is needed, shows it, and lets the person close it.
+- Beyond that, xOS itself closes a background service only when its program
+  is parked, updated or removed, at signing out, and at shutting down. One
+  that is waiting for something has none of the processor, and may have
+  good reason to wait. xOS starts it only when it is needed, shows it, and
+  lets the person close it.
 - A background service never causes a system prompt. One that reaches
   for something it has not been given is refused, and the person is
   asked the next time they use its program.
@@ -2096,8 +2104,8 @@ What parking cannot do:
 - A tool is lent, for that one run, the files and folders its starter names
   from among those the starter holds. That is the one case in which what a
   program holds passes to another.
-- A tool ends when the program that started it ends. Several copies of a
-  tool can run at once.
+- A tool ends when the program that started it ends. Supervisor ends it.
+  Several copies of a tool can run at once.
 - A program can close a tool or a background service that it started
   itself, and nothing else. It asks Access, and Supervisor ends it.
 - A program says in its own `Info` folder that it may be started as a tool,
@@ -2245,10 +2253,10 @@ What parking cannot do:
 - Before an update that would leave some program's needs unmet, xOS tells
   the administrator which programs will stop working, and with what.
 - A program whose needs are not met is not started. Updates does the
-  comparing and marks the program. Access then refuses to have it
-  started, says what is missing, and offers to roll the program back to
-  its own snapshot. Updates sees to that, and Filesystem does the rolling
-  back.
+  comparing and marks the program. Access then refuses to have it started,
+  says what is missing, and, to an administrator, offers to roll the
+  program back to its own snapshot. Updates sees to that, and Filesystem
+  does the rolling back.
 - The library's own file is in the same form as a program's.
 - When a program's `main` comes back, the whole program ends, its other
   threads with it.
@@ -2282,9 +2290,8 @@ not asked of background services.
   beyond those required of every program, such as resuming work that was
   halfway through, or reading what an older version of itself saved. xOS
   holds a program to what it says, and Settings shows it.
-- A program has no settings inside it. All settings live in Settings, and
-  there is no such thing as settings within a program. This is a rule for
-  developers, and what xOS's own programs do.
+- A program has no settings inside it. All settings live in Settings. This
+  is a rule for developers, and what xOS's own programs do.
 - A setting is something a person chooses once and it stays, such as
   which folder downloads go to. Something a person adjusts as part of
   what they are doing, such as the size of a brush or the zoom of a
@@ -2345,8 +2352,8 @@ How a program is held to these:
 - A program is verified when it has kept to the requirements on this
   computer. That is worked out from the record of what it has done. Until
   then it is unverified.
-- Nobody hands the mark out and nothing is paid for it, so there is no key
-  to steal.
+- Nobody hands the verified mark out and nothing is paid for it, so there
+  is no key to steal.
 - A place is kept in the program file for a signed mark, in case checks
   run somewhere else are added later.
 - Every program starts unverified. It is verified once it has gone a set
@@ -2666,7 +2673,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - xOS does not lock by itself while a controller is in use or the program
   in front is playing sound or filling the screen. Settings can switch that
   off for a program. Sound from a program that is not in front does not
-  hold off the lock, and goes on playing behind the locked screen.
+  hold off the lock, and goes on playing behind the locked screen. Sound
+  from the program in front goes on too, once the screen is locked.
 - The Meta key and L always lock the screen, at once, whatever is holding
   the lock off.
 - While the screen is locked, nothing draws but the locked screen.
@@ -2754,10 +2762,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
   - Access, when a person starts an unverified program;
   - Filesystem, when an administrator has reached into what is a
     person's, at that person's next sign-in.
-- Where a person is to be told of something at their next sign-in, the
-  part that did it tells them: Accounts for a sign-out from the locked
-  screen and for a new password, Access for the Debugger's switch, and
-  Filesystem for a reach.
+- Where a person is to be told of something at their next sign-in, the part
+  that did it tells them: Accounts for a sign-out from the locked screen
+  and for a new password, Access for the Debugger's switch, Filesystem for
+  a reach and for the recovery key having opened the drive, and Updates for
+  a driver installed or replaced and for a program rolled back.
 
 ### System prompts
 
@@ -3032,9 +3041,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   update final, and its forms are converted then. The administrator is
   warned first.
 - Converting the forms is the point of no return for an update. The lowest
-  version of xOS that may be started rises then. From then on Repair starts
-  from the current `/System`, and going back to the earlier xOS is done
-  only from Recovery.
+  version of xOS that may be started rises then, and Updates has Filesystem
+  write it. From then on Repair starts from the current `/System`, and
+  going back to the earlier xOS is done only from Recovery.
 - A driver installed later sits in `/Programs`, outside what xOS signs,
   replaces and snapshots, so that an update to xOS does not drop it. The
   Browser, which is updated on its own, has a list and a lowest version of
@@ -3102,7 +3111,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - A key held down at Starter starts Repair as well.
 - Starter starts Repair from the snapshot taken before the update, which
   the update cannot have broken. Where there is no snapshot at all, as on a
-  new installation, Repair starts from the current `/System`.
+  new installation, or once an update's forms have been converted, Repair
+  starts from the current `/System`.
 - Repair is built into xOS and is not Recovery. It is much smaller, and
   does only this. It is an xOS service, in `/System/Data`, because that
   is what the snapshot from before an update covers:
@@ -3114,7 +3124,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Repair is crude on purpose, a last resort. It draws its choices
   itself, in the letters the kernel uses as a last resort, and does not
   use Display. Nothing more is kept beside Starter for its sake.
-- Repair says plainly that it is running the earlier xOS.
+- Repair says plainly which xOS it is running, the earlier one or the
+  current one.
 
 ## Recovery
 

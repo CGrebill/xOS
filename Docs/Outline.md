@@ -684,7 +684,8 @@ How a program is given more:
 - A folder can be picked too. The program is then given everything in it,
   the folders inside it and files added later included.
 - Some places can never be picked for a program: anything in `/System`,
-  and the `Data`, `Info`, `Access` and `Logs` folders of any program.
+  anything in `Deleted`, and the `Data`, `Info`, `Access` and `Logs`
+  folders of any program.
 - A pick inside another person's folder holds for that one time, and is
   recorded as an administrator's reach.
 - A program that works on many files at once, as a video project does,
@@ -841,8 +842,12 @@ Programs that work together:
   themselves.
 - xOS's own programs cannot be extended.
 - A program that extends another is started by Access when the program
-  it extends asks. It runs as a tool does: it has no window, counts with
-  that program, and ends with it.
+  it extends asks. It runs as one of that program's background services
+  does: it has no window, holds its own capabilities, keeps its
+  connection while it runs, and counts with that program. It ends when
+  that program ends.
+- It is still a program of its own, in its own folder in `/Programs`,
+  since it is installed and removed on its own.
 
 ### Message passing
 
@@ -1126,12 +1131,19 @@ What parking cannot do:
 - When space runs low, Filesystem frees the oldest versions of files
   first, and then old snapshots. It never frees the newest snapshot of
   xOS.
-- A person's file that is deleted goes to a place named `Deleted`,
-  whichever program deleted it. It is kept there for 30 days and can be
-  brought back. Settings can change the time.
-- `Deleted` is isolated from the rest of the system.
-- `Delete` in the Terminal is final. `Deleted` holds only a person's own
-  files. A program's folder removed through Updates is gone at once.
+- A person's file that is deleted goes to `Deleted`, at the top of its
+  drive, whichever program deleted it. `Delete` in the Terminal sends a
+  file there too. It is kept there for 30 days and can be brought back.
+  Settings can change the time.
+- `Deleted` is isolated from the rest of the system, and nothing trusts
+  what is in it. No program can be given anything in it, and Search does
+  not list it. Nothing in it is opened, started or read inside until it
+  has been brought back. Files shows it, and brings a file back.
+- A person deletes for good only by clearing their `Deleted`, which is
+  done from Settings.
+- `Deleted` holds only a person's own files. What a program deletes
+  inside its own folder does not go there, and a program's folder removed
+  through Updates is gone at once.
 - Files, and the window for picking a file, mark a file that has work in
   a draft not yet saved into it.
 - Filesystem tells what format a drive is in when it is connected, and
@@ -1243,10 +1255,18 @@ What parking cannot do:
 /Programs    one folder per program
 /Users       one folder per person
 /Volumes     other storage: extra drives and removable storage
+/Deleted     what each person has deleted, kept for a time
 ```
 
 - `/Volumes` holds only drives in xOS's own format. A drive in another
   system's format does not appear there.
+- Every drive in xOS's own format has a `Deleted` folder at its top. It
+  holds one folder for each person, under that person's lock:
+
+  ```
+  /Deleted/
+      User1/
+  ```
 
 #### A program's folder
 
@@ -1563,6 +1583,13 @@ What parking cannot do:
   administrators is sealed with an administrator's key.
 - Of xOS's services, only Filesystem ever holds a key that is open.
   Accounts keeps keys only in their locked form.
+- Anything that runs with powers no person gave it is checked each time
+  it starts. Supervisor checks a built-in program against xOS's
+  signature, as it checks what is in `/System/Data`. It checks a driver
+  that did not ship with xOS against its author's signature, which is
+  recorded when the driver is installed.
+- The record of what an administrator agreed to when a program was
+  installed is sealed, as the list of administrators is.
 
 #### Starter's part of the drive
 
@@ -1634,6 +1661,9 @@ What parking cannot do:
   stays copied.
 - The new key is a new lock on the folder's own key, so it is quick. A
   copy of the drive made before the change still opens to the old one.
+- A new password gives that person's folder a new key in the same way,
+  and removing a person gives the drive one. An earlier locked key and
+  its old password then open nothing as it is now.
 - xOS offers a new recovery key, and a new key for the backup drive, at
   the same time.
 - A shared item has a key of its own, which the people it is shared with
@@ -1846,7 +1876,7 @@ What parking cannot do:
 - A tool ends when the program that started it ends. Several copies of a
   tool can run at once.
 - A program can close a tool or a background service that it started
-  itself, and nothing else.
+  itself, and nothing else. It asks Access, and Supervisor ends it.
 - A program by another author cannot name one of xOS's own programs as a
   program to start.
 
@@ -2680,9 +2710,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
   which only an administrator can do.
 - Everything a part of xOS keeps on the drive in a form of its own
   carries a number for that form. An update that changes a form goes on
-  writing the earlier one until the update has been seen to work, and
-  only then converts what is kept. A rollback therefore never leaves
-  older code reading a newer form.
+  writing the earlier one until xOS has run on the update with no failure
+  on seven different days, which is the test a program meets to be
+  verified. Only then does it convert what is kept. Settings can change
+  the number of days. A rollback before then never leaves older code
+  reading a newer form.
 - Rolling back further than the last update is done only from Recovery,
   which warns that what has been kept since may be in a newer form.
 - xOS has a second key, kept offline, whose only job is to name the key

@@ -388,7 +388,8 @@ set aside for xOS and no other.
 - The Filesystem service, copy on write.
 - Metadata: type, permissions and the rest. No extensions.
 - Names in which capital letters do not matter but are kept.
-- The hierarchy: `/System`, `/Programs`, `/Users`, `/Volumes`.
+- The hierarchy: `/System`, `/Programs`, `/Users`, `/Volumes` and
+  `/Deleted`.
 - Snapshots, file versions kept to a limit, and instant copies.
 - Stand In, the small test program that tells the kernel which program
   is in use until there is a Display.
@@ -611,7 +612,8 @@ files.
 - The terminal's commands, each an action followed by a thing.
 - Logs saving a program's records as a file.
 - What is deleted kept for 30 days in `Deleted`, whichever program
-  deleted it.
+  deleted it. `Deleted` closed to every program, shown by Files, and
+  cleared from Settings.
 - Every program's settings shown in the Settings program, with none
   inside the program. Settings opened over a program, on that program's
   page.
@@ -646,8 +648,9 @@ files.
 - A program having another started, through Access, and the one started
   counting with the one that started it.
 - Tools: a program started by another, handed one message and lent files
-  for one run. A program that extends another, run the same way. A
-  program closing a tool or a background service that it started.
+  for one run. A program that extends another, run as one of its
+  background services. A program closing a tool or a background service
+  that it started, through Access.
 - The limit on how much a program's `Settings` and records can hold, and
   the drive space xOS reserves for itself.
 - A program's `Content` folder, for what it fetches for the whole
@@ -661,7 +664,8 @@ files.
 - An update to xOS put whole beside the old one and switched to with one
   write, and the next update waiting on the last.
 - A number on every form a part of xOS keeps on the drive, and an update
-  converting what is kept only once it has been seen to work.
+  converting what is kept only once xOS has run on it with no failure on
+  seven different days.
 - The newest snapshot of xOS always kept on the system's drive.
 - A key held down at Starter starting Repair, Repair saying that it is
   running the earlier xOS, and its offer to start without the drivers
@@ -684,7 +688,6 @@ network, in stage 13.
 - How much of the drive xOS reserves, and the limit a program's
   `Settings` and records start with.
 - The limit `Content` starts with.
-- Where `Deleted` sits, and whose lock it is under.
 - What is done with a program rolled back onto saves that its newer
   version wrote.
 - How a command is typed in the Terminal, and what it prints.
@@ -822,7 +825,9 @@ encrypted.
   Display or of itself.
 - A separate lock for everything that is one person's, with administrators
   holding a key to each. Handing the keys to a new administrator, and
-  giving each folder a new key when a person stops being one.
+  giving each folder a new key when a person stops being one. A new key
+  for a person's folder at a new password, and for the drive when a
+  person is removed.
 - Filesystem locking a person's things at signing out, and handing the
   kernel the key of the person signed in.
 - A shared item's key.
@@ -831,7 +836,10 @@ encrypted.
   Logs, with a notification at their next sign-in.
 - `/System` closed to anyone who is not an administrator.
 - Everything loaded from `/System/Data` checked against xOS's signature
-  at each start, and the list of administrators sealed.
+  at each start, and the list of administrators sealed. A built-in
+  program checked the same way each time it starts, a driver that did
+  not ship with xOS checked against its author's signature, and the
+  record of what was agreed at install sealed.
 - Starter refusing an xOS older than the lowest version allowed.
 - Replacing Starter safely: the new one written beside the current one,
   checked, and switched to with one small write.

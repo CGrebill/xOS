@@ -71,22 +71,17 @@ has been decided and is in the outline. What follows is what is left.
 
 Keys and starting:
 
-- What is checked at each start besides `/System/Data`: a driver signed
-  by its own author, the built-in programs in `/Programs`, and Access's
-  record of what an administrator agreed.
 - Which part writes which snapshot to start from and the lowest version
   allowed, and where an administrator rolls xOS back from while it runs.
-- Whether a new password, or removing a person, makes new keys. As
-  written, an old locked key and its old password still open the drive.
 - What limits and records wrong guesses at a password, at Starter and
   once xOS is running, and at the passphrase of a recovery key. The owner
   has put this off for now.
 - What stops an older Starter that xOS once signed from being put back,
   and what tells a person that the sign-in screen is Starter's own.
-- Whether an update's forms are converted as soon as it has been seen to
-  work, or only when the next update arrives. As decided, one start that
-  reaches the desktop converts them, and a fault that shows later meets
-  a rollback with newer forms.
+- What counts as a failure of xOS itself, for the seven days before an
+  update's forms are converted, whether a failure starts the count again,
+  and what is done when the next update is installed before the days are
+  up.
 - When an update to a program, or to a driver that did not ship with xOS,
   has been seen to work.
 - Whether the passphrase of a recovery key is ever tested before the day
@@ -99,9 +94,8 @@ Keys and starting:
 
 Files:
 
-- Where `Deleted` sits, and what its being isolated covers. Whether
-  `Delete` in the Terminal stays final, and whether what a program
-  deletes inside its own folder goes to `Deleted`.
+- Whether what a program had been given for a file comes back with the
+  file when it is brought back from `Deleted`.
 - The whole order in which space is freed, with `Deleted` and the last
   snapshot sent in it, and whether drafts have a limit.
 - Whether what a program can fetch again, such as a cache, is kept apart
@@ -117,16 +111,12 @@ Files:
 
 Programs:
 
-- By what route a program asks to close a tool or a background service
-  that it started.
 - What a background service keeps of what a person gave it, from one run
   to the next, and whether a folder picked in Settings reaches it.
-- Whether a program that extends another is a tool in everything, or
-  keeps its connection while it runs.
 - Whether a program has to say in its own `Info` that it may be started
   as a tool, and by whom, and whether a tool is listed in the launcher.
-- How a tool or an extension is asked about a larger thing it reaches
-  for, having no window.
+- How a tool is asked about a larger thing it reaches for, having no
+  window.
 - Whether the answer about a kind of link is remembered, whether there
   is a default program for a kind, and whether xOS's own kinds can be
   listed.

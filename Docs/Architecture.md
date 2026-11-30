@@ -286,7 +286,9 @@ Does:
 - Starts every driver, every service and every program after the first
   few that the kernel starts, and has programs ended.
 - Checks what it loads from `/System/Data` against xOS's signature, as
-  Starter does for the first parts.
+  Starter does for the first parts. It checks a built-in program the same
+  way each time it starts one, and a driver that did not ship with xOS
+  against its author's signature, recorded at install.
 - Gives every program the six capabilities it starts with, a built-in
   program the ones it ships with, and a driver or a service exactly the
   capabilities its `Info` folder lists.
@@ -301,7 +303,8 @@ Does:
 - Takes every request to end a program: from Display, from an
   environment through Access, from Updates, from Resources when it
   parks one, from Activity and the Terminal when a person closes one by
-  hand, and from Accounts when a person signs out.
+  hand, from Accounts when a person signs out, and from a program
+  through Access, for a tool or a background service it started.
 - Ends a tool when the program that started it ends.
 - Tells each program, on the connection it only receives on, how it last
   ended and that it is about to be ended.
@@ -359,14 +362,14 @@ Does:
   onto a window, or reopened from a program's list of recent files.
 - Shows the window for picking a file on behalf of a program's
   background service, saying which one will receive what is picked.
-- Never gives a program a pick of anything in `/System`, or of the
-  `Data`, `Info`, `Access` or `Logs` of any program. A pick inside
-  another person's folder holds for that once.
+- Never gives a program a pick of anything in `/System` or in
+  `Deleted`, or of the `Data`, `Info`, `Access` or `Logs` of any program.
+  A pick inside another person's folder holds for that once.
 - Has Display draw a privileged control when a program asks for one, so
   that the click on it is known to be the person's.
 - Keeps the record of who has been given what, inside each program's
   folder, in folders closed to the program, and tells the service
-  concerned.
+  concerned. What an administrator agreed to at install is sealed.
 - Records each capability given or refused, and keeps what each copy of
   a background service was given apart from the others.
 - Revokes a capability, lets one expire, and drops everything a removed
@@ -418,8 +421,9 @@ Does:
 - Lets a program put on a file only a type its `Info` folder declares.
   Anything else a program writes is `Data`.
 - Counts saves a program makes close together as one version.
-- Keeps a person's deleted file for a time in `Deleted`, whichever
-  program deleted it.
+- Keeps a person's deleted file for a time in `Deleted`, at the top of
+  its drive, whichever program deleted it. It lets no program reach in,
+  and clears a person's `Deleted` when Settings asks.
 - Tells what format a drive is in, hands a drive in another format to
   the service for it, and lays out a new drive in xOS's format.
 - Checks two things before handing a file to any program, each time:
@@ -446,6 +450,8 @@ Does:
 - Makes the first recovery key, when the installer asks.
 - Makes and keeps the key that is a backup drive's own lock.
 - Makes the key of a shared item. Accounts keeps the locked copies.
+- Gives a person's folder a new key at a new password, and the drive a
+  new key when a person is removed.
 - Makes every snapshot, keeps to the limit, deletes them and rolls back.
   It always keeps the newest snapshot of xOS on the system's drive.
 - Does the work of a backup on what is locked: reads it, sends it as it
@@ -678,6 +684,8 @@ Does:
   Resources has it reopened afterwards.
 - Judges when an update to xOS has been seen to work, which is when the
   whole start has finished on it, and tells Backup.
+- Has the stored forms converted once xOS has run on the update with no
+  failure on seven different days.
 - Updates the Browser on its own, the one built-in program that is.
 - Updates Starter: it writes the new one beside the current one, checks
   it, and switches with one small write.
@@ -766,12 +774,13 @@ the rest of xOS, all but the Browser, which is updated on its own.
 - **Files** shows a person their files, and only what they may see. Opening
   a file there counts as the person picking it. It shows what others have
   shared, the older versions of a file, and, to an administrator, the
-  place named `All Users`.
+  place named `All Users`. It shows `Deleted`, and brings a file back.
 - **Settings** shows and changes settings. It shows each capability a
   program has been given, where the person can keep it, revoke it or set
   it to expire. An administrator makes a new recovery drive from it, or
   a second copy of one. It can be opened over any program, on that
-  program's page.
+  program's page. A person clears their `Deleted` from it, which is the
+  only way to delete for good.
 - **Terminal** reaches everything, and only administrators can use it.
 - **Converter** turns an extension into a type and back, for files the
   person chooses and for files that arrive over the network. It is the
@@ -820,6 +829,9 @@ Does:
   in, where that was allowed, or at a time it set itself before closing,
   and in no other way. It closes itself when it has finished.
 - Is closed by its own program, where that program started it and asks.
+- Is also how a program that extends another runs. Such a program is in
+  its own folder in `/Programs`, and ends when the program it extends
+  ends.
 
 Does not:
 
@@ -835,7 +847,7 @@ Does:
 
 - Is a program started by another program, through Access, where the
   starter's `Info` folder names it and an administrator agreed at
-  install. A program that extends another runs the same way.
+  install.
 - Is handed one message as it starts, and answers with one as it ends.
 - Is lent, for that one run, the files its starter names.
 - Counts with its starter for the processor, memory and parking, and

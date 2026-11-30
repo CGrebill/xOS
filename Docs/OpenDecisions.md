@@ -55,12 +55,6 @@ has been decided and is in the outline. What follows is what is left.
   it. It is settled in stage 15.
 - **The USB driver.** Whether one driver serves both the keyboard and
   storage.
-- **Small jobs with no part.** Which part removes a person from the
-  backups, tells which people have anything in a program that is being
-  removed, and says that an older backup still opens to an earlier key.
-- **Search's list of programs.** The layout gives Search a kept list of
-  programs and settings, and the launcher's section says programs are
-  found by scanning `/Programs`.
 - **The helpers.** The helpers of Updates and of Search have no names or
   places.
 - **Numbers not yet chosen.** How long a privileged control has to be
@@ -76,11 +70,6 @@ Keys and starting:
   stops an older Starter that xOS once signed from being put back, and
   what tells a person that the sign-in screen is Starter's own. The owner
   has put these off until stage 12.
-
-Files:
-
-- Whether drafts have a limit of their own. They do not count toward the
-  limit on a program's `Settings`.
 
 Programs:
 
@@ -221,7 +210,8 @@ Programs:
 - How the filesystem is laid out on the drive.
 - Which subtypes each of the seven types holds.
 - How much of the drive xOS reserves for itself, and what limit a
-  program's `Settings` folder and its records start with.
+  program's `Settings` folder, its drafts, its `Cache` and its records
+  start with.
 - How close together saves have to be to count as one version.
 - Exactly what the security chip measures. It is settled in stage 12.
 - Whether the browser comes to give arriving files their type itself, in

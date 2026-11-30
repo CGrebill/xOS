@@ -1150,6 +1150,9 @@ What parking cannot do:
   about the program do not count toward that limit. There is still only
   one saved state for each program and person, and no versions of a draft
   are kept. A program's own records have a limit of their own.
+- Drafts have a generous limit of their own. The library tells the
+  person when it is reached, and a draft past it is not kept. Settings
+  shows the limit and can change it.
 - The library tells the person when a program is refused more.
 - A program can also write by adding to a file. What has been added is
   kept if the power goes. This is for a recording, a download and other
@@ -1450,7 +1453,6 @@ What parking cannot do:
                          administrator
           Supervisor/    the mark of a proper shutdown
           Network/       the networks this computer knows
-          Search/        the list of programs and settings
       User1/             kept for one person, under their lock
           Accounts/      their environment, and the time before locking
           Access/        their default programs
@@ -1620,7 +1622,7 @@ What parking cannot do:
   that xOS does not hold.
 - After a new recovery key is made, Backup has an older backup drive
   brought over to it the next time that drive is connected. Until then the
-  earlier key still opens that drive. xOS says so plainly, naming the
+  earlier key still opens that drive. Backup says so plainly, naming the
   drive, when the new key is made and until it has been done.
 - A send that was cut short picks up where it stopped.
 - A backup is made by itself once a day while the backup drive is
@@ -1843,7 +1845,7 @@ What parking cannot do:
   holds what they had given each one. Nothing is left behind.
 - What a backup holds of a removed person stays in it. Removing a person
   offers to remove them from the backups too, which is done the next time
-  the backup drive is connected.
+  the backup drive is connected. Filesystem does it, when Accounts asks.
 
 ### Forgotten passwords
 
@@ -1982,7 +1984,8 @@ What parking cannot do:
   own folder. Without the folder the program is not installed, however
   the folder came to be gone.
 - Before a program is removed, the administrator is told which people
-  have drafts or saves in it, and is asked to confirm.
+  have drafts or saves in it, and is asked to confirm. Filesystem tells
+  Updates which people those are.
 - Removing a program removes everything in it, saves included. Keeping
   them is the person's own responsibility: they are backed up before the
   program is removed.
@@ -2399,6 +2402,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   launcher entries to keep in step with what is installed.
 - The environments and search find out what is installed in the same
   way, by scanning `/Programs`.
+- Search makes its list of programs and settings by a fresh scan each
+  time xOS starts, and keeps it in memory and not on the drive.
+  Filesystem tells Search when `/Programs` changes.
 
 ### Search
 

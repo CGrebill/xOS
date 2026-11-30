@@ -445,9 +445,12 @@ Does:
   records an administrator's reach into what is another person's,
   wherever it sits and whichever program asked. It
   sends that person a notification at their next sign-in.
-- Creates and removes a person's folders, when Accounts asks.
+- Creates and removes a person's folders, when Accounts asks, and
+  removes a person from the backups the same way.
+- Tells Updates which people have drafts or saves in a program that is
+  about to be removed.
 - Keeps a reserve of the drive's space for xOS, and holds each program to
-  the limit on its `Settings` folder and its records.
+  the limit on its `Settings` folder, on its drafts and on its records.
 - Holds a program's `Content` folder to a limit of its own.
 - Frees space in a set order when it runs low: `Cache` folders, what
   is in `Deleted`, the oldest versions, then old snapshots. It never
@@ -765,7 +768,9 @@ Does:
   is inside.
 - Keeps the list of what is inside files, each person's part under that
   person's lock.
-- Finds what is installed by scanning `/Programs`.
+- Finds what is installed by a fresh scan of `/Programs` each time xOS
+  starts, keeps that list in memory only, and is told by Filesystem when
+  `/Programs` changes.
 - Lists what is in `Deleted` by name and metadata only, marked as
   deleted.
 - Reads inside files through a helper that holds nothing and is given
@@ -852,7 +857,8 @@ the rest of xOS, all but the Browser, which is updated on its own.
   service of Backup's own, Backup Sender, sees to the sending while its
   window is not open, and to one backup a day while the drive is
   connected. Backup sends the notification for each step of a snapshot
-  going to another drive.
+  going to another drive, and says when an older backup drive still
+  opens to an earlier key.
 - **Logs** shows a person the records of their own programs and of any
   administrator's reach into what is theirs, and shows an administrator all
   of them. It can save a program's records as a file.

@@ -2899,8 +2899,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   behind.
 - A program's own records go with the program when it is removed. The
   system's records keep that the program was installed, each time it
-  crashed, and that it was removed. Those are in `/System/State/Computer/Logs/` and
-  are not touched by the removal.
+  crashed, and that it was removed. They are in
+  `/System/State/Computer/Logs/`, and are not touched by the removal.
 - Logs can save a program's records as a file, for a person to send to
   the program's developer.
 - Settings holds a limit on how long records are kept. A new

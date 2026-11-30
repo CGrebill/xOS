@@ -63,7 +63,7 @@ otherwise. The stages are sized against each other, not in weeks:
 | Large  | Many pieces that have to be designed together.           |
 | Huge   | On the scale of everything that came before it combined. |
 
-Four stages are huge. Supervisor and the first drivers come early,
+Seven stages are huge. Supervisor and the first drivers come early,
 because nothing else can be reached without them. Wi-Fi, the graphics
 card and the browser are put late on purpose, so that xOS is a working
 system on the owner's desktop before any of them begins. Several of the
@@ -75,9 +75,9 @@ Stages 0 to 3 are finished. Each was seen to work in QEMU and, from stage
 1 on, on the owner's desktop started from a USB drive. The work continues
 at stage 4.
 
-Two decisions made after stage 3 was finished are not yet in the code.
-Stage 4 puts the first right and stage 5 the second. They are the first
-two items in [KnownIssues.md](KnownIssues.md).
+Three decisions made after stage 3 was finished are not yet in the code.
+Stage 4 puts the first and the third right, and stage 5 the second. They
+are the first three items in [KnownIssues.md](KnownIssues.md).
 
 | Stage | What it is                         | Where it stands |
 | ----- | ---------------------------------- | --------------- |
@@ -439,6 +439,10 @@ by the kernel. A service's work for a program shows on that program's line.
 - Only what differs stored between the versions of a file and between
   snapshots.
 - The kernel and the library each as one file in `/System/Data`.
+- Filesystem's half of `Deleted`: a deleted file kept in its owner's folder
+  there, and brought back to where it came from.
+- Space freed for a person only from that person's own `Cache`, `Deleted`
+  and versions.
 
 **Decide first.**
 
@@ -480,7 +484,7 @@ copies instantly. A file damaged on purpose is reported. `Report` and
 `report` are one file. A program is refused a file of type `System`.
 Logging's records are found on the drive after a restart.
 
-**Size.** Large, and more than one large piece of work. Everything a
+**Size.** Huge. It is a checked, copy-on-write filesystem. Everything a
 person keeps will sit on it.
 
 ### Stage 7: Display and the interface
@@ -522,6 +526,7 @@ draws it.
 - Display telling the kernel which program is in use, in Stand In's place.
 - Control, Alt and Delete going from the keyboard's driver straight to
   Supervisor, which restarts Display.
+- The Park button drawn on every frame. It does nothing until stage 10.
 
 **Decide first.**
 
@@ -568,9 +573,7 @@ kit for drawing interfaces, with text.
   place.
 - The locked screen, asking for the person's password, and locking after
   a set time. Nothing drawing but the locked screen while it is up.
-- The locked screen's offer to sign out the person who locked it, with
-  the password of the person asking, and an administrator confirming
-  inside another person's session.
+- An administrator confirming inside another person's session.
 - Windows brought to the front or moved only by the person.
 - A file opened from the desktop counting as picked.
 - The Meta key and P before any password is typed, a key press no program
@@ -579,9 +582,8 @@ kit for drawing interfaces, with text.
   the first time, and the record of what was given.
 - Supervisor giving every program the six capabilities it starts with, and
   Access as the one door for having a program started.
-- The places that can never be picked for a program, left out of a
-  picked folder that holds one. An administrator's pick inside another
-  person's folder lasting until the program closes.
+- The places that can never be picked for a program, left out of a picked
+  folder that holds one.
 - The privileged controls, which Display draws at Access's word: Paste,
   the list of recent files, a file to be opened in another program, and
   a set of files a document refers to. The box Display shows for a link.
@@ -617,6 +619,13 @@ kit for drawing interfaces, with text.
 - The first person starting with Taskbar, and a later one with the
   environment of the administrator who added them.
 - A notification on the locked screen showing only that it arrived.
+- `/System` closed to anyone who is not an administrator.
+- Accounts owning whether the screen is locked, across a restart of Display
+  or of itself.
+- No program receiving the keyboard, the mouse or a controller while the
+  screen is locked, and the Meta key and L always locking it.
+- A person told at their next sign-in of what was done to what is theirs,
+  by the part that did it.
 
 **Decide first.**
 
@@ -778,6 +787,18 @@ files.
 - A background service allowed not to show in the system tray.
 - Pasted text in the Terminal waiting for Enter, and the folders the
   Terminal cannot write in.
+- A driver installed later kept outside what xOS signs and replaces, and
+  the Browser's own list and lowest version.
+- Converting the forms as the point of no return: the lowest version
+  rising, and Repair starting from the current xOS afterwards.
+- Only an administrator rolling a program back, drafts never taken back,
+  and each person told and offered back what was taken.
+- The Terminal starting an installed tool as a command.
+- Filesystem telling whoever holds a folder when something in it changes.
+- A setting that is a text or a number, and a part of the saved state
+  marked as left out.
+- The kinds of link a program lists shown at install, and the ending a
+  program states for a subtype it adds.
 
 Updates are taken from a file in this stage. Fetching them comes with the
 network, in stage 13.
@@ -807,6 +828,9 @@ network, in stage 13.
   before a rollback is offered back.
 - Where the new xOS is put beside the old one, and what the one write is.
 - Where the notices of other people's work are shown.
+- What the signed form sets aside for xOS's second key, which is built in
+  stage 12.
+- Where a driver installed later sits.
 
 **Done when.** A text file is written, saved and reopened. A program is
 installed from a program file, updated, and removed by deleting its folder,
@@ -817,7 +841,7 @@ it from Settings removes it for good. A capability is revoked in Settings.
 A program rolled back has its saves as they were, and is offered the later
 ones back.
 
-**Size.** Large, and two or three large pieces of work.
+**Size.** Huge, and four or five large pieces of work.
 
 ### Stage 10: parking
 
@@ -858,6 +882,8 @@ ones back.
 - Parking for an update, and reopening after it.
 - The Terminal's `Park Program`, `Hibernate` and `Show Activity`.
 - Stop refused for the services xOS cannot run without.
+- The locked screen's offer to sign out the person who locked it, with the
+  password of the person asking, their programs parked.
 
 **Decide first.**
 
@@ -914,6 +940,9 @@ brings back everything that was open.
 - Filesystem checking a backup after it is sent, the count of backups kept
   on another drive, and a part of a drive picked as the place for backups.
 - `Deleted` on every drive in xOS's own format.
+- Supervisor starting the separate copy of Filesystem for every drive but
+  the system's, and the copy telling the drive's format. A removable drive
+  carrying no people.
 
 **Decide first.**
 
@@ -951,8 +980,6 @@ encrypted.
   giving them to Filesystem each time Filesystem starts.
 - Accounts keeping what Starter reads in step on Starter's part of the
   drive.
-- Accounts owning whether the screen is locked, across a restart of
-  Display or of itself.
 - A separate lock for everything that is one person's, with administrators
   holding a key to each. Handing the keys to a new administrator, and
   giving each folder a new key when a person stops being one. A new key
@@ -968,7 +995,6 @@ encrypted.
   only to their own place.
 - xOS's signature over one list of everything in a version.
 - The computer's clock at a start held to the rule for a large jump.
-- `/System` closed to anyone who is not an administrator.
 - Everything loaded from `/System/Data` checked against xOS's signature
   at each start, and the list of administrators sealed. A built-in
   program checked the same way each time it starts, a driver that did
@@ -1006,6 +1032,14 @@ encrypted.
   keys offered at a new password.
 - Recovery's session that belongs to no person, running from memory, and
   its record on the drive when the key opens it.
+- An administrator's pick inside another person's folder lasting until the
+  program closes.
+- The use of the recovery key recorded as a reach, and every person told of
+  it.
+- Filesystem checking the seals each time it hands over what is sealed, and
+  installing done only by an administrator who is signed in.
+- Recording stopped at Lock unless the person allowed the program, and a
+  device connected while locked given no driver.
 
 **Decide first.**
 
@@ -1041,7 +1075,7 @@ computer's other drives are found exactly as they were. A second person's
 folder stays locked while the first is signed in. A file changed in
 `/System/Data` while xOS is off stops the start.
 
-**Size.** Large, and more than one large piece of work.
+**Size.** Huge, and three large pieces of work.
 
 ### Stage 13: the network and Wi-Fi
 
@@ -1108,7 +1142,7 @@ huge part, and it is the first driver that cannot be tried in QEMU.
 **Done when.** A program plays a sound in QEMU and on the real desktop,
 and a program without the capability cannot record.
 
-**Size.** Medium.
+**Size.** Large. It is a service, a driver and two capabilities.
 
 ### Stage 15: the graphics card
 

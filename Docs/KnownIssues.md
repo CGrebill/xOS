@@ -32,6 +32,10 @@ still does what it did before.
   any Starter can start a kernel from before it or after it. The form as
   built is in `System/Kernel/Source/handover.rs`. The build plan puts
   the change in stage 5.
+- **As built, the kernel switches on none of the processor's own
+  protections against leaking memory from one program to another.** The
+  decision is that it switches them on. Which of them is settled as
+  stage 4 begins, and the build plan puts the change in stage 4.
 
 ## Suspected mistakes in the code
 

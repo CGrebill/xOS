@@ -58,12 +58,18 @@ Logging, tracing and debugging are first class in xOS. The Logging service
 is built in stage 5, so that everything written after it records what it
 does. The Logs program comes in stage 9 and the Debugger in stage 11.
 
-Two decisions are ahead of the code. The kernel is to refuse a call that
-does not come through the library. As built it answers a call made from
-anywhere in a program's own memory, and some of the tests in Trespass rely
-on that. Stage 4 puts it right. What Starter hands the kernel is to carry
-a number, and as built it carries none. Stage 5 puts that right. They are
-the first two items in the known issues.
+Three decisions are ahead of the code. They are the first three items in
+the known issues.
+
+- The kernel is to refuse a call that does not come through the library.
+  As built it answers a call made from anywhere in a program's own
+  memory, and some of the tests in Trespass rely on that. Stage 4 puts it
+  right.
+- What Starter hands the kernel is to carry a number, and as built it
+  carries none. Stage 5 puts that right.
+- The kernel is to switch on the processor's own protections against
+  leaking memory from one program to another, and as built it switches
+  on none. Stage 4 puts that right.
 
 Each stage lists what the owner has to decide before it starts; ask those
 questions first. A stage with no such list still has decisions in it: ask
@@ -84,7 +90,7 @@ change:
 - The known issues: take off what the stage put right, and add what it
   left wrong.
 - The outline and the open decisions: every decision the owner made
-  during the stage moves from the second to the first.
+  during the stage moves from the open decisions to the outline.
 - The architecture, wherever the outline changed.
 
 ## Building, starting and testing
@@ -110,7 +116,7 @@ while something is looking at the screen. `cargo test-xos` looks ten times
 a second, so it is not held up. A run of QEMU that nothing looks at will
 seem to hang, and that is not xOS failing.
 
-These need Rust, installed with rustup, and QEMU with its UEFI firmware,
+The commands need Rust, installed with rustup, and QEMU with its UEFI firmware,
 which on Ubuntu are the packages `qemu-system-x86` and `ovmf`. The version
 of Rust is pinned in `rust-toolchain.toml`. It is a nightly version, which
 rustup fetches by itself the first time anything is built.

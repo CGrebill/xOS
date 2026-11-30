@@ -331,12 +331,16 @@ Does:
 - Remembers how each program last ended, and tells the library when the
   program next starts.
 - Tells Resources what is running.
+- Counts the days on which the computer was used, and keeps the time last
+  known.
+- Starts a separate copy of Filesystem for each drive in xOS's format other
+  than the system's.
 - Sends the notification when a driver or a service was restarted, itself
   included, and when a program crashed.
 - Records that a program started, ended or crashed.
-- Carries out Restart, Shut Down and Sleep, and powers off after
-  Hibernate: it stops everything, in order, and leaves the mark of a
-  proper shutdown.
+- Carries out Restart, Shut Down and Sleep, and powers off after Hibernate,
+  asking Resources to park and Accounts to lock in order: it stops
+  everything, in order, and leaves the mark of a proper shutdown.
 
 Does not:
 
@@ -399,8 +403,9 @@ Does:
   program that extends another when that program asks. It starts a tool
   only for a program the tool's own `Info` folder names.
 - Asks at once, over the starter's window and naming both, when a tool
-  reaches for a larger thing, unless the person has switched that off
-  for the program.
+  reaches for a larger thing, unless the person has switched that off for
+  the program. It refuses where the starter is not a program in front, and
+  asks when it next is.
 - Is told by Supervisor when a program has ended, and by the library
   which files have a draft.
 - Keeps the time a background service set for itself before closing, has it
@@ -420,6 +425,7 @@ Does:
   that extends it.
 - Connects Settings to the program it is open over, and tells a running
   program when one of its settings is changed.
+- Tells a service when Settings has changed its file of settings.
 
 Does not:
 
@@ -449,15 +455,16 @@ Does:
   what has been there longer than the time set, and clears a person's
   `Deleted` when Settings asks. What programs had been given for a file
   comes back with it.
-- Tells what format a drive is in, hands a drive in another format to
-  the service for it, and lays out a new drive in xOS's format.
+- Puts a deleted file in its owner's folder in `Deleted`, whoever deleted
+  it, and brings it back to where it came from.
+- Lays out a new drive in xOS's format.
 - Checks two things before handing a file to any program, each time:
   that Access has given the program that file, and that the person signed
   in is allowed it by the file's permissions.
-- Keeps `/System` closed to anyone who is not an administrator, and
-  records an administrator's reach into what is another person's,
-  wherever it sits and whichever program asked. It
-  sends that person a notification at their next sign-in.
+- Keeps `/System` closed to anyone who is not an administrator, and records
+  a reach into what is another person's with an administrator's key or the
+  recovery key, wherever it sits and whichever program asked. It sends that
+  person a notification at their next sign-in.
 - Creates and removes a person's folders, when Accounts asks, and
   removes a person from the backups the same way.
 - Tells Updates which people have drafts or saves in a program that is
@@ -466,18 +473,23 @@ Does:
   the limit on its `State` folder, on its drafts and on its records.
 - Holds a program's `Content` folder to a limit of its own.
 - Frees space in a set order when it runs low: `Cache` folders, what is in
-  `Deleted`, the oldest versions, then old snapshots. It never frees a
-  draft, a saved state, the newest snapshot of xOS or the last snapshot
-  sent to a backup drive.
+  `Deleted`, the oldest versions, then old snapshots. It frees a person's
+  own things only for that person's own saving. It never frees a draft, a
+  saved state or the newest snapshot of xOS, and frees the last snapshot
+  sent to a backup drive last of all.
 - Holds a program's `Cache` to a limit of its own, and leaves it out of
   backups.
-- Reads a removable drive in xOS's format in a separate copy of itself,
-  which holds none of the system drive's keys, and not while the screen
-  is locked.
+- Reads every drive in xOS's format but the system's in a separate copy of
+  itself, which Supervisor starts and which holds none of the system
+  drive's keys. The copy tells what format a drive is in, and hands a drive
+  in another format to the service for it. A removable drive carries no
+  people.
 - Writes which snapshot Starter starts from, and the lowest version of
   xOS allowed, at Updates' word.
 - Tells Access when a file was last used, and tells Search what has
   changed.
+- Tells a program or a background service that holds a folder when
+  something in it changes.
 - Encrypts everything, with a separate lock on everything that is one
   person's: their folder in `/Users`, their folder inside the `State`
   of each program and of each background service, and their folder inside
@@ -492,6 +504,8 @@ Does:
   passphrase, and in Recovery ties the drive to a computer's security chip.
 - Makes and keeps the key that is a backup drive's own lock.
 - Makes the key of a shared item. Accounts keeps the locked copies.
+- Checks the seal on the list of administrators and on the record of what
+  was agreed at install, each time it hands one over.
 - Gives a person's folder a new key at a new password, and at that person's
   next sign-in after someone has stopped being an administrator, and the
   drive a new key when a person is removed. Closes a copy of each person's
@@ -551,6 +565,9 @@ Does:
 - Catches every keyboard shortcut, and passes each on to the part it is
   for. The Meta key and P reach no program, and always bring xOS's own
   answer over the whole screen.
+- Passes nothing from the keyboard, the mouse or a controller to any
+  program while the screen is locked. The Meta key and L always lock the
+  screen.
 - Holds controllers and whatever else a person steers with.
 - Handles the clipboard and its history. A program is handed what was
   copied only at the moment the person pastes into it.
@@ -669,6 +686,8 @@ Does:
   before, and what the kernel last said.
 - Empties the kernel's buffer of its own records. It is on the kernel's
   short list for that and nothing else.
+- Counts the days an update has run with no failure, as it does for a
+  program's verified mark.
 - Keeps, for each program, the record of whether it kept to the
   requirements, and works out from it whether the program is verified.
   The mark is for the whole computer. It answers whether a program is
@@ -714,6 +733,9 @@ Does:
 - Offers, on the locked screen, to sign out the person who locked it.
   It checks the password of the person asking, has it recorded, and has
   the programs parked.
+- Tells a person at their next sign-in that they were signed out from the
+  locked screen, or given a new password. Offers a new recovery key after a
+  new password.
 - Refuses to remove the last administrator.
 - Tells the services who has signed in and out, and is told by Display
   when the person is idle.
@@ -752,8 +774,9 @@ Does:
   afterwards. It asks Supervisor to end a program only to remove it.
 - Judges when an update to xOS has been seen to work, which is when the
   whole start has finished on it, and tells Backup.
-- Has the stored forms converted once xOS has run on the update with no
-  failure on seven different days, or when the next update is installed.
+- Gives the word for the stored forms to be converted, once Logging has
+  counted seven different days with no failure, or when the next update is
+  installed. From then on the earlier xOS is no longer started.
 - Refuses a program named like one of xOS's own parts.
 - Updates the Browser on its own, the one built-in program that is.
 - Updates Starter: it writes the new one beside the current one, checks
@@ -820,6 +843,7 @@ Does:
 - Answers when Supervisor asks for a sign of life.
 - Limits how much it will hold for any one program.
 - Carries a number on every form it keeps on the drive.
+- Converts its own stored forms when Updates gives the word.
 - Checks each setting it reads from the file Settings writes, and falls
   back to its default for one that makes no sense.
 - Records its own actions with Logging.
@@ -861,7 +885,9 @@ the rest of xOS, all but the Browser, which is updated on its own.
   and tests the passphrase of a recovery key.
 - **Terminal** reaches everything but the folders only Access or Logging
   writes and the recovery key, and only administrators can use it. Its
-  `Delete` sends a file to `Deleted`.
+  `Delete` sends a file to `Deleted`. It can start an installed tool as a
+  command, and is the one program that can move or delete a person's
+  folder.
 - **Converter** turns an ending into a type and back, for files the person
   chooses and for files that arrive over the network. It is the only
   program that reaches a drive in another system's format, through the
@@ -916,6 +942,8 @@ Does:
   administrator agreed at install that it may stay open.
 - Is closed by its own program, where that program started it and asks.
 - Keeps what a person gave it from one run to the next.
+- Does not close with its program where it started at sign-in or at a time
+  it set.
 - Opens its program when it is clicked in the system tray.
 - Is also how a program that extends another runs. Such a program is in
   its own folder in `/Programs`, and ends when the program it extends

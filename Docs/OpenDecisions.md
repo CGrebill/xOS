@@ -170,10 +170,6 @@ today, which the owner has not yet confirmed or changed.
 - The region, and how a person changes the way dates and times are
   shown.
 - By what route the time that Network fetches reaches the kernel.
-- Whether the seven days before an update's forms are converted start
-  again at a crash that a restart cured.
-- Which part counts the days on which the computer was used, what makes
-  a day one of them, and where the count is kept across a restart.
 - How the running clock is carried across a restart.
 - How large a jump in the time is put to an administrator.
 
@@ -186,29 +182,16 @@ today, which the owner has not yet confirmed or changed.
 
 - How the filesystem is laid out on the drive.
 - How much the versions of one file may hold.
-- Whether a program's own `Saved State` is the one file of type `System`
-  that a program writes, or has an ordinary type. The library writes it
-  from inside the program, so Filesystem cannot tell the two apart.
-- Whether the subtype `Program` is the executable or the program file,
-  and what type xOS's other files have: a service's settings, Access's
+- What type xOS's other files have: a service's settings, Access's
   records, Logging's records, the Recovery file and the recovery key.
-- Whether a layout that is the same everywhere stands where it holds one
-  thing, as a service's `Data` or a person's folder for one service does.
-- Whether the system's records move from `/System/Info/Logs/` to sit in
-  `/System/State/`, as a program's records sit in its `State`.
-- Whose `Deleted` a file goes to when someone other than its owner
-  deletes it, where it comes back to, and what is done when its name or
-  its folder is taken.
-- Whether a removable drive carries people at all: permissions, a lock,
-  and a folder for each person in its `Deleted`. Which part starts the
-  separate copy of Filesystem, and which tells the drive's format.
-- Whether space is freed across people, or each person's `Cache`,
-  `Deleted` and versions are freed only for that person's own saving.
-- What frees the last snapshot sent to a backup drive when that drive
-  never comes back.
-- Whether the saved state has a limit.
-- Whether clearing `Deleted` can remove one file, and whether the times
-  and limits for `Deleted`, versions and records are each person's own.
+- Whether an extra drive that stays in the computer is encrypted with a
+  key of its own, and whether it carries people.
+- Whether the saved state has a limit, and whether what an update
+  fetches is held to one.
+- Whether a program's `State` can be picked as a folder for another
+  program.
+- Whether a recovery key with no passphrase, which passes through FAT
+  Filesystem in the open, is a stated exception.
 - The name of the file of settings that Settings writes in a service's
   folder.
 - Which subtypes each of the seven ordinary types holds.
@@ -231,19 +214,16 @@ today, which the owner has not yet confirmed or changed.
 
 ## Programs
 
-- Whether a rollback of a program takes drafts back, who may roll one
-  back, and how each person is told and offered back what was taken.
-- How a setting is changed from inside a program, and whether a setting
-  can be a text or a number.
+- How a setting is changed from inside a program.
 - Whether a tool can send messages while it runs, be lent a folder, and
   be started by any program. By what route its messages travel.
-- Whether a program or a background service is told when a folder it
-  holds changes.
 - Whether a program that changes a picked file keeps the file's type.
-- Whether a part of the saved state can be marked as left out.
-- Filling a password into another program, showing the screen to a
-  program, and running an installed tool from the Terminal. None has a
-  way yet.
+- Showing the screen to a program. It has no way yet.
+- Whether a helper is a kind of its own, beside a program, a background
+  service and a tool.
+- Whether the Terminal's moving of a person's folder is recorded as a
+  reach, and whether a program is given such a folder only where it was
+  made for that program.
 - The format of a program file.
 - What an `Info` folder contains and how it is written, for a program,
   for a driver and for a service.
@@ -278,6 +258,8 @@ today, which the owner has not yet confirmed or changed.
   notification pane and the sign-in screen, and of windows and the parts
   interfaces are made of.
 - Keyboard shortcuts beyond the first set.
+- Whether the Terminal's commands that name no thing, such as `Lock` and
+  `Delete`, are a stated exception or are renamed.
 
 ### The two environments
 
@@ -303,12 +285,8 @@ today, which the owner has not yet confirmed or changed.
   Nothing says which parts start with it, where its keys come from, which
   key held at Starter starts it, or how it knows the person is an
   administrator without Accounts.
-- Whether converting an update's forms is the moment the earlier xOS can
-  no longer be started: the lowest version rises, Repair starts from the
-  current `/System`, and going back is done only from Recovery.
-- Where a driver installed later sits, since xOS's signature is over one
-  list and an update replaces xOS whole. Whether the Browser, updated on
-  its own, has a list and a lowest version of its own.
+- Where a driver installed later sits.
+- What Recovery's session leaves behind when the key is asked for.
 
 ## Building xOS
 

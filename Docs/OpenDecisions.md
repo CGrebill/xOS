@@ -184,8 +184,6 @@ today, which the owner has not yet confirmed or changed.
 - How much the versions of one file may hold.
 - What type xOS's other files have: a service's settings, Access's
   records, Logging's records, the Recovery file and the recovery key.
-- Whether an extra drive that stays in the computer is encrypted with a
-  key of its own, and whether it carries people.
 - The name of the file of settings that Settings writes in a service's
   folder.
 - Which subtypes each of the seven ordinary types holds.
@@ -244,9 +242,6 @@ today, which the owner has not yet confirmed or changed.
   notification pane and the sign-in screen, and of windows and the parts
   interfaces are made of.
 - Keyboard shortcuts beyond the first set.
-- The thing named by each of the Terminal's power commands, such as
-  `Lock` and `Restart`. `Copy Item`, `Move Item` and `Delete Item` are
-  decided.
 
 ### The two environments
 

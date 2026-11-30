@@ -1015,7 +1015,8 @@ brings back everything that was open.
 - `Deleted` on every drive in xOS's own format.
 - Supervisor starting the separate copy of Filesystem for every drive but
   the system's, and the copy telling the drive's format. A removable drive
-  carrying no people.
+  carrying no people, and a drive that stays in the computer encrypted with
+  a key of its own.
 
 **Decide first.**
 

@@ -1395,9 +1395,13 @@ What parking cannot do:
   while the screen is locked is not read until the screen is unlocked.
 - A removable drive carries no people. It has no permissions and no lock,
   and its `Deleted` has no folders inside. Nothing on it is private.
+- A drive that stays in the computer, beside the system's, is encrypted
+  with a key of its own, which Filesystem keeps on the system's drive. It
+  carries each person's things under that person's lock. Moved to another
+  computer, it opens only with the recovery key.
 - Every drive in xOS's own format has a `Deleted` folder at its top. On the
-  system's drive it holds one folder for each person, under that person's
-  lock:
+  system's drive, and on a drive that stays in the computer, it holds one
+  folder for each person, under that person's lock:
 
   ```
   /Deleted/
@@ -2810,6 +2814,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
 
 - `Copy Item`, `Move Item` and `Delete Item` take a path, and the path says
   whether the item is a file or a folder.
+- `Lock`, `Sign Out`, `Sleep`, `Hibernate`, `Restart` and `Shut Down` name
+  no thing. They are the one exception to the rule, and use the words on
+  the power menu.
 - Text pasted into the Terminal is shown, and waits for Enter before it
   runs.
 - The Terminal cannot write in a folder that only Access or Logging

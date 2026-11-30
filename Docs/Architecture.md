@@ -487,7 +487,8 @@ Does:
   itself, which Supervisor starts and which holds none of the system
   drive's keys. The copy tells what format a drive is in, and hands a drive
   in another format to the service for it. A removable drive carries no
-  people.
+  people. A drive that stays in the computer has a key of its own, which
+  the first Filesystem keeps and hands to that drive's copy.
 - Writes which snapshot Starter starts from, and the lowest version of
   xOS allowed, at Updates' word.
 - Tells Access when a file was last used, and tells Search what has

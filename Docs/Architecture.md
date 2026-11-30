@@ -245,7 +245,12 @@ Does:
 - Connects the program again to a driver or a service that crashed and
   has been restarted.
 - For a service, copies each small message out of the shared memory
-  before the service checks it.
+  before the service checks it, names the connection each piece of work
+  came from, and counts what the service holds for each program.
+- Holds a message when a connection is full, and sends it once there is
+  room.
+- Keeps drafts apart from the saved state, and tells the person how old
+  the copy on the drive is where a draft is too large to write often.
 - Tells the person when a program is refused more room on the drive.
 - Sends Logging what the program chooses to record, and whether the
   program came back from being parked as it was.
@@ -717,6 +722,17 @@ Does not:
 
 - Show a person anything they are not allowed to see.
 
+### Every driver and service
+
+Does:
+
+- States in its `Info` folder a limit on its memory, and that it is
+  never parked.
+- Answers when Supervisor asks for a sign of life.
+- Limits how much it will hold for any one program.
+- Carries a number on every form it keeps on the drive.
+- Records its own actions with Logging.
+
 ### Drivers
 
 Does:
@@ -805,6 +821,23 @@ Does not:
 - Have to provide saving. When its program is parked, or its person signs
   out, it is ended, and it starts clean the next time.
 
+### A tool
+
+Does:
+
+- Is a program started by another program, through Access, where the
+  starter's `Info` folder names it and an administrator agreed at
+  install. A program that extends another runs the same way.
+- Is handed one message as it starts, and answers with one as it ends.
+- Is lent, for that one run, the files its starter names.
+- Counts with its starter for the processor, memory and parking, and
+  ends when its starter ends. Several copies can run at once.
+
+Does not:
+
+- Have a window, or provide saving.
+- Keep anything it was lent after the run.
+
 ### Recovery, Repair and the installer
 
 - Recovery is a full copy of xOS, with a usable desktop, started from a
@@ -831,23 +864,6 @@ Does not:
   written to, and the key goes on the USB drive the installer was started
   from. The installer says plainly that that drive becomes the recovery
   drive, and warns once where the computer has no security chip.
-
-### A tool
-
-Does:
-
-- Is a program started by another program, through Access, where the
-  starter's `Info` folder names it and an administrator agreed at
-  install. A program that extends another runs the same way.
-- Is handed one message as it starts, and answers with one as it ends.
-- Is lent, for that one run, the files its starter names.
-- Counts with its starter for the processor, memory and parking, and
-  ends when its starter ends. Several copies can run at once.
-
-Does not:
-
-- Have a window, or provide saving.
-- Keep anything it was lent after the run.
 
 ## xOS and the developer
 

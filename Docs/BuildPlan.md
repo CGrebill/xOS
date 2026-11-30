@@ -442,8 +442,8 @@ by the kernel. A service's work for a program shows on that program's line.
 - The kernel and the library each as one file in `/System/Data`.
 - Filesystem's half of `Deleted`: a deleted file kept in its owner's folder
   there, and brought back to where it came from.
-- Space freed for a person only from that person's own `Cache`, `Deleted`
-  and versions.
+- Space freed for a person only from that person's own `Cache` and
+  versions, and never from `Deleted`.
 
 **Decide first.**
 

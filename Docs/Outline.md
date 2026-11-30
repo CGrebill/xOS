@@ -1228,12 +1228,14 @@ What parking cannot do:
   person when it is reached, and a draft past it is not kept. Settings
   shows the limit and can change it.
 - When space runs low, Filesystem frees in this order: what programs keep
-  in `Cache`, what is in `Deleted`, oldest first, the oldest versions of
-  files, and then old snapshots, those already sent to another drive first.
-  It never frees a draft, a saved state or the newest snapshot of xOS.
-- Space is freed for a person only from that person's own `Cache`,
-  `Deleted` and versions. Nobody else's writing frees them, and a write
-  that would need it is refused.
+  in `Cache`, the oldest versions of files, and then old snapshots, those
+  already sent to another drive first. It never frees a draft, a saved
+  state or the newest snapshot of xOS.
+- What is in `Deleted` is not freed to make room. It goes when its days are
+  up, or when the person clears it.
+- Space is freed for a person only from that person's own `Cache` and
+  versions. Nobody else's writing frees them, and a write that would need
+  it is refused.
 - The last snapshot sent to a backup drive is freed last of all, and a
   notification says so, since the next backup then has to be sent whole.
 - Activity shows how much of the drive programs, file versions and

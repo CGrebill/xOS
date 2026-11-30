@@ -476,9 +476,9 @@ Does:
   the limit on its `State` folder, on its drafts, on its saved state and on
   its records.
 - Holds a program's `Content` folder to a limit of its own.
-- Frees space in a set order when it runs low: `Cache` folders, what is in
-  `Deleted`, the oldest versions, then old snapshots. It frees a person's
-  own things only for that person's own saving. It never frees a draft, a
+- Frees space in a set order when it runs low: `Cache` folders, the oldest
+  versions, then old snapshots. It frees a person's own things only for
+  that person's own saving. It never frees what is in `Deleted`, a draft, a
   saved state or the newest snapshot of xOS, and frees the last snapshot
   sent to a backup drive last of all.
 - Holds a program's `Cache` to a limit of its own, and leaves it out of

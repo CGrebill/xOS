@@ -408,6 +408,7 @@ desktop has, so these drivers are written once and serve both.
 - Whether a driver installed later and a helper use this same form of
   `Info`, and how a driver's `Info` names a device so that it can be shown
   in plain words.
+- What a person is told about a device that has no driver.
 
 **Done when.** Keys typed reach a test program, a block of the drive can be
 read and written, and a driver stopped on purpose comes back by itself,
@@ -499,6 +500,12 @@ in Logging's records after a restart.
   of what each person holds in `Cache`, `Deleted` and versions; the lowest
   version of xOS that may be started; and a snapshot that takes some
   folders of a person's `State` and leaves others.
+- Whether each person has a share of the drive, set by an administrator, so
+  that one person cannot fill it for everyone.
+- Whether the reserve is only for xOS's own writing and the next update,
+  and whether room is held for each saved state.
+- Whether the kind of a drive, removable or one that stays, is chosen by an
+  administrator when the drive is laid out and written on it.
 
 **Done when.** xOS starts from its own drive, a snapshot can be taken and
 rolled back to, a changed file keeps three older versions, and a large file
@@ -572,6 +579,8 @@ draws it.
 - The names and places of the stage's test programs under `Tests/`, the
   tests added to `cargo test-xos`, and the word after `cargo prepare-usb`.
 - The names of the SDK's tools.
+- Whether the mouse is held inside a program that fills the screen, and
+  which of the frame's buttons lets a program fill it.
 
 **Done when.** A test program describes a window with text, a button and a
 list. The window appears, responds, and changes with everything else when
@@ -656,6 +665,15 @@ for it.
 - The time before the screen locks.
 - How a person signs out, and a test program is started through Access,
   before the power menu and the launcher exist.
+- While the screen is locked: whether a hub counts with the keyboard and
+  mouse, whether a device in use at Lock is served when it returns, whether
+  a keyboard and mouse are run only by drivers that ship with xOS, and
+  whether a second keyboard needs a yes.
+- Whether xOS says, whenever a person is added, that the weakest password
+  guards the computer.
+- Whether Settings says beside the lock timer what holds it off.
+- Whether a person who is not an administrator can be given limits on time,
+  programs and space.
 
 **Done when.** A person signs in. A test program can open a file only after
 it has been picked. A second person cannot see the first one's files.
@@ -700,6 +718,8 @@ it has been picked. A second person cannot see the first one's files.
 - Where a person's time zone is kept, before the region is built.
 - How the kernel powers off on a real computer, where the value it needs
   sits in the firmware's own program code.
+- Whether a notification may stay while its sender keeps it up, as for an
+  incoming call. This would change an earlier decision.
 
 **Done when.** A person starts a program from the launcher, and switches
 environment without signing out.
@@ -804,6 +824,22 @@ in them.
   the failed starts that bring Repair up.
 - The layout and words of each of the five programs.
 - Where a person marks a file as shared.
+- Whether a program is told which limit it hit when a write is refused, and
+  can ask how much room is left.
+- Whether only `Cache` is freed without asking, with the person asked
+  before older versions go. This would change an earlier decision.
+- Whether a `Cache` file that its running program has open can be freed.
+- Whether the library asks before closing a document whose draft was not
+  kept. This would change an earlier decision.
+- Whether the control that opens Settings is a privileged control, and
+  whether Settings opened over a program changes only that program's
+  settings.
+- Whether a notice that a folder changed says which item changed and how.
+- Whether xOS's records about a program have a limit for that program, with
+  a repeated thing kept as one record and a count.
+- Whether every person has a terminal, within their own reach. This would
+  change an earlier decision.
+- Which of the notices that are shown often can be switched off.
 
 **Done when.** A text file is written, saved and reopened. A deleted file
 is brought back from `Deleted`, and clearing it from Settings removes it
@@ -887,6 +923,13 @@ network, in stage 13.
 - The limit `Content` starts with.
 - Where an administrator rolls a program back, and how the snapshot taken
   before a rollback is offered back.
+- What a driver installed later may list: only its devices and the one
+  service its kind serves, or more.
+- Whether a driver installed later is a driver in every way, never parked
+  and at the first level, with its own `State`.
+- What the snapshot taken before a driver is installed is of.
+- Whether Network fetches for Updates, so that the helper only unpacks.
+  This would change an earlier decision.
 
 **Done when.** A program is installed from a program file, updated, and
 removed by deleting its folder, leaving nothing behind. An update with the
@@ -948,6 +991,9 @@ or a tool.
 - Which kinds of link xOS uses itself.
 - Where in Settings an administrator adds a tool to a program's list.
 - The wording of the system prompts for a connection, a tool and a link.
+- Whether the answer to a tool's prompt holds only under that starter,
+  whether a tool can lend on what it was lent, and whether a starter can
+  lend a folder in its own `Cache`.
 
 **Done when.** A program starts its background service and a tool, and each
 does its work. A link of a kind a program lists is handed to it once the
@@ -990,6 +1036,11 @@ nothing after the run.
 - Where the new xOS is put beside the old one, and what the one write is.
 - The words of Repair's choices.
 - The name of the note that counts failed starts, and what it holds.
+- Whether new forms are written beside the old, with the lowest version
+  raised only after the first good start on them.
+- Where the two numbers read before the drive opens are kept, what holds
+  each between a least and a most, and whether Repair can start with xOS's
+  settings as shipped.
 
 **Done when.** After a bad update to xOS has failed to start twice, Repair
 starts and rolls it back.
@@ -1046,6 +1097,16 @@ starts and rolls it back.
   built.
 - How Resources tells the kernel which programs are exceptions.
 - What a new installation sets a program's limit on memory to.
+- Whether Park by hand leaves a background service that started at sign-in
+  running, and whether a park for memory starts it again. This would change
+  an earlier decision.
+- What "verified" tells a person, or another word for it.
+- Whether the power menu names what Hibernate and a restart do not bring
+  back.
+- Whether a warning comes before the program in use is parked. This would
+  change an earlier decision.
+- Whether Sign Out can park, by choice. This would change an earlier
+  decision.
 
 **Done when.** With QEMU given little memory, opening one program too many
 parks the one holding the most memory, and it reopens where it was. A
@@ -1114,6 +1175,23 @@ brings back everything that was open.
 - Which types of file are searched inside.
 - The name of the Debugger's switch.
 - The name and place of the helper of Search.
+- Whether a backup drive is a sealed store that only Backup shows. This
+  would change an earlier decision.
+- How Supervisor tells the kernel which copy of Filesystem is the system
+  drive's, and how a copy that holds none of the system's keys serves a
+  drive that is encrypted.
+- Whether an ending that xOS's table or another signer's program holds can
+  be claimed.
+- Whether work for no program, such as Search listing files, runs at the
+  third level. This would change an earlier decision.
+- Whether xOS says that a removable drive is not encrypted when one is
+  written to, and that nothing protects against a failed drive until a
+  backup drive exists.
+- Whether there is a reminder when a backup is missing or overdue, a second
+  place for backups, and thinning of backups by age. The last would change
+  an earlier decision.
+- Whether Files browses a drive in another system's format, through
+  Converter.
 
 **Done when.** A file is found by a word inside it. A picture is brought
 in from a drive in another system's format and arrives with the right
@@ -1171,6 +1249,12 @@ of their own.
   code chosen in stage 9b checks signatures in Starter too. Each library is
   put to the owner by name.
 - Which established code turns a password into a key.
+- Whether Starter's sign-in is built in this part, so that this part can
+  show its own test.
+- Whether the Terminal can read the keys that Accounts and Filesystem keep.
+  This would change an earlier decision.
+- How a password typed while xOS runs becomes an opened lock: whether
+  Accounts passes it, with the locked key, to Filesystem.
 
 **Done when.** Everything on the drive is encrypted. A second person's
 folder stays locked while the first is signed in.
@@ -1229,6 +1313,7 @@ there first.
 - The place and names of the two Starters on Starter's part of the drive,
   which of them is copied to the fallback place, and the name of xOS's
   entry in the firmware's list.
+- What xOS runs on until an administrator answers about a jump in the time.
 
 **Done when.** The drive cannot be read without signing in. Moving the
 drive to a different virtual computer does not open it. A file changed in
@@ -1271,6 +1356,15 @@ drive to a different virtual computer does not open it. A file changed in
 
 - The form of the Recovery file, and how xOS runs from memory.
 - The look and words of the installer.
+- Whether Recovery reads the numbers of the stored forms first, never goes
+  below the lowest version, and writes only the form it finds.
+- Whether a rollback, a restore and installing again keep every record a
+  person has yet to be told of.
+- Whether everyone is told when a recovery key is made or copied, or a
+  person is made an administrator.
+- When xOS says what only the recovery key can open, and that a new key
+  ends the spare recovery drives. Whether the earlier key is kept until
+  every drive is brought over.
 
 **Done when.** xOS is installed from a USB drive onto an empty drive in
 QEMU. A drive moved to a different virtual computer opens once that
@@ -1319,6 +1413,8 @@ the computer's other drives are found exactly as they were.
 - Where xOS is published, how often it looks for updates, and where the
   time is fetched from.
 - That the file the wireless card needs from its maker can be shipped.
+- Whether a setting installs updates from the same signer by itself. This
+  would change an earlier decision.
 
 **Done when.** In QEMU, a program with the capability fetches a page and a
 program without it cannot. On the real desktop, xOS joins the owner's
@@ -1348,6 +1444,8 @@ huge part, and it is the first driver that cannot be tried in QEMU.
 
 - The volume, and where it is set.
 - The sound of a notification, and that it can be shipped.
+- Whether Access takes the microphone and the camera at Lock, and whether
+  the person is asked the first time a lock would cut a recording.
 
 **Done when.** A program plays a sound in QEMU and on the real desktop,
 and a program without the capability cannot record.

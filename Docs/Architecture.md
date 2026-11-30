@@ -106,7 +106,7 @@ connects them only when a capability says it may.
   another does. Access makes that connection as it makes any other, and
   then steps out.
 
-A program begins with five capabilities and no others:
+A program begins with six capabilities and no others:
 
 | Capability                                                    | Checked by |
 | ------------------------------------------------------------- | ---------- |
@@ -115,6 +115,7 @@ A program begins with five capabilities and no others:
 | To show its interface                                         | Display    |
 | To ask for anything more                                      | Access     |
 | To send its records, and only send                            | Logging    |
+| To hear from xOS, and only receive                            | Supervisor and Resources |
 
 Every other capability a program ever holds was given by Access, because
 a person acted. There are two exceptions, and both are fixed by what is
@@ -174,6 +175,13 @@ Does:
   freezes what a program hands over until the service has finished with
   it.
 - Routes hardware interrupts and timers, and answers what the time is.
+- Powers the computer off and restarts it, at Supervisor's word, and
+  writes to the firmware's small storage for Updates when Supervisor
+  asks.
+- Asks Supervisor for a sign of life, and restarts it when it stays
+  silent as well as when it stops.
+- Is told the exceptions by Resources.
+- Freezes only what a service checks, and not the picture of a window.
 - Starts the first programs, starts and ends programs at Supervisor's
   word, checks a program's file before using any of it, and restarts
   Supervisor when Supervisor stops.
@@ -236,6 +244,9 @@ Does:
   reopened with what was open.
 - Connects the program again to a driver or a service that crashed and
   has been restarted.
+- For a service, copies each small message out of the shared memory
+  before the service checks it.
+- Tells the person when a program is refused more room on the drive.
 - Sends Logging what the program chooses to record, and whether the
   program came back from being parked as it was.
 - Is told when the program is about to be ended, and writes once more
@@ -267,7 +278,7 @@ Does:
 
 - Starts every driver, every service and every program after the first
   few that the kernel starts, and has programs ended.
-- Gives every program the five capabilities it starts with, a built-in
+- Gives every program the six capabilities it starts with, a built-in
   program the ones it ships with, and a driver or a service exactly the
   capabilities its `Info` folder lists.
 - Makes the connections the first parts need, before Access is running.
@@ -285,6 +296,15 @@ Does:
 - Restarts Display when the one key combination that comes straight from
   the keyboard's driver is pressed.
 - Tells Resources what is running.
+- Ends a tool when the program that started it ends.
+- Checks what it loads from `/System/Data` against xOS's signature, as
+  Starter does for the first parts.
+- Is told when the kernel has ended a program itself, notifies the
+  person, and remembers the program as parked.
+- Starts again a background service that starts at sign-in, when it has
+  crashed.
+- Tells each program, on the connection it only receives on, how it last
+  ended and that it is about to be ended.
 - Sends the notification when a driver or a service was restarted, itself
   included, and when a program crashed.
 - Remembers how each program last ended, and tells the library when the
@@ -348,6 +368,20 @@ Does:
 - Gives a power of the kernel's to a driver installed later or to the
   Debugger, and only after an administrator has agreed.
 - Refuses to hand the recovery key to any program.
+- Never gives a program a pick of anything in `/System`, or of the
+  `Data`, `Info`, `Access` or `Logs` of any program. A pick inside
+  another person's folder holds for that once.
+- Stops the 30 days for a folder picked as a standing place, and for a
+  file in a saved state or with a draft.
+- Decides every confirmation. The part that needs one asks Access.
+- Asks before a link is handed to a program that lists its kind, and the
+  first time a program is to open a type of file.
+- Connects Settings to the program it is open over, and tells a running
+  program when one of its settings is changed.
+- Lends a tool, for one run, the files its starter names, and starts a
+  program that extends another when that program asks.
+- Works out what starts when a person signs in, once Accounts has said
+  who it is.
 - Records each capability given or refused, and keeps what each copy of
   a background service was given apart from the others.
 - Sends the notification when a person starts an unverified program.
@@ -391,6 +425,18 @@ Does:
   the limit on its `Settings` folder and its records.
 - Makes and keeps the key that is a backup drive's own lock.
 - Counts saves a program makes close together as one version.
+- Lets a program put on a file only a type its `Info` folder declares.
+  Anything else a program writes is `Data`.
+- Checks everything it reads against what it wrote, and reports damage.
+- Tells what format a drive is in, hands a drive in another format to
+  the service for it, and lays out a new drive in xOS's format.
+- Keeps a deleted file for a time, in the place Files shows as
+  `Deleted`.
+- Frees the oldest versions first when space runs low, then old
+  snapshots, and never the newest snapshot of xOS.
+- Does the work of a backup on what is locked: reads it, sends it as it
+  sits, keeps the backup drive to its limit, and brings things back.
+- Makes the first recovery key, when the installer asks.
 - Makes every snapshot, keeps to the limit, deletes them and rolls back.
   It always keeps the newest snapshot of xOS on the system's drive.
 - Keeps `/System` closed to anyone who is not an administrator, and
@@ -432,6 +478,19 @@ Does:
   copied only at the moment the person pastes into it.
 - Tells the kernel which program is in use. Sound tells it which programs
   are playing.
+- Draws every window's frame and its four buttons, with the program's
+  real name, and takes the clicks on them.
+- Hands the library what it needs in order to draw: the person's look,
+  larger text and high contrast, the language, the time zone, and the
+  rules of the environment.
+- Shows its own small box, with the whole address, when a person clicks
+  a link, and counts the click on that box.
+- Counts a privileged control only once it has been wholly visible,
+  still and of ordinary size for a moment.
+- Takes a copy only from the program in front, and shows briefly which
+  program pasted.
+- Puts a program's real name on each of its notifications.
+- Holds controllers and whatever else a person steers with.
 - Provides the screen reader, from the names each program's library hands
   it.
 
@@ -473,8 +532,9 @@ Does:
 
 - Looks after memory and the processor. The kernel tells it how much each
   part uses and when memory is running short.
-- Picks the program holding the most memory, counting a program and its
-  background services as one, and has it ended. That is parking.
+- Picks the program holding the most memory, counting a program, its
+  background services and its tools as one, and has it ended. That is
+  parking.
 - Leaves out drivers, services and any program listed as an exception.
 - Does the parking for Hibernate, for a window's Park button, for
   Activity and the Terminal, and for Updates before a restart. After
@@ -486,6 +546,10 @@ Does:
 - Asks programs to give back memory they can rebuild, and records whether
   each did.
 - Keeps the memory xOS reserves for itself.
+- Tells the kernel the exceptions.
+- Keeps the list of what to reopen after an update, as after Hibernate.
+- Tells each program, on the connection it only receives on, that memory
+  is wanted back.
 - Notices a driver or a service that goes over its limit on memory, and
   asks Supervisor to restart it.
 - Sends the notification when a program was parked, or memory is full.
@@ -506,7 +570,9 @@ Does:
 - Is the network. A program reaches it only with the capability.
 - Checks which sites a program may reach, where the program has listed
   them.
-- Fetches the time from the network, by which the clock is set.
+- Fetches the time from the network, by which the clock is set. A large
+  jump is put to an administrator first.
+- Refuses a connection from one program to another on the same computer.
 
 ### Sound
 
@@ -564,6 +630,11 @@ Does:
   and Display draws it.
 - Tells Access which programs start when a person signs in.
 - Holds each person's choice of environment.
+- Answers whether a person is an administrator, for any service that has
+  work only an administrator can ask for.
+- Offers, on the locked screen, to sign out the person who locked it.
+- Writes each person's locked key on Starter's part of the drive, with
+  the names and the layout, the new beside the old before switching.
 - Locks before Sleep.
 - Checks a password while xOS is running: at signing in, at Lock, on
   waking from Sleep, and where an administrator confirms.
@@ -594,6 +665,14 @@ Does:
 - Asks Resources to park what is open before a restart for an update, and
   Access to reopen it afterwards.
 - Records that a program was installed, updated or removed.
+- Puts a new xOS whole beside the old one, and switches with one write
+  at the restart. It holds a new update until the last has been seen to
+  work.
+- Updates the Browser on its own, the one built-in program that is.
+- Reads nothing of a fetched file before its signature has been checked,
+  and leaves the fetching and the unpacking to a helper that holds
+  nothing.
+- Reminds an administrator to make a recovery drive where there is none.
 - Writes Recovery onto a recovery drive. Filesystem makes the key and
   writes it.
 
@@ -626,6 +705,9 @@ Does:
 - Keeps the list of what is inside files, each person's part under that
   person's lock.
 - Finds what is installed by scanning `/Programs`.
+- Reads inside files through a helper that holds nothing and is given
+  one file at a time.
+- Draws its own panel with the library. Display puts it on top.
 - Reads inside a format that belongs to one program by the table that
   program gives in its `Info` folder. No code of the program's runs.
 
@@ -662,8 +744,9 @@ with the rest of xOS.
   place named `All Users`.
 - **Settings** shows and changes settings. It shows each capability a
   program has been given, where the person can keep it, revoke it or set
-  it to expire. An administrator makes a new recovery drive from it. It
-  can be opened over any program, on that program's page.
+  it to expire. An administrator makes a new recovery drive from it, or
+  a second copy of one. It can be opened over any program, on that
+  program's page.
 - **Terminal** reaches everything, and only administrators can use it.
 - **Converter** turns an extension into a type and back, for files the
   person chooses and for files that arrive over the network. It is the
@@ -681,12 +764,13 @@ with the rest of xOS.
   time. It lists the drivers and services, where an administrator can
   ask for one to be started, stopped or restarted. It asks Resources to
   park a program and Supervisor to close one.
-- **Backup** asks Filesystem for a snapshot when a backup is made, does
-  all the sending to another drive, and brings things back. It brings an
-  older backup drive over to a new recovery key when that drive is next
-  connected. A background service of its own, Backup Sender, does the
-  sending while its window is not open. Backup sends the notification
-  for each step of a snapshot going to another drive.
+- **Backup** asks Filesystem for a snapshot when a backup is made, and
+  asks for it to be sent to another drive and for things to be brought
+  back. Filesystem does that work, since it holds the keys. A background
+  service of Backup's own, Backup Sender, sees to the sending while its
+  window is not open, and to one backup a day while the drive is
+  connected. Backup sends the notification for each step of a snapshot
+  going to another drive.
 - **Logs** shows a person the records of their own programs and of any
   administrator's reach into what is theirs, and shows an administrator
   all of them.
@@ -707,8 +791,8 @@ Does:
 - Shows in the system tray while it runs, unless an administrator agreed
   at install that it need not. It always shows in Activity.
 - Starts when its program asks Access for it, or when the person signs
-  in, where that was allowed, and in no other way. It closes itself when
-  it has finished.
+  in, where that was allowed, or at a time it set itself before closing,
+  and in no other way. It closes itself when it has finished.
 
 Does not:
 
@@ -729,18 +813,38 @@ Does not:
   checked against xOS's signature when it is started.
 - Repair is a small repair service built into xOS, and much smaller than
   Recovery. It starts, from the snapshot taken before the last update,
-  when xOS has failed to start twice in a row. It is crude on purpose: it
-  draws its choices itself and does not use Display. Anyone can try
-  starting again or shut down, and an administrator can roll back and
-  restart.
+  when xOS has failed to start twice in a row, or when a key is held at
+  Starter. It is crude on purpose: it draws its choices itself and does
+  not use Display. Anyone can try starting again or shut down. An
+  administrator can roll back and restart, or start without the drivers
+  installed after xOS was.
 - The installer is a program on Recovery's desktop, so it starts from a
   USB drive. Recovery runs from memory and keeps nothing. The installer
   asks which drive to install on, for the first person's name and
-  password, and for the keyboard layout. It writes only to the drive that
-  is picked, and puts the
-  recovery key on the USB drive it was started from. It says plainly that
-  that drive becomes the recovery drive, and offers to lock the key with
-  a passphrase. It warns once where the computer has no security chip.
+  password, for the keyboard layout, and for a passphrase to lock the
+  recovery key with. Recovery's own services do the work: Filesystem
+  lays out the drive and makes the key, Accounts makes the first person,
+  and Updates puts xOS on the drive. Only the drive that is picked is
+  written to, and the key goes on the USB drive the installer was started
+  from. The installer says plainly that that drive becomes the recovery
+  drive, and warns once where the computer has no security chip.
+
+### A tool
+
+Does:
+
+- Is a program started by another program, through Access, where the
+  starter's `Info` folder names it and an administrator agreed at
+  install. A program that extends another runs the same way.
+- Is handed one message as it starts, and answers with one as it ends.
+- Is lent, for that one run, the files its starter names.
+- Counts with its starter for the processor, memory and parking, and
+  ends when its starter ends. Several copies can run at once.
+
+Does not:
+
+- Have a window, or provide saving.
+- Keep anything it was lent after the run.
 
 ## xOS and the developer
 
@@ -791,6 +895,9 @@ What the developer must do, and how the program is held to it:
 | Runs only when needed                           | Activity shows what it uses, and the scheduler holds what is not in use to one tenth. |
 | Says in `Info` where its updates come from      | Updates looks there.                                        |
 | Names in `Info` the programs it may start        | An administrator is asked at install. What it starts counts with it. |
+| Says in `Info` which of xOS's features it supports beyond those required | xOS holds it to what it says, and Settings shows it. |
+| Lists in `Info` the kinds of link it opens      | Access asks the person before a link is handed over. |
+| Declares in `Info` every type it writes         | Anything else it writes is `Data`.                          |
 | Puts work with no window, or work that should hold less, in a background service | It is a separate program with its own capabilities. |
 
 How well a program saves is the developer's own. xOS makes sure that
@@ -831,7 +938,7 @@ capabilities, which hold however the program was built.
    set as that person's default for the file's type. If there is none,
    it asks which to use.
 3. Access asks Supervisor, and Supervisor starts the program, with its
-   five capabilities.
+   six capabilities.
 4. Access adds that one file to what the program has been given, and
    tells Filesystem. No new connection is needed: the program has been
    connected to Filesystem since it started.
@@ -911,7 +1018,7 @@ capabilities, which hold however the program was built.
    a moment ago, or before the computer was last restarted, or before xOS
    was last updated. It makes no difference.
 2. Access asks Supervisor, and Supervisor starts the program, with its
-   five capabilities, as it starts any program.
+   six capabilities, as it starts any program.
 3. The program's other capabilities are still there. Access has kept
    them, so the files it had open are files it may open again.
 4. The library hands the program its saved state. The program opens what

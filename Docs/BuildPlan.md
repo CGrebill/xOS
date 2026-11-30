@@ -247,6 +247,9 @@ under [Kernel](Outline.md#kernel) and
 - The kernel freezing what a program hands over, until the service has
   finished with it.
 - Waking whoever a message is for.
+- A program that is sending as its capability is revoked given an
+  ordinary error, and not stopped.
+- A service copying a small message before it checks it.
 - The library's part in it: sending, receiving, and waiting for an answer
   without stopping. Holding a message when a connection is full, and
   sending it once there is room.
@@ -264,9 +267,6 @@ under [Kernel](Outline.md#kernel) and
   messages. Whether sending and receiving are offered to programs for
   good, or stay xOS's own business beneath the library.
 - The size of a connection, and how many a program may hold.
-- What a program is given when it sends without a capability, or just
-  as one is revoked.
-- Which hand-overs the kernel freezes.
 - How the kernel is told whose work a service is doing, and who is
   waiting on whom, without a call for every message.
 - What the screen shows, so that a message arriving or being refused
@@ -380,6 +380,10 @@ set aside for xOS and no other.
 - A number on every form a part of xOS keeps on the drive, from the
   first one.
 - Logging moving its records onto the drive, in `/System/Info/Logs/`.
+- Filesystem checking everything it reads, laying out a new drive, and
+  telling what format a drive is in.
+- Writing by adding to a file, and freeing the oldest versions first
+  when space runs low.
 
 **Decide first.**
 
@@ -388,10 +392,8 @@ set aside for xOS and no other.
   on in stage 12.
 - Which subtypes each of the seven types holds.
 - How close together saves have to be to count as one version.
-- Which part lays out a new drive in xOS's format.
 - Who the person is, for permissions and for `/Users`, before people
   arrive in stage 8.
-- How damage to what is on the drive is noticed.
 
 **Done when.** xOS starts from its own drive, a snapshot can be taken and
 rolled back to, a changed file keeps three older versions, and a large
@@ -413,7 +415,10 @@ draws it.
 - The way a program describes an interface as data, and the library
   drawing it.
 - Supervisor remembering how each program last ended, and telling the
-  library when the program next starts.
+  library when the program next starts, on the connection every program
+  only receives on.
+- Display drawing every window's frame and its four buttons, and handing
+  the library the person's look and the rules it draws by.
 - Saving and picking up, in the library, as the outline sets out: the
   saved state in two parts, drafts kept apart from both, the three things
   a developer provides, and the library doing the rest. A program that
@@ -475,8 +480,14 @@ kit for drawing interfaces, with text.
   person's programs after their unfinished work has been saved.
 - The clipboard and its history, in Display.
 - The privileged controls, which Display draws at Access's word: Paste,
-  the list of recent files, and a link or a file to be opened in another
-  program.
+  the list of recent files, a file to be opened in another program, and
+  a set of files a document refers to. The box Display shows for a link.
+- What is kept from a program on the screen: its real name on its frame
+  and its notifications, a copy taken only from the program in front, and
+  the notice of which program pasted.
+- The places that can never be picked for a program.
+- The locked screen's offer to sign out the person who locked it, and an
+  administrator confirming inside another person's session.
 - The first keyboard shortcuts.
 - Dates and times shown the way the outline sets out.
 - The system tray. Background services show in it from stage 9.
@@ -572,6 +583,17 @@ files.
   inside the program. Settings opened over a program, on that program's
   page.
 - Installing a driver that does not ship with xOS.
+- Tools: a program started by another, handed one message and lent files
+  for one run. A program that extends another, run the same way.
+- A type put on a file only where the program's `Info` declares it, and
+  asking the first time a program is to open a type.
+- Files keeping what is deleted for 30 days, in `Deleted`.
+- An update to xOS put whole beside the old one and switched to with one
+  write, and the next update waiting on the last.
+- The helper that fetches and unpacks for Updates.
+- A background service started at a time it set, and one that starts at
+  sign-in started again after a crash.
+- Settings connected to the program it is open over.
 - The newest snapshot of xOS always kept on the system's drive.
 - A folder put into `/Programs` by hand, checked and asked about when it
   is first started.
@@ -662,10 +684,13 @@ brings back everything that was open.
 
 **Builds.**
 
-- Search, an xOS service: opened with Meta and Space, drawn over the
-  screen, covering programs, settings, and files by name, metadata and
-  content. Reading inside a program's own format by the table the
+- Search, an xOS service: opened with the Meta key and Space, drawn over
+  the screen, covering programs, settings, and files by name, metadata
+  and content. Reading inside a program's own format by the table the
   program gives in its `Info` folder.
+- The helper that reads inside files for Search.
+- Backups made once a day while the drive is connected, and a send that
+  picks up where it stopped.
 - FAT Filesystem and exFAT Filesystem, the services that read and write
   those formats, and NTFS Filesystem second, for reading only.
 - Converter: reaching drives in those formats through their services,
@@ -732,6 +757,10 @@ encrypted.
 - Accounts keeping what Starter reads in step on Starter's part of the
   drive.
 - Tying a drive to a new computer's security chip, from Recovery.
+- Everything loaded from `/System/Data` checked against xOS's signature
+  at each start, and the list of administrators sealed.
+- Starter refusing an xOS older than the lowest version allowed.
+- A second copy of a recovery drive, made from Settings.
 - The `All Users` place in Files, seen only by administrators.
 - `/System` closed to anyone who is not an administrator.
 - Recovery: a full copy of xOS with a usable desktop, started from a

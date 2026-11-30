@@ -1410,8 +1410,9 @@ What parking cannot do:
 - A person can make an exception of a file or a folder, so that it is not
   converted and keeps its names as they came. That is done from the menu
   the other mouse button brings up on it, and the exceptions show in
-  Settings. It is for files that refer to each other by name, such as a
-  website's source.
+  Settings. It is for carrying files through xOS untouched, on their way to
+  another system. Such a file is `Data`, and opens in Converter as any
+  `Data` file does.
 - The first formats of other systems are FAT32 and exFAT, which USB
   drives, cameras and phones use. NTFS comes second, for reading only.
   Writing to NTFS is left out.

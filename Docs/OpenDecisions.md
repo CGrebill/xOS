@@ -195,8 +195,6 @@ today, which the owner has not yet confirmed or changed.
 - Exactly what the security chip measures. It is settled in stage 12b.
 - Whether the browser comes to give arriving files their type itself, in
   place of Converter.
-- What opens a file that was made an exception and left as it came,
-  such as one file of a website's source.
 
 ## Users
 
@@ -345,8 +343,8 @@ From the seven readers:
     be claimed.
 34. Accounts passes a typed password and the locked key to Filesystem,
     and the lock opening is the check.
-35. Work for no program runs at the third level, and a service's queue
-    is served by the level of whose work it is (changes).
+35. Work for no program, such as Search listing files, runs at the
+    third level (changes).
 36. Starter's sign-in moves into stage 12a.
 37. The items marked "as first built" confirmed in one sitting before
     stage 4.
@@ -385,7 +383,6 @@ From the reader in a user's chair:
 18. Deleting for good outside Settings (changes).
 19. Installing by confirmation in another person's session (changes).
 20. An off switch for each notice that is shown often.
-21. Converting arriving files by default.
 
 From the reader on the role of an operating system:
 

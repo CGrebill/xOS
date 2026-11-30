@@ -208,9 +208,9 @@ Programs:
 ## Filesystem
 
 - How the filesystem is laid out on the drive.
-- Which subtypes each of the seven types holds.
+- Which subtypes each of the seven ordinary types holds.
 - How much of the drive xOS reserves for itself, and what limit a
-  program's `Settings` folder, its drafts, its `Cache` and its records
+  program's `State` folder, its drafts, its `Cache` and its records
   start with.
 - How close together saves have to be to count as one version.
 - Exactly what the security chip measures. It is settled in stage 12.

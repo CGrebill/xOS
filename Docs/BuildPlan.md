@@ -386,7 +386,8 @@ set aside for xOS and no other.
 **Builds.**
 
 - The Filesystem service, copy on write.
-- Metadata: type, permissions and the rest. No extensions.
+- Metadata: type, permissions and the rest. No extensions. The type
+  `System` for xOS's own files, which only xOS writes.
 - Names in which capital letters do not matter but are kept.
 - The hierarchy: `/System`, `/Programs`, `/Users`, `/Volumes` and
   `/Deleted`.
@@ -415,7 +416,7 @@ set aside for xOS and no other.
 - How the filesystem is laid out on the drive. The layout has to leave
   room for encryption from the first day, although encryption is switched
   on in stage 12.
-- Which subtypes each of the seven types holds.
+- Which subtypes each of the seven ordinary types holds.
 - How close together saves have to be to count as one version.
 - How much the versions of one file may hold.
 - How Filesystem finds what differs when a program writes a whole file
@@ -595,7 +596,7 @@ files.
   of the SDK's documentation.
 - Updates: unpacking a program file into `/Programs`, checking the
   signature, asking Filesystem for a snapshot first, and replacing `Data`
-  and `Info` while leaving `Settings` and `Content` alone.
+  and `Info` while leaving `State` and `Content` alone.
 - The helper that fetches and unpacks for Updates, started fresh for
   each file.
 - The version number inside what is signed, and refusing a program file
@@ -670,12 +671,15 @@ files.
   for one run. A program that extends another, run as one of its
   background services. A program closing a tool or a background service
   that it started, through Access.
-- The limit on how much a program's `Settings` and records can hold, and
+- The limit on how much a program's `State` and records can hold, and
   the drive space xOS reserves for itself.
 - A program's `Content` folder, for what it fetches for the whole
   computer, written only while an administrator is using the program.
 - A program's `Cache` folder for each person, with its own limit, freed
   first and left out of backups. The order in which space is freed.
+- A person's folder in a program's `State`: the `Settings` file that only
+  the Settings program writes, the `Saved State` file and the `Saves`
+  folder.
 - What a tool's own `Info` says, and the system prompt for a tool, shown
   over its starter's window.
 - What a background service was given kept from one run to the next, and
@@ -717,7 +721,7 @@ network, in stage 13.
 - The wording of the exception for xOS's library.
 - The name and place of the helper of Updates.
 - How much of the drive xOS reserves, and the limit a program's
-  `Settings` and records start with.
+  `State` and records start with.
 - The limit `Content` starts with.
 - How a command is typed in the Terminal, and what it prints.
 - How the running clock is carried across a restart.

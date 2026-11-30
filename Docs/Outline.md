@@ -652,8 +652,9 @@ What a program starts with:
 
 - A program starts with six capabilities and nothing else:
   - to read its own `Data` and `Info`;
-  - to read and write the current person's folder inside its own
-    `Settings`, all but the `Logs` and `Access` folders in it;
+  - to read the current person's folder inside its own `State`, all
+    but the `Logs` and `Access` folders in it, and to write there
+    everything but the `Settings` file;
   - to show its interface;
   - to talk to the one service that gives out capabilities;
   - to send records to Logging. It can only send. It cannot read anything
@@ -1033,18 +1034,19 @@ The saved state:
 - A draft is a file like any other, in a known place. The program
   provides a way to reopen one and to remove one. The person can also do
   either by hand, in Files or in the Terminal.
-- Drafts follow whatever rule the rest of that person's settings for the
-  program follow: the same lock, the same backing up, and the same end
-  when the program or the person is removed.
+- Drafts follow whatever rule the rest of that person's folder in the
+  program's `State` follows: the same lock, the same backing up, and the
+  same end when the program or the person is removed.
 - A program that opens nothing of its own, such as a calculator, says so.
   The library then keeps only the exact part for it, and the list of what
   was open is not used.
 - The saved state and the drafts are kept in the program's own folder,
-  with that person's settings for the program:
+  with that person's settings for the program. The saved state is one
+  file, and the drafts are a folder with one file for each document:
 
   ```
-  /Programs/Example Program/Settings/User1/Saved/
-  /Programs/Example Program/Settings/User1/Drafts/
+  /Programs/Example Program/State/User1/Saved State
+  /Programs/Example Program/State/User1/Drafts/
   ```
 
 - The saved state does not depend on anything beneath the library. It
@@ -1146,7 +1148,7 @@ What parking cannot do:
   recording and an update to xOS still work when the drive is full.
   Filesystem keeps the reserve.
 - Each program has a limit, for each person, on how much that person's
-  folder in its `Settings` can hold. Filesystem holds a program to it,
+  folder in its `State` can hold. Filesystem holds a program to it,
   and a program at its limit is refused more. Settings shows the limits
   and can change them.
 - The saved state, the drafts, Access's record and xOS's own records
@@ -1239,7 +1241,17 @@ What parking cannot do:
 
   ```
   Image    Audio    Video    Text    Document    Archive    Data
+  System
   ```
+
+- `System` is for xOS's own files. Its subtypes are:
+
+  ```
+  Kernel    Library    Program    Saved State    Settings
+  ```
+
+- Only xOS writes a file of type `System`, and no program is ever given
+  one by a pick.
 
 - A program can add a subtype, for a format of its own. It cannot add a
   type. Two programs that add a subtype of the same name share it.
@@ -1289,6 +1301,9 @@ What parking cannot do:
   existing layout. Every part of it is approved by the owner before it is
   recorded here.
 - A path stays unsplit for as long as possible.
+- What is one thing is one file, with a type that says what it is, and
+  not a folder that holds one file. A folder is used where there is more
+  than one thing, as where a file is kept for each version.
 - Everything is placed with what it belongs to.
 
 #### The top level
@@ -1321,15 +1336,15 @@ What parking cannot do:
 /Programs/Example Program/
     Data/        the program itself: the executable and the files it ships with
     Content/     what the program fetches for the whole computer
-    Settings/    one folder per person: their settings and whatever else
-                 the program keeps for them; and two folders of xOS's own
+    State/       one folder per person, for everything the program keeps
+                 for them; and two folders of xOS's own
     Info/        information about the program, including the file
                  types it understands
 ```
 
 - `Content` holds what a program fetches once for everyone who uses the
   computer, such as a game's downloaded content or a browser's lists for
-  blocking advertisements. `Data` cannot be written to, and `Settings`
+  blocking advertisements. `Data` cannot be written to, and `State`
   has one folder for each person.
 - A program can use its `Content` folder only where its `Info` folder
   lists it and an administrator agreed when the program was installed.
@@ -1343,44 +1358,56 @@ What parking cannot do:
 
 - A program's background services are kept in a `Services` folder inside
   the program's folder, one folder for each. Each background service is
-  a program in its own right, with its own `Data`, `Settings` and `Info`.
+  a program in its own right, with its own `Data`, `State` and `Info`.
   The folder is `Services` even where there is only one:
 
   ```
   /Programs/Example Program/
       Data/
       Content/
-      Settings/
+      State/
       Info/
       Services/
           Example Sync/
               Data/
-              Settings/
+              State/
               Info/
           Example Mail Check/
               Data/
-              Settings/
+              State/
               Info/
   ```
 
 - Deleting the program's folder removes its background services with it.
-- A program's settings are kept apart for each person, inside the program's
-  own folder. For example:
-  `/Programs/Example Program/Settings/User1/`
-- Some folders inside a program's `Settings` are xOS's own:
+- What a program keeps is kept apart for each person, inside the
+  program's own folder. For example:
+  `/Programs/Example Program/State/User1/`
+- Some folders inside a program's `State` are xOS's own:
 
   ```
-  /Programs/Example Program/Settings/
+  /Programs/Example Program/State/
       Access/        what an administrator agreed to at install
       Logs/          the program's record for the whole computer, and
                      whether it is verified
       User1/
-          Saved/     what the library saved of where the program was
-          Drafts/    that person's work not yet saved
-          Cache/     what the program can fetch or make again
-          Logs/      that person's records for the program
-          Access/    what that person has given the program
+          Settings       one file: that person's settings for the
+                         program
+          Saved State    one file: what the library saved of where the
+                         program was
+          Saves/         what the program keeps for that person
+          Drafts/        that person's work not yet saved
+          Cache/         what the program can fetch or make again
+          Logs/          that person's records for the program
+          Access/        what that person has given the program
   ```
+
+- `Settings` is a file of type `System` and subtype `Settings`. Only the
+  Settings program writes it, and the program reads it.
+- `Saved State` is a file of type `System` and subtype `Saved State`. The
+  library writes it.
+- `Saves` holds what the program keeps for a person that is not one of
+  that person's own files, such as a game's progress, a mail program's
+  mail, or a browser's bookmarks and history. The program writes there.
 
 - A program keeps what it can fetch or make again in `Cache`. `Cache`
   has a limit of its own, is the first thing freed when space runs low,
@@ -1390,7 +1417,7 @@ What parking cannot do:
   there, and a person reads it through the Logs program.
 - Both `Access` folders are closed to the program itself. Only Access
   writes there.
-- A background service's `Settings` is laid out the same way.
+- A background service's `State` is laid out the same way.
 
 #### A person's folder
 
@@ -1413,13 +1440,13 @@ What parking cannot do:
 ```
 /System/
     Data/
-        Kernel/      the kernel
-        Library/     the library every program is joined to when it
-                     starts
+        Kernel       the kernel, one file
+        Library      the library every program is joined to when it
+                     starts, one file
         Drivers/     the programs that run the hardware
         Services/    the programs that provide the rest of xOS
-    Settings/        settings for the whole computer, and one folder
-                     per person for that person's system settings
+    State/           what xOS keeps for the whole computer, and one
+                     folder per person for what it keeps for them
     Info/            information about this installation, and the
                      records of what the system has done
 ```
@@ -1435,8 +1462,8 @@ What parking cannot do:
   checks the person on every file. It is not done by encryption, because
   xOS has to read `/System` to run.
 - A person's system settings, such as their environment and their default
-  programs, are kept in their own folder inside the system's settings. For
-  example: `/System/Settings/User1/`
+  programs, are kept in their own folder inside the system's `State`.
+  For example: `/System/State/User1/`
 - That folder is the person's own to see and change, through Settings. The
   rest of `/System` stays closed to them.
 - Settings writes a service's settings itself, in one file of settings
@@ -1445,12 +1472,12 @@ What parking cannot do:
   makes no sense.
 - What is an action and not a setting goes through the service that owns
   it: a new password, making an administrator, a new recovery key.
-- `/System/Settings` has one folder for the whole computer and one for
+- `/System/State` has one folder for the whole computer and one for
   each person. Inside each is a folder for every driver or service that
   keeps anything there. For example:
 
   ```
-  /System/Settings/
+  /System/State/
       Computer/          kept for the whole computer
           Accounts/      the people, their locked keys, and who is an
                          administrator
@@ -1479,8 +1506,8 @@ What parking cannot do:
 
 - Each driver and each service has its own folder, laid out like this. A
   file from the hardware's maker, where one is needed, sits in the driver's
-  `Data`. There is no `Settings` folder here, because the settings of
-  drivers and services live in `/System/Settings`.
+  `Data`. There is no `State` folder here, because the settings of
+  drivers and services live in `/System/State`.
 - The services are:
 
   ```
@@ -1713,10 +1740,10 @@ What parking cannot do:
   that person's key in place of the earlier one. A restart of Filesystem
   is then always given the key of the person signed in.
 - The same lock covers everything else that is that person's: their folder
-  inside each program's `Settings`, which holds their settings, their
+  inside each program's `State`, which holds their settings, their
   saves and what each program saved of where it was, their folder inside
-  the `Settings` of each of a program's background services, and their
-  folder inside `/System/Settings`.
+  the `State` of each of a program's background services, and their
+  folder inside `/System/State`.
 - Administrators hold a key to every person's folder.
 - Each person has a lock that anyone can close and only that person can
   open. When a person is made an administrator, an existing administrator
@@ -1825,7 +1852,7 @@ What parking cannot do:
 - Filesystem records a reach each time it opens anything under another
   person's lock with an administrator's copy of the key, whichever
   program asked and wherever the thing sits: in `/Users`, in a program's
-  `Settings`, in a snapshot, in `Deleted` or on a backup drive.
+  `State`, in a snapshot, in `Deleted` or on a backup drive.
 - Backup brings a person's things back only to that person's own place.
 - An administrator can see every person's files. Day to day an
   administrator sees only their own. Seeing another person's is a
@@ -1843,8 +1870,8 @@ What parking cannot do:
 ### Removing a person
 
 - Removing a person removes everything of theirs in one go: their folder in
-  `/Users`, their folder in `/System/Settings`, and their folder inside
-  the `Settings` of every program and of every background service, which
+  `/Users`, their folder in `/System/State`, and their folder inside
+  the `State` of every program and of every background service, which
   holds what they had given each one. Nothing is left behind.
 - What a backup holds of a removed person stays in it. Removing a person
   offers to remove them from the backups too, which is done the next time
@@ -1869,8 +1896,8 @@ What parking cannot do:
 - A program is fully self-contained. Everything that belongs to a program
   lives in that program's own folder.
 - What a program writes for a person that is not one of that person's own
-  files, such as a browser's cache or a game's saves, is kept with that
-  person's settings for the program.
+  files, such as a game's saves, is kept in `Saves`, in that person's
+  folder in the program's `State`. What it can fetch again is in `Cache`.
 - When a program a person is using crashes, a notification says so and
   offers to reopen it. The program is not restarted automatically.
   Reopened, it picks up from what it last saved.
@@ -1913,7 +1940,7 @@ What parking cannot do:
   service at install. Anything more a copy is given is that copy's alone,
   and ends with it.
 - A background service can ask in its `Info` folder for its program's
-  folder for that person, in the program's `Settings`, all but the
+  folder for that person, in the program's `State`, all but the
   `Access` and `Logs` folders in it. An administrator is asked when the
   program is installed.
 - A background service can ask not to show in the system tray. It says so
@@ -2018,7 +2045,7 @@ What parking cannot do:
   it through Updates, which gives the warning, deletes the folder, and
   has Filesystem delete the snapshots taken before the program's updates.
 - A folder put into `/Programs` by hand has nothing in its
-  `Settings/Access/` folder, so Access can tell that it was never
+  `State/Access/` folder, so Access can tell that it was never
   approved. The first attempt to start it runs the same checks and system
   prompts as a program file, for an administrator.
 - Only an administrator can put a folder into `/Programs`, and nothing
@@ -2039,7 +2066,7 @@ What parking cannot do:
 - An administrator can override that refusal, after being told of the
   mismatch. Everything the earlier program had been given is then
   dropped, since it may not be the same author's program any more. Each
-  person's folder in the program's `Settings` stays closed to the new
+  person's folder in the program's `State` stays closed to the new
   program until that person agrees.
 - Updates refuses to install a program under the name of one already
   installed, unless it is an update to it. It refuses a program named
@@ -2054,12 +2081,12 @@ What parking cannot do:
   what was agreed without a system prompt.
 - A program's `Info` folder says where its updates come from. xOS fetches
   the newer program file and replaces the program's `Data` and `Info`,
-  and those of its background services. It never touches `Settings` or
+  and those of its background services. It never touches `State` or
   `Content`, so a person's settings, their saves and what the program
   saved of where it was survive an update.
 - Before a program is updated, a snapshot of that program is taken. It
   covers the `Data` and `Info` of the program and of its background
-  services, and what they keep for each person in `Settings`: their
+  services, and what they keep for each person in `State`: their
   settings, saves, saved state and drafts. It never covers `Content`,
   `Cache`, or the `Access` and `Logs` folders.
 - Rolling a program back takes what it kept for each person back with
@@ -2078,7 +2105,7 @@ What parking cannot do:
 - The kernel does not trust a program's file. It checks all of the file
   before it uses any of it.
 - A program reaches the kernel through one library. There is one copy of
-  it, in `/System/Data/Library/`, shared by every program, and each
+  it, in `/System/Data/Library`, shared by every program, and each
   program is joined to it when it starts. The parts of the library that
   never change are the very same memory in every program. Each program has
   a copy of its own of the parts that do.
@@ -2160,7 +2187,7 @@ not asked of background services.
   a setting with a button that opens the program with Settings over it.
 - A program describes its settings as data in its `Info` folder, as it
   describes its interface. Settings shows them. Each person's choices are
-  kept in their folder inside the program's `Settings`.
+  kept in their folder inside the program's `State`.
 - A setting can be a fixed choice, a list the program fills, or a folder.
   A folder picked in Settings is given to the program, and the 30 days do
   not run for it.
@@ -2746,11 +2773,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Records are kept with what they belong to:
 
   ```
-  /Programs/Example Program/Settings/User1/Logs/    that person's records
+  /Programs/Example Program/State/User1/Logs/    that person's records
                                                     for that program
-  /Programs/Example Program/Settings/Logs/          the program's record
+  /Programs/Example Program/State/Logs/          the program's record
                                                     for the whole computer
-  /System/Settings/User1/Logs/                      the system's records
+  /System/State/User1/Logs/                      the system's records
                                                     about that person
   /System/Info/Logs/                                the records of the
                                                     kernel, the drivers and

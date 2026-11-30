@@ -62,7 +62,7 @@ program, in `/Programs`.
 
 A program reaches the kernel through the library, and the kernel refuses a
 call that comes any other way. A program is joined, when it starts, to the
-one copy of the library in `/System/Data/Library/`, and the library hands
+one copy of the library in `/System/Data/Library`, and the library hands
 it a list of what it offers. The parts of the library that never change
 are the very same memory in every program. Each program has a copy of its
 own of the parts that do.
@@ -112,7 +112,7 @@ A program begins with six capabilities and no others:
 | Capability                                                    | Checked by |
 | ------------------------------------------------------------- | ---------- |
 | To read its own `Data` and `Info`                             | Filesystem |
-| To read and write the person's folder in its own `Settings`, all but `Logs` and `Access` | Filesystem |
+| To read the person's folder in its own `State`, all but `Logs` and `Access`, and to write there all but the `Settings` file | Filesystem |
 | To show its interface                                         | Display    |
 | To ask for anything more                                      | Access     |
 | To send its records, and only send                            | Logging    |
@@ -431,7 +431,8 @@ Does:
   only what differs between the versions of a thing.
 - Checks everything it reads against what it wrote, and reports damage.
 - Lets a program put on a file only a type its `Info` folder declares.
-  Anything else a program writes is `Data`.
+  Anything else a program writes is `Data`. It lets nothing but xOS write
+  a file of type `System`.
 - Counts saves a program makes close together as one version.
 - Keeps a person's deleted file for a time in `Deleted`, at the top of
   its drive, whichever program deleted it. It lets no program reach in,
@@ -451,7 +452,7 @@ Does:
 - Tells Updates which people have drafts or saves in a program that is
   about to be removed.
 - Keeps a reserve of the drive's space for xOS, and holds each program to
-  the limit on its `Settings` folder, on its drafts and on its records.
+  the limit on its `State` folder, on its drafts and on its records.
 - Holds a program's `Content` folder to a limit of its own.
 - Frees space in a set order when it runs low: `Cache` folders, what
   is in `Deleted`, the oldest versions, then old snapshots. It never
@@ -466,9 +467,9 @@ Does:
 - Tells Access when a file was last used, and tells Search what has
   changed.
 - Encrypts everything, with a separate lock on everything that is one
-  person's: their folder in `/Users`, their folder inside the `Settings`
+  person's: their folder in `/Users`, their folder inside the `State`
   of each program and of each background service, and their folder inside
-  `/System/Settings`.
+  `/System/State`.
 - Is given the keys to the drive by the kernel each time it starts, and
   is the only service that holds them. It makes a recovery key.
 - Locks everything that is a person's when they sign out, opens the next
@@ -640,9 +641,9 @@ Does:
   It runs the whole time xOS is on.
 - Is the only thing that writes to a `Logs` folder.
 - Keeps a person's records for a program in that person's folder inside the
-  program's `Settings`, the program's record for the whole computer in the
-  program's `Settings/Logs`, the system's records about a person in that
-  person's folder inside `/System/Settings`, and the rest of the system's
+  program's `State`, the program's record for the whole computer in the
+  program's `State/Logs`, the system's records about a person in that
+  person's folder inside `/System/State`, and the rest of the system's
   in `/System/Info/Logs`.
 - Records, at startup, when xOS did not shut down properly the time
   before, and what the kernel last said.
@@ -745,7 +746,7 @@ Does:
 
 Does not:
 
-- Touch `Settings` or `Content` when it updates a program.
+- Touch `State` or `Content` when it updates a program.
 - Install anything until an administrator says so.
 
 ### FAT Filesystem, exFAT Filesystem and NTFS Filesystem
@@ -968,7 +969,8 @@ What xOS does for every program, with nothing asked of the developer:
 - Shows the window for picking a file, asks the first time a program
   reaches for something, and keeps what was given.
 - Handles the clipboard and dragging between windows.
-- Keeps a folder of settings for each person, under that person's lock.
+- Keeps a folder for each person, under that person's lock, for their
+  settings and whatever else the program keeps for them.
 - Makes every save all or nothing, and keeps older versions of a person's
   files.
 - Shares the processor fairly, and keeps one program's fault from harming
@@ -1004,6 +1006,7 @@ What the developer must do, and how the program is held to it:
 | Names in `Info` the programs it may start        | An administrator is asked at install. What it starts counts with it. |
 | Says in a tool's own `Info` that it may be started as a tool, and by which programs | Access starts it for no other program. |
 | Keeps what it can fetch or make again in `Cache` | `Cache` has its own limit, is freed first and is not backed up. |
+| Keeps what is a person's and not a file of theirs in `Saves` | It cannot write the `Settings` file, which only the Settings program writes. |
 | Says in `Info` which of xOS's features it supports beyond those required | xOS holds it to what it says, and Settings shows it. |
 | Lists in `Info` that it keeps things for the whole computer, in `Content` | An administrator is asked at install. |
 | Says in `Info` where its updates come from      | Updates looks there.                                        |
@@ -1081,7 +1084,7 @@ capabilities, which hold however the program was built.
 3. That program's saved state is already on the drive. The library wrote
    it five seconds after each change, and at once when the person
    switched away. It is in
-   `/Programs/<program>/Settings/<person>/Saved/`, inside the one folder
+   `/Programs/<program>/State/<person>/Saved State`, inside the one folder
    a program can always write to.
 4. The program is ended, and its background services with it. Its memory
    is freed. The kernel does nothing it would not do for any program that

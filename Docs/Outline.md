@@ -126,8 +126,9 @@ here because many of them are used before that section is reached.
   [Capabilities](#capabilities).
 - **Program file.** The single file a program arrives in. See
   [Installing, updating and removing](#installing-updating-and-removing).
-- **Helper.** A small program of xOS's own that holds nothing, and does
-  the reading of what a stranger made.
+- **Helper.** A small part of xOS's own that holds nothing at all, and
+  does the reading of what a stranger made. See
+  [Drivers and services](#drivers-and-services).
 - **An administrator's reach.** An administrator opening what is another
   person's. It is always recorded. See
   [An administrator's reach](#an-administrators-reach).
@@ -609,8 +610,8 @@ Display's, and the kernel writes on it only as a last resort.
   program does not have to notice. Anything that was halfway through comes
   back to the program as an ordinary error.
 - A driver that does not ship with xOS comes as a single signed file, as a
-  program does. Only an administrator can install one, because it goes into
-  `/System`.
+  program does. It is installed in `/Programs`, as a program is, and only
+  an administrator can install one. It is not listed in the launcher.
 - A driver installed this way is like any other driver: an ordinary program
   outside the kernel, holding only the capabilities its `Info` folder
   lists. Nothing installed is ever added to the kernel.
@@ -633,6 +634,10 @@ Display's, and the kernel writes on it only as a last resort.
   Filesystem tells Access when a file was last used, and tells Search
   what has changed. The library tells Access which files have a draft.
   Logging answers whether a program is verified.
+- A helper is a service of xOS's own that holds nothing at all. Supervisor
+  starts one when the service it belongs to asks, for one job, and it ends
+  when the job is done. A helper is how an xOS service reads what a
+  stranger made. A developer never makes one.
 
 The services are listed under
 [The folders of drivers and services](#the-folders-of-drivers-and-services).
@@ -732,6 +737,8 @@ How a program is given more:
   `Logs` folders of any program.
 - A pick of a folder that holds one of these places is given without
   it. `/` cannot be picked.
+- A program's `State`, or a folder inside it, is never picked for another
+  program. A single file in it can be.
 - A pick an administrator makes inside another person's folder lasts
   until the program closes, and is recorded as an administrator's reach.
   It is not kept in the list of recent files or in a saved state, and is
@@ -871,10 +878,12 @@ The Debugger:
 Programs that work together:
 
 - Two programs that are meant to work together can be connected, and only
-  by asking Access. There are two kinds:
+  by asking Access. There are three kinds:
   - a program and one of its own background services;
   - a program that extends what another program does. The two can be by
-    different authors.
+    different authors;
+  - a tool and the program that started it, for as long as the tool
+    runs.
 - Access makes the connection and then steps out. It does not carry the
   messages. This is how every connection that is asked for is made.
 - Each of the two still has to be given its own capabilities, and neither
@@ -1193,8 +1202,8 @@ What parking cannot do:
 - The saved state, the drafts, `Cache`, Access's record and xOS's own
   records about the program do not count toward that limit. There is still
   only one saved state for each program and person, and no versions of a
-  draft are kept. A program's own records have a limit of their own, which
-  Settings can change.
+  draft are kept. The saved state and a program's own records each have a
+  limit of their own, which Settings can change.
 - Drafts have a generous limit of their own. The library tells the
   person when it is reached, and a draft past it is not kept. Settings
   shows the limit and can change it.
@@ -1217,8 +1226,8 @@ What parking cannot do:
 - The last snapshot sent to a backup drive is freed last of all, and a
   notification says so, since the next backup then has to be sent whole.
 - A person's file that is deleted goes to `Deleted`, at the top of its
-  drive, whichever program deleted it. `Delete` in the Terminal sends a
-  file there too. It is kept there for 30 days and can be brought back.
+  drive, whichever program deleted it. `Delete Item` in the Terminal sends
+  a file there too. It is kept there for 30 days and can be brought back.
   Settings can change the time.
 - It goes to the folder of the person whose file it is, whoever deleted it.
   It is brought back to the place it came from, under another name where
@@ -1312,7 +1321,9 @@ What parking cannot do:
 - A program can open any file a person picks for it, whatever its type.
 - A program can put on a file it writes only a type its `Info` folder
   declares. Anything else it writes has the type `Data`, and opens in
-  Converter. Filesystem holds a program to this.
+  Converter. Filesystem holds a program to this. The rule covers the files
+  a program creates. A file that already exists keeps its type, whichever
+  program changes it.
 - The library tells a program the ending other systems use for a type,
   for when it sends a file out.
 - The first time a program is to open a type of file, xOS asks, even
@@ -2059,27 +2070,29 @@ What parking cannot do:
 - A program can ask Access to have another program started, and
   Supervisor starts it. Tools that start one another, as a build tool
   starts a compiler, have their place on xOS this way.
-- A program started by another is a tool. A tool has no window and does
-  not provide saving. It is handed one message as it starts, and answers
-  with one as it ends.
+- A program started by another is a tool. A tool has no window and does not
+  provide saving. It is handed its job as it starts, and gives its answer
+  as it ends. It is connected to its starter while it runs, so that it can
+  report as it goes.
 - A program names in its `Info` folder the programs it may start. An
   administrator is asked when the program is installed, as one of the
   things in the system prompt at install.
 - A program started by another counts with the one that started it: for
   the share of the processor, for memory and for parking. Activity shows
   it under that program.
-- A tool is lent, for that one run, the files its starter names from
-  among those the starter holds. That is the one case in which what a
+- A tool is lent, for that one run, the files and folders its starter names
+  from among those the starter holds. That is the one case in which what a
   program holds passes to another.
 - A tool ends when the program that started it ends. Several copies of a
   tool can run at once.
 - A program can close a tool or a background service that it started
   itself, and nothing else. It asks Access, and Supervisor ends it.
 - A program says in its own `Info` folder that it may be started as a tool,
-  and by which programs. Wherever one program names another, as a tool, a
-  starter, a background service or an extension, what was agreed holds for
-  that name and that signer together. A program that is only a tool is not
-  listed in the launcher.
+  and by which programs, or by any. An administrator can add a tool to a
+  program's list in Settings. Wherever one program names another, as a
+  tool, a starter, a background service or an extension, what was agreed
+  holds for that name and that signer together. A program that is only a
+  tool is not listed in the launcher.
 - A tool that reaches for a larger thing causes a system prompt at once,
   shown over its starter's window, and the prompt names both. Where the
   starter is a background service or a tool, or its window is not in front,
@@ -2156,9 +2169,10 @@ What parking cannot do:
   like one of xOS's own parts.
 - At a first install, the system prompt shows who signed the program and
   where the file came from.
-- Updates reads nothing of a file it has fetched before the signature
-  over the whole file has been checked. The fetching and the unpacking
-  are done by a helper that holds nothing, started fresh for each file.
+- Updates reads nothing of a file it has fetched before the signature over
+  the whole file has been checked. The fetching and the unpacking are done
+  by a helper that holds nothing, started fresh for each file. What is
+  fetched is held to a limit, and nothing is freed to make room for it.
 - When an update's `Info` folder asks for more than the program asked for
   before, the new things are asked about afresh. An update never widens
   what was agreed without a system prompt.
@@ -2265,9 +2279,11 @@ not asked of background services.
 - What a control was last set to, such as word wrap or the size of a
   window, is the program's own to remember. It is not a setting. The
   program keeps it in `Saves`.
-- Settings can be opened from inside any program. It then opens small,
-  on that program's page, over the program. Over a program that fills
-  the screen, such as a game, the program shows through.
+- Settings can be opened from inside any program. It then opens small, on
+  that program's page, over the program. Over a program that fills the
+  screen, such as a game, the program shows through. A program can show a
+  control that opens Settings at one named setting. A setting is changed in
+  Settings and nowhere else.
 - A setting that needs the program's own code, such as signing in to a
   mail account or choosing a controller's buttons, is done by the program
   while Settings is open over it. Settings draws it, from a description
@@ -2769,14 +2785,14 @@ xOS ships with these programs. They live in `/Programs` like any other:
   file. The path itself says which it is, so the command does not have to:
 
   ```
-  Copy "/Programs/This Program/" To "/Programs/Over Here/"
+  Copy Item "/Programs/This Program/" To "/Programs/Over Here/"
   ```
 
 - The first set of commands is as follows. `End Program` here is the
   command. The kernel's call of the same name is a different thing.
 
   ```
-  List Files       Copy               Move              Delete
+  List Files       Copy Item          Move Item         Delete Item
   Make Folder      Show File          Find Files
 
   List Programs    Install Program    Remove Program
@@ -2792,8 +2808,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   Restart          Shut Down
   ```
 
-- `Copy`, `Move` and `Delete` take a path, and the path says whether it
-  is a file or a folder.
+- `Copy Item`, `Move Item` and `Delete Item` take a path, and the path says
+  whether the item is a file or a folder.
 - Text pasted into the Terminal is shown, and waits for Enter before it
   runs.
 - The Terminal cannot write in a folder that only Access or Logging
@@ -2804,6 +2820,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   in `Deleted`, in `/System/State` or in a program's `State`, other than
   Accounts with the person, Updates with the program, and the Terminal,
   which is a named exception here too.
+- The Terminal's moving, copying or deleting of a person's folder is
+  recorded as a reach. A program is given a person's folder in its `State`
+  only where the folder was made for that program.
 
 ### Interface language
 
@@ -2995,9 +3014,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
   version of xOS that may be started rises then. From then on Repair starts
   from the current `/System`, and going back to the earlier xOS is done
   only from Recovery.
-- A driver installed later sits outside what xOS signs, replaces and
-  snapshots, so that an update to xOS does not drop it. The Browser, which
-  is updated on its own, has a list and a lowest version of its own.
+- A driver installed later sits in `/Programs`, outside what xOS signs,
+  replaces and snapshots, so that an update to xOS does not drop it. The
+  Browser, which is updated on its own, has a list and a lowest version of
+  its own.
 - Logging counts the days an update has run with no failure, Updates gives
   the word, and each part converts its own forms.
 - Rolling back further than the last update is done only from Recovery,
@@ -3084,8 +3104,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   signed in. The computer's own drive stays locked and out of reach.
 - With nobody signed in, Recovery runs a session that belongs to no person,
   in Taskbar. It counts as an administrator's only once the recovery key
-  has opened the drive. Accounts closes every program open in that session
-  before the key is asked for.
+  has opened the drive. When the key is asked for, that session is started
+  afresh: Accounts closes every program open in it, and what it set, copied
+  or connected is thrown away.
 - Recovery runs from memory, and keeps nothing when it is shut down.
 - With the key, Recovery opens the drive, and a person can:
   - set new passwords;
@@ -3135,6 +3156,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - The key file is locked with a passphrase unless the administrator
   switches that off. The installer asks for it and Recovery asks for it
   again. Someone who finds the drive then has the file and not the key.
+- Where the passphrase is switched off, the key passes through FAT
+  Filesystem in the open on its way to the drive. That is the one exception
+  to only Filesystem holding an open key.
 - A recovery key is made only by the installation it opens. Filesystem
   makes the first one, at the installer's asking, and writes it to the
   USB drive the installer was started from. That drive is then the

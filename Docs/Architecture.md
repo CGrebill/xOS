@@ -103,9 +103,10 @@ connects them only when a capability says it may.
   a program, Access connects the two, until Settings closes. The Debugger
   can be pointed at a program by an administrator, to watch it. And two
   programs that are meant to work together can be connected by Access: a
-  program and one of its own background services, or a program that extends
-  what another does. Access makes that connection as it makes any other,
-  and then steps out.
+  program and one of its own background services, a program that extends
+  what another does, or a tool and its starter for as long as the tool
+  runs. Access makes that connection as it makes any other, and then steps
+  out.
 
 A program begins with six capabilities and no others:
 
@@ -335,6 +336,7 @@ Does:
   known.
 - Starts a separate copy of Filesystem for each drive in xOS's format other
   than the system's.
+- Starts a helper when the service it belongs to asks, for one job.
 - Sends the notification when a driver or a service was restarted, itself
   included, and when a program crashed.
 - Records that a program started, ended or crashed.
@@ -373,11 +375,12 @@ Does:
   program's list of recent files.
 - Shows the window for picking a file on behalf of a program's
   background service, saying which one will receive what is picked.
-- Never gives a program a pick of anything in `/System` or in
-  `Deleted`, or of the `Data`, `Content`, `Info`, `Access` or `Logs` of
-  any program. A pick of a folder that holds one of these is given
-  without it. An administrator's pick inside another person's folder
-  lasts until the program closes.
+- Never gives a program a pick of anything in `/System` or in `Deleted`, or
+  of the `Data`, `Content`, `Info`, `Access` or `Logs` of any program. A
+  pick of a folder that holds one of these is given without it. An
+  administrator's pick inside another person's folder lasts until the
+  program closes. A program's `State` is never picked for another program
+  as a folder.
 - Has Display draw a privileged control when a program asks for one, so
   that the click on it is known to be the person's.
 - Keeps the record of who has been given what, inside each program's
@@ -470,7 +473,8 @@ Does:
 - Tells Updates which people have drafts or saves in a program that is
   about to be removed.
 - Keeps a reserve of the drive's space for xOS, and holds each program to
-  the limit on its `State` folder, on its drafts and on its records.
+  the limit on its `State` folder, on its drafts, on its saved state and on
+  its records.
 - Holds a program's `Content` folder to a limit of its own.
 - Frees space in a set order when it runs low: `Cache` folders, what is in
   `Deleted`, the oldest versions, then old snapshots. It frees a person's
@@ -855,6 +859,8 @@ Does:
 - Runs one piece of hardware each, as an ordinary program outside the
   kernel, holding only the capabilities its `Info` folder lists.
 - Lists in its `Info` folder the devices it runs, and is given no other.
+- Sits in `/Programs`, where it did not ship with xOS, and is installed and
+  removed as a program is.
 - Reports to Resources how much its device is being used.
 
 Does not:
@@ -873,20 +879,21 @@ the rest of xOS, all but the Browser, which is updated on its own.
   a file there counts as the person picking it. It shows what others have
   shared, the older versions of a file, and, to an administrator, the
   place named `All Users`. It shows `Deleted`, and brings a file back.
-- **Settings** shows and changes settings. It writes a service's
-  settings itself, in one file in that service's folder, and the service
-  checks what it reads. An action, such as a new password, goes through
-  the service that owns it. It shows each capability a
-  program has been given, where the person can keep it, revoke it or set
-  it to expire. An administrator makes a new recovery drive from it, or
-  a second copy of one. It can be opened over any program, on that
-  program's page. A person clears their `Deleted` from it, which is the
-  only way to delete for good. An administrator rolls xOS back from it,
-  and tests the passphrase of a recovery key.
+- **Settings** shows and changes settings. It writes a service's settings
+  itself, in one file in that service's folder, and the service checks what
+  it reads. An action, such as a new password, goes through the service
+  that owns it. It shows each capability a program has been given, where
+  the person can keep it, revoke it or set it to expire. An administrator
+  makes a new recovery drive from it, or a second copy of one. It can be
+  opened over any program, on that program's page, and a program can show a
+  control that opens it at one named setting. A person clears their
+  `Deleted` from it, which is the only way to delete for good. An
+  administrator rolls xOS back from it, and tests the passphrase of a
+  recovery key.
 - **Terminal** reaches everything but the folders only Access or Logging
   writes and the recovery key, and only administrators can use it. Its
-  `Delete` sends a file to `Deleted`. It can start an installed tool as a
-  command, and is the one program that can move or delete a person's
+  `Delete Item` sends a file to `Deleted`. It can start an installed tool
+  as a command, and is the one program that can move or delete a person's
   folder.
 - **Converter** turns an ending into a type and back, for files the person
   chooses and for files that arrive over the network. It is the only
@@ -962,11 +969,12 @@ Does not:
 Does:
 
 - Is a program started by another program, through Access, where the
-  starter's `Info` folder names it and an administrator agreed at
-  install. Its own `Info` folder says that it may be started as a tool,
-  and by which programs.
-- Is handed one message as it starts, and answers with one as it ends.
-- Is lent, for that one run, the files its starter names.
+  starter's `Info` folder names it and an administrator agreed at install.
+  Its own `Info` folder says that it may be started as a tool, and by which
+  programs, or by any.
+- Is handed its job as it starts, reports to its starter as it goes, and
+  gives its answer as it ends.
+- Is lent, for that one run, the files and folders its starter names.
 - Counts with its starter for the processor, memory and parking, and
   ends when its starter ends. Several copies can run at once.
 - Is closed by its starter, where the starter asks.
@@ -975,6 +983,29 @@ Does not:
 
 - Have a window, or provide saving.
 - Keep anything it was lent after the run.
+
+### A helper
+
+Does:
+
+- Reads what a stranger made, for one of xOS's services: a fetched
+  program file for Updates, or the inside of a file for Search.
+- Is started by Supervisor when that service asks, for one job, and ends
+  when the job is done.
+
+Does not:
+
+- Hold anything at all, the six capabilities of a program included.
+- Get made by a developer. It is xOS's own.
+
+### The four kinds, side by side
+
+| Kind | What it is for | Who has it started | How long it lives | What it holds |
+| --- | --- | --- | --- | --- |
+| Program | Something a person uses, with a window | The person | While it is open | Its own capabilities |
+| Background service | Work that goes on with no window | Its program, sign-in, or a time it set | As long as the work lasts | Its own, kept between runs |
+| Tool | One job done for another program | That program | One job | What it is lent, gone after |
+| Helper | Reading what a stranger made, for xOS | One of xOS's services | One job | Nothing |
 
 ### Recovery, Repair and the installer
 

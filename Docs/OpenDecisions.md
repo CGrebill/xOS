@@ -186,12 +186,6 @@ today, which the owner has not yet confirmed or changed.
   records, Logging's records, the Recovery file and the recovery key.
 - Whether an extra drive that stays in the computer is encrypted with a
   key of its own, and whether it carries people.
-- Whether the saved state has a limit, and whether what an update
-  fetches is held to one.
-- Whether a program's `State` can be picked as a folder for another
-  program.
-- Whether a recovery key with no passphrase, which passes through FAT
-  Filesystem in the open, is a stated exception.
 - The name of the file of settings that Settings writes in a service's
   folder.
 - Which subtypes each of the seven ordinary types holds.
@@ -214,16 +208,8 @@ today, which the owner has not yet confirmed or changed.
 
 ## Programs
 
-- How a setting is changed from inside a program.
-- Whether a tool can send messages while it runs, be lent a folder, and
-  be started by any program. By what route its messages travel.
-- Whether a program that changes a picked file keeps the file's type.
 - Showing the screen to a program. It has no way yet.
-- Whether a helper is a kind of its own, beside a program, a background
-  service and a tool.
-- Whether the Terminal's moving of a person's folder is recorded as a
-  reach, and whether a program is given such a folder only where it was
-  made for that program.
+
 - The format of a program file.
 - What an `Info` folder contains and how it is written, for a program,
   for a driver and for a service.
@@ -258,8 +244,9 @@ today, which the owner has not yet confirmed or changed.
   notification pane and the sign-in screen, and of windows and the parts
   interfaces are made of.
 - Keyboard shortcuts beyond the first set.
-- Whether the Terminal's commands that name no thing, such as `Lock` and
-  `Delete`, are a stated exception or are renamed.
+- The thing named by each of the Terminal's power commands, such as
+  `Lock` and `Restart`. `Copy Item`, `Move Item` and `Delete Item` are
+  decided.
 
 ### The two environments
 
@@ -285,8 +272,6 @@ today, which the owner has not yet confirmed or changed.
   Nothing says which parts start with it, where its keys come from, which
   key held at Starter starts it, or how it knows the person is an
   administrator without Accounts.
-- Where a driver installed later sits.
-- What Recovery's session leaves behind when the key is asked for.
 
 ## Building xOS
 

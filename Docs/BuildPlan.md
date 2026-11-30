@@ -736,10 +736,10 @@ files.
   service running at once.
 - A program having another started, through Access, and the one started
   counting with the one that started it.
-- Tools: a program started by another, handed one message and lent files
-  for one run. A program that extends another, run as one of its
-  background services. A program closing a tool or a background service
-  that it started, through Access.
+- Tools: a program started by another, connected to it for one run and lent
+  files and folders for that run. A program that extends another, run as
+  one of its background services. A program closing a tool or a background
+  service that it started, through Access.
 - The limit on how much a program's `State`, drafts and records can hold,
   and the drive space xOS reserves for itself.
 - A program's `Content` folder, for what it fetches for the whole
@@ -787,13 +787,17 @@ files.
 - A background service allowed not to show in the system tray.
 - Pasted text in the Terminal waiting for Enter, and the folders the
   Terminal cannot write in.
-- A driver installed later kept outside what xOS signs and replaces, and
-  the Browser's own list and lowest version.
+- A driver installed later kept in `/Programs`, outside what xOS signs and
+  replaces, and the Browser's own list and lowest version.
 - Converting the forms as the point of no return: the lowest version
   rising, and Repair starting from the current xOS afterwards.
 - Only an administrator rolling a program back, drafts never taken back,
   and each person told and offered back what was taken.
 - The Terminal starting an installed tool as a command.
+- A control in a program that opens Settings at one named setting.
+- A limit on the saved state and on what an update fetches. A program's
+  `State` never picked for another program. A picked file keeping its type
+  when a program changes it.
 - Filesystem telling whoever holds a folder when something in it changes.
 - A setting that is a text or a number, and a part of the saved state
   marked as left out.
@@ -830,7 +834,6 @@ network, in stage 13.
 - Where the notices of other people's work are shown.
 - What the signed form sets aside for xOS's second key, which is built in
   stage 12.
-- Where a driver installed later sits.
 
 **Done when.** A text file is written, saved and reopened. A program is
 installed from a program file, updated, and removed by deleting its folder,

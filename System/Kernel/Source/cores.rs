@@ -198,6 +198,10 @@ pub fn have_others_forget(map: u64) {
     }
     for core in others() {
         while core.asked_to_forget.load(Ordering::SeqCst) {
+            // Another core may be asking this one at this very moment, and
+            // waiting in its turn. Each heeds the other while it waits, or
+            // both would wait for ever.
+            forget_if_asked();
             core::hint::spin_loop();
         }
     }

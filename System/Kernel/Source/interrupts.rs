@@ -13,7 +13,7 @@
 use core::arch::{asm, global_asm};
 use core::sync::atomic::{AtomicU64, Ordering};
 
-use crate::{calls, failure, memory, programs, time};
+use crate::{calls, failure, last_resort, memory, programs, time};
 
 /// The number the kernel gives each core's timer, and the number an
 /// interrupt has when the controller raised it by mistake. The numbers
@@ -23,6 +23,11 @@ use crate::{calls, failure, memory, programs, time};
 pub const TIMER: u64 = 32;
 const BY_MISTAKE: u64 = 255;
 const A_CALL: u64 = 256;
+
+/// The numbers between, which the kernel gives to nothing so far. An
+/// interrupt that arrives with one of them is one nobody asked for.
+pub const FIRST_NOT_ASKED_FOR: u64 = 33;
+pub const LAST_NOT_ASKED_FOR: u64 = 254;
 
 /// The fault the processor raises when memory that was reached for is not
 /// in the map, and three that cannot be trusted to an ordinary stack: an
@@ -157,8 +162,8 @@ struct TableAt {
 
 unsafe extern "C" {
     /// The addresses of the pieces of code at the foot of this file: one
-    /// for each of the numbers 0 to 32, then one for `BY_MISTAKE`.
-    static interrupt_arrivals: [u64; 34];
+    /// for each number an interrupt can have.
+    static interrupt_arrivals: [u64; 256];
     /// The piece of code a program's call arrives at.
     static call_arrival: u8;
 }
@@ -189,10 +194,12 @@ pub unsafe fn begin() {
     };
     // Safety: the code at the foot of this file provides the list.
     let arrivals = unsafe { &*&raw const interrupt_arrivals };
-    for number in 0..=TIMER {
+    // Every number has somewhere to go. An interrupt with a number that
+    // had nowhere would be refused by the processor as a fault of whatever
+    // was running at that moment, which had nothing to do with it.
+    for number in 0..=BY_MISTAKE {
         fill(number, arrivals[number as usize]);
     }
-    fill(BY_MISTAKE, arrivals[33]);
 
     // Before each core had an interrupt controller of its own, a PC had one
     // older controller for the whole computer, and every PC still has it.
@@ -329,6 +336,7 @@ extern "sysv64" fn arrive(stopped: &mut Stopped) -> *mut Stopped {
         }
         A_CALL => calls::answer(stopped),
         BY_MISTAKE => stopped,
+        FIRST_NOT_ASKED_FOR..=LAST_NOT_ASKED_FOR => not_asked_for(stopped),
         // A core that has failed stops the others this way.
         CANNOT_BE_TURNED_AWAY if failure::under_way() => failure::rest_forever(),
         // The hardware reporting trouble is the kernel's to deal with,
@@ -337,6 +345,49 @@ extern "sysv64" fn arrive(stopped: &mut Stopped) -> *mut Stopped {
         CANNOT_BE_TURNED_AWAY | HARDWARE_FAULT => failure::fault(stopped),
         _ if stopped.was_a_program() => programs::fault(stopped),
         _ => failure::fault(stopped),
+    }
+}
+
+/// How many interrupts have arrived that nobody asked for, on every core
+/// together.
+static NOT_ASKED_FOR: AtomicU64 = AtomicU64::new(0);
+
+/// Where an interrupt that nobody asked for ends up. It is counted and
+/// turned away, and whatever was running goes on as it was.
+fn not_asked_for(stopped: &mut Stopped) -> *mut Stopped {
+    NOT_ASKED_FOR.fetch_add(1, Ordering::Relaxed);
+    // The controller keeps note of each interrupt it has passed on, a bit
+    // for each number, and passes on no other of that standing or lower
+    // until it is told the interrupt has been dealt with. It is told only
+    // if this one came through it, which the bit says.
+    if controller_is_known() {
+        let passed_on = read_controller(PASSED_ON + stopped.number / 32 * 0x10);
+        if passed_on & 1 << (stopped.number % 32) != 0 {
+            finished();
+        }
+    }
+    stopped
+}
+
+/// Writes on the last line of the screen how many interrupts have arrived
+/// that nobody asked for, if any have. Called once a second by whatever is
+/// rewriting the screen.
+pub fn show_not_asked_for() {
+    let count = NOT_ASKED_FOR.load(Ordering::Relaxed);
+    let lines = last_resort::lines();
+    if count != 0 && lines != 0 {
+        last_resort::write_line(lines - 1, format_args!("Interrupts nobody asked for: {count}"));
+    }
+}
+
+/// Sends the core this code is running on an interrupt of the given number,
+/// through its own controller. For the kernel's test of an interrupt nobody
+/// asked for.
+pub fn send_to_self(number: u64) {
+    // Bit 18 says the signal is for the core that sends it.
+    write_controller(SEND, 1 << 18 | number as u32);
+    while read_controller(SEND) & 1 << 12 != 0 {
+        core::hint::spin_loop();
     }
 }
 
@@ -371,6 +422,7 @@ static CONTROLLER: AtomicU64 = AtomicU64::new(0);
 /// The controller's registers, by how far each is from its start.
 const NAME: u64 = 0x20;
 const FINISHED: u64 = 0xB0;
+const PASSED_ON: u64 = 0x100;
 const BY_MISTAKE_AND_ON: u64 = 0xF0;
 const SEND: u64 = 0x300;
 const SEND_TO: u64 = 0x310;
@@ -558,6 +610,16 @@ arrival_with_detail 29
 arrival_with_detail 30
 arrival_without_detail 31
 arrival_without_detail 32
+
+# The numbers the kernel gives to nothing so far, 33 to 254, each have a
+# piece like the others. They are written out by counting.
+.altmacro
+.set number, 33
+.rept 222
+    arrival_without_detail %number
+    .set number, number + 1
+.endr
+
 arrival_without_detail 255
 
 interrupt_arrival:
@@ -638,18 +700,15 @@ interrupt_arrival_from_kernels_side:
 .balign 8
 .global interrupt_arrivals
 interrupt_arrivals:
-    .quad interrupt_arrival_0, interrupt_arrival_1, interrupt_arrival_2
-    .quad interrupt_arrival_3, interrupt_arrival_4, interrupt_arrival_5
-    .quad interrupt_arrival_6, interrupt_arrival_7, interrupt_arrival_8
-    .quad interrupt_arrival_9, interrupt_arrival_10, interrupt_arrival_11
-    .quad interrupt_arrival_12, interrupt_arrival_13, interrupt_arrival_14
-    .quad interrupt_arrival_15, interrupt_arrival_16, interrupt_arrival_17
-    .quad interrupt_arrival_18, interrupt_arrival_19, interrupt_arrival_20
-    .quad interrupt_arrival_21, interrupt_arrival_22, interrupt_arrival_23
-    .quad interrupt_arrival_24, interrupt_arrival_25, interrupt_arrival_26
-    .quad interrupt_arrival_27, interrupt_arrival_28, interrupt_arrival_29
-    .quad interrupt_arrival_30, interrupt_arrival_31, interrupt_arrival_32
-    .quad interrupt_arrival_255
+.macro address_of_arrival number
+    .quad interrupt_arrival_\number
+.endm
+.set number, 0
+.rept 256
+    address_of_arrival %number
+    .set number, number + 1
+.endr
+.noaltmacro
 .text
 "#,
     arrive = sym arrive,

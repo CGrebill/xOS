@@ -99,9 +99,19 @@ const PROGRAMS: &[Program] =
 /// that is not there.
 const REACHED_FOR_NOTHING: &str = "It reached for memory that is not there (page fault).";
 
-/// The test the kernel can be told to make of itself, as the test file
-/// names it: count for five seconds, then cause a fault on purpose.
+/// The tests the kernel can be told to make of itself, as the test file
+/// names them. Fault: count for five seconds, then cause a fault on
+/// purpose. Interrupt: count for three seconds, then send the last core an
+/// interrupt nobody asked for each second.
 const FAULT: &str = "Fault";
+const INTERRUPT: &str = "Interrupt";
+
+/// What the kernel writes on the last line of the screen, before the
+/// number, once an interrupt nobody asked for has arrived.
+const NOT_ASKED_FOR: &str = "Interrupts nobody asked for: ";
+
+/// The most threads the kernel lets one program have.
+const MOST_THREADS: u64 = 1024;
 
 const QEMU: &str = "qemu-system-x86_64";
 
@@ -150,6 +160,11 @@ const WHAT_HAPPENED: &str =
 const TIME_TO_START: Duration = Duration::from_secs(120);
 const TIME_LIMIT: Duration = Duration::from_secs(40);
 const LOOK_EVERY: Duration = Duration::from_millis(100);
+
+/// How soon a second picture is taken to check the first against, and the
+/// most pictures one look takes before it gives up waiting for two alike.
+const LOOK_AGAIN_AFTER: Duration = Duration::from_millis(30);
+const MOST_PICTURES_A_LOOK: usize = 6;
 
 /// How many seconds a test watches the cores count for, and how far the
 /// count may be from the workshop's own clock over that time.
@@ -246,7 +261,6 @@ impl Part {
         Ok(())
     }
 
-    /// Copies what building produced to its place on the drive.
     /// Where building puts the part. Rust names the folder after what the
     /// part was built for, which for xOS is the name of its description.
     fn built(&self) -> PathBuf {
@@ -254,6 +268,7 @@ impl Part {
         Path::new("Build").join(built_for).join("debug").join(self.file)
     }
 
+    /// Copies what building produced to its place on the drive.
     fn put_on_drive(&self, place: &str) -> Result<(), String> {
         let built = self.built();
         let place = Path::new(DRIVE).join(place);
@@ -265,8 +280,9 @@ impl Part {
     }
 }
 
-/// Builds every part of xOS and lays the drive out, with no test file and
-/// no programs.
+/// Builds the kernel and the starting piece and lays the drive out, with no
+/// test file and no programs. The library and the programs are built when
+/// programs are wanted; see `put_programs_on_drive`.
 fn build() -> Result<(), String> {
     KERNEL.build()?;
     STARTER.build()?;
@@ -366,11 +382,16 @@ fn start() -> Result<(), String> {
 fn test() -> Result<(), String> {
     counting(CORES)?;
     counting(1)?;
+    counting_with_the_library_alone()?;
     fault(CORES)?;
+    interrupt(CORES)?;
     sharing()?;
     spare_cores()?;
     levels()?;
+    in_use_with_one_thread()?;
+    other_with_one_thread()?;
     waiting()?;
+    thread_limit()?;
     the_wall()?;
     vector_registers()?;
     coming_and_going()?;
@@ -423,14 +444,30 @@ fn near(share: u64, wanted: u64) -> bool {
     share.abs_diff(wanted) <= 4
 }
 
+/// Whether a share of the processor is what it should be, to within the one
+/// hundredth that rounding can cost. For the shares that are small, or that
+/// a fault has been seen to get a little wrong.
+fn very_near(share: u64, wanted: u64) -> bool {
+    share.abs_diff(wanted) <= 1
+}
+
+/// Whether a small share of the processor is what it should be. A share
+/// that should be something is never right at nothing: `near` cannot tell
+/// a program that has a few hundredths from one that is given no time at
+/// all.
+fn small_share(share: u64, wanted: u64) -> bool {
+    share.abs_diff(wanted) <= 2 && (share > 0 || wanted == 0)
+}
+
 /// Runs xOS with the given programs and watches their lines until `right`
 /// is satisfied with them, and stays satisfied for a second and a half.
-/// `expected` says in words what that is.
+/// `expected` says in words what that is. `right` is shown every look at
+/// the lines, in order, so it can keep note of what came before.
 fn programs_test(
     title: &str,
     expected: &str,
     programs: &[Program],
-    right: impl Fn(&[Line]) -> bool,
+    right: impl FnMut(&[Line]) -> bool,
 ) -> Result<(), String> {
     programs_test_for(Duration::from_millis(1500), title, expected, programs, right)
 }
@@ -441,7 +478,7 @@ fn programs_test_for(
     title: &str,
     expected: &str,
     programs: &[Program],
-    right: impl Fn(&[Line]) -> bool,
+    mut right: impl FnMut(&[Line]) -> bool,
 ) -> Result<(), String> {
     println!("\nTest: {title}");
     let names: Vec<&str> = programs.iter().map(|(name, _, _)| *name).collect();
@@ -524,21 +561,98 @@ fn levels() -> Result<(), String> {
             matches!(lines, [Line::Running(part, 1), Line::Running(in_use, 100), Line::Running(first, 32), Line::Running(second, 32)]
                 if near(*part, one_core)
                     && near(*in_use, left * 9 / 10)
-                    && near(*first, left / 20)
-                    && near(*second, left / 20))
+                    && small_share(*first, left / 20)
+                    && small_share(*second, left / 20))
         },
     )
 }
 
-/// Tests that a program that waits uses none of the processor, and that a
-/// program that comes to its end is said to have ended.
+/// Tests that a level with one thread, which is on a core whenever it can
+/// be, has what the levels give it: the program in use keeps a whole core
+/// beside a busy program at the level below.
+fn in_use_with_one_thread() -> Result<(), String> {
+    // One thread can use one core and no more. That is less than the nine
+    // tenths its level may have, on any computer with two cores or more.
+    let in_use = (100 / CORES as u64).min(90);
+    programs_test(
+        "the program in use has one thread, and keeps a whole core beside a busy program.",
+        "In Use with one core's worth of the processor and Other with the rest",
+        &[("In Use", 2, "one_thread"), ("Other", 3, "few_threads")],
+        |lines| {
+            matches!(lines, [Line::Running(first, 1), Line::Running(second, 32)]
+                if very_near(*first, in_use) && very_near(*second, 100 - in_use))
+        },
+    )
+}
+
+/// The same from the other side: a program that is not the one in use, with
+/// one thread, has its tenth beside a busy program in use.
+fn other_with_one_thread() -> Result<(), String> {
+    // A tenth, or one core's worth where a core is less than a tenth.
+    let other = (100 / CORES as u64).min(10);
+    programs_test(
+        "a program not in use has one thread, and has its tenth beside a busy program in use.",
+        "In Use with nine tenths of the processor and Other with one tenth",
+        &[("In Use", 2, "many_threads"), ("Other", 3, "one_thread")],
+        |lines| {
+            matches!(lines, [Line::Running(first, 100), Line::Running(second, 1)]
+                if very_near(*first, 100 - other) && very_near(*second, other))
+        },
+    )
+}
+
+/// Tests that a program that waits uses none of the processor, that its
+/// wait lasts as long as it asked, and that a program that comes to its end
+/// is said to have ended.
 fn waiting() -> Result<(), String> {
     let one_core = 100 / CORES as u64;
+    // The program's line is first written a second after the kernel starts,
+    // and is rewritten each second. The program waits three seconds in all,
+    // so its line says it has ended about three seconds after the line was
+    // first seen. A wait that came back at once would end it at once.
+    let mut first_seen: Option<Instant> = None;
+    let mut ended_after: Option<Duration> = None;
+    let mut used_something = false;
     programs_test(
-        "a program waits, using nothing, and then ends.",
-        "Waiting ended, and One Thread with one core's worth of the processor",
+        "a program waits three seconds, using nothing, and then ends.",
+        "Waiting with none of the processor for three seconds and then ended, and One Thread with one core's worth",
         &[("Waiting", 3, "waiting"), ("One Thread", 3, "one_thread")],
-        |lines| matches!(lines, [Line::Ended, Line::Running(one, 1)] if near(*one, one_core)),
+        |lines| match lines {
+            [Line::Running(waiting, 1), Line::Running(_, 1)] => {
+                first_seen.get_or_insert_with(Instant::now);
+                used_something |= *waiting != 0;
+                false
+            }
+            [Line::Ended, Line::Running(one, 1)] => {
+                let after = *ended_after
+                    .get_or_insert_with(|| first_seen.map_or(Duration::ZERO, |seen| seen.elapsed()));
+                !used_something
+                    && after >= Duration::from_secs(2)
+                    && after <= Duration::from_millis(4500)
+                    && near(*one, one_core)
+            }
+            _ => false,
+        },
+    )
+}
+
+/// Tests that a program is told when a thread it asked for was not started.
+/// The program starts threads until it is told so, and then ends. It is to
+/// be seen with as many threads as a program may have, and then to end.
+fn thread_limit() -> Result<(), String> {
+    let mut was_full = false;
+    programs_test(
+        "a program asks for threads until it is told one was not started, then ends.",
+        "Thread Limit with as many threads as a program may have, and then ended",
+        &[("Thread Limit", 3, "thread_limit")],
+        |lines| match lines {
+            [Line::Running(_, threads)] => {
+                was_full |= *threads == MOST_THREADS;
+                false
+            }
+            [Line::Ended] => was_full,
+            _ => false,
+        },
     )
 }
 
@@ -547,6 +661,23 @@ fn waiting() -> Result<(), String> {
 fn counting(cores: usize) -> Result<(), String> {
     println!("\nTest: the kernel starts and counts seconds on {}.", how_many(cores));
     put_test_on_drive(None)?;
+    watch_counting(cores)
+}
+
+/// Tests that a First Programs file holding the library and no programs is
+/// taken as no programs: the cores count, as they do with no file at all.
+fn counting_with_the_library_alone() -> Result<(), String> {
+    println!("\nTest: handed the library and no programs, the cores count seconds.");
+    put_test_on_drive(None)?;
+    // QEMU reads the drive's folder a moment after it starts, so the file
+    // stays there until the test is over.
+    put_programs_on_drive(Some(&[]))?;
+    let result = watch_counting(CORES);
+    put_programs_on_drive(None)?;
+    result
+}
+
+fn watch_counting(cores: usize) -> Result<(), String> {
     let mut qemu = Running::start(cores)?;
     let failed = |seen: &[String]| {
         format!(
@@ -666,6 +797,78 @@ fn watch_fault(mut qemu: Running, cores: usize) -> Result<(), String> {
     }
 }
 
+/// Tests that an interrupt nobody asked for is counted and turned away, and
+/// harms nothing. The kernel is told to send its last core one each second.
+/// The count is to show on the last line and climb, and every core, the
+/// last one too, is to go on counting the seconds after it shows.
+fn interrupt(cores: usize) -> Result<(), String> {
+    println!("\nTest: the cores count, and go on counting through interrupts nobody asked for.");
+    // QEMU reads the drive's folder a moment after it starts, so the test
+    // file stays there until the test is over.
+    put_test_on_drive(Some(INTERRUPT))?;
+    let result = Running::start(cores).and_then(|qemu| watch_interrupts(qemu, cores));
+    put_test_on_drive(None)?;
+    result
+}
+
+fn watch_interrupts(mut qemu: Running, cores: usize) -> Result<(), String> {
+    // How many have to be counted, which is enough for the lowest and the
+    // highest number each to have arrived twice, and how many seconds every
+    // core has to go on counting after the first is shown.
+    const ENOUGH: u64 = 4;
+    const SECONDS_AFTER: u64 = 3;
+
+    let failed = |seen: &[String]| {
+        format!(
+            "Test failed. The cores should count, then the last line of the screen in QEMU should say \
+             \"{NOT_ASKED_FOR}\" and a number that climbs, with every core still counting. It showed:\n\n{}",
+            indented(seen)
+        )
+    };
+
+    let mut counting_alone_was_seen = false;
+    // What the last core had counted to when the count of interrupts was
+    // first shown.
+    let mut seconds_when_shown = None;
+    loop {
+        let seen = qemu.look()?;
+        // The count, if the last line holds it, and the screen without it.
+        let (count, rest) = match seen.split_last() {
+            Some((last, rest)) => match last.strip_prefix(NOT_ASKED_FOR).map(str::parse::<u64>) {
+                Some(Ok(count)) => (Some(count), rest),
+                Some(Err(_)) => return Err(failed(&seen)),
+                None => (None, &seen[..]),
+            },
+            None => (None, &seen[..]),
+        };
+        match (seconds_counted(rest, cores), count) {
+            (Some(_), None) if seconds_when_shown.is_none() => counting_alone_was_seen = true,
+            (Some(seconds), Some(count)) if counting_alone_was_seen => {
+                if seconds.iter().max().unwrap() - seconds.iter().min().unwrap() > 1 {
+                    return Err(failed(&seen));
+                }
+                let last_core = seconds[cores - 1];
+                let then = *seconds_when_shown.get_or_insert(last_core);
+                if count >= ENOUGH && last_core >= then + SECONDS_AFTER {
+                    println!(
+                        "Passed. The cores went on counting, and the screen showed this and nothing else:\n\n{}",
+                        indented(&seen)
+                    );
+                    return Ok(());
+                }
+            }
+            // Before the kernel has written anything the screen holds the
+            // firmware's writing. Once counting has been seen, anything
+            // else is a failure.
+            _ if counting_alone_was_seen => return Err(failed(&seen)),
+            _ => {}
+        }
+        if qemu.out_of_time() {
+            return Err(failed(&seen));
+        }
+    }
+}
+
 /// If the screen shows the kernel's first line, then one line for each core
 /// counting seconds, and nothing else, this gives each core's count.
 fn seconds_counted(lines: &[String], cores: usize) -> Option<Vec<u64>> {
@@ -734,9 +937,17 @@ impl Running {
     }
 
     /// Waits a moment, then reads what the screen shows.
+    ///
+    /// A picture can catch the kernel part-way through writing: a letter
+    /// half drawn, or a line half rewritten. So a reading is trusted only
+    /// when two pictures in a row, a moment apart, read the same. If the
+    /// screen will not hold still for that, the last reading is given as it
+    /// is.
     fn look(&mut self) -> Result<Vec<String>, String> {
+        let mut before: Option<Vec<String>> = None;
+        let mut pictures = 0;
         loop {
-            thread::sleep(LOOK_EVERY);
+            thread::sleep(if before.is_some() { LOOK_AGAIN_AFTER } else { LOOK_EVERY });
             match screen::take_picture(Path::new(MONITOR), Path::new(PICTURE)) {
                 // Anything in the strips at the edges of the screen, where
                 // no letter fits, shows the screen was not cleared.
@@ -745,6 +956,11 @@ impl Running {
                 }
                 Ok(picture) => {
                     let lines = picture.read();
+                    pictures += 1;
+                    if before.as_ref() != Some(&lines) && pictures < MOST_PICTURES_A_LOOK {
+                        before = Some(lines);
+                        continue;
+                    }
                     // The kernel writes one of two lines at the top of the
                     // screen: that it has started, or that it has stopped.
                     let kernels = lines.first().is_some_and(|first| first == FIRST_LINE || first == STOPPED);
@@ -935,15 +1151,27 @@ fn vector_registers() -> Result<(), String> {
     )
 }
 
-/// Tests that a thread that ends gives back all it took. The program starts
-/// and ends threads without stopping. A kernel that kept anything each time
-/// would run out of memory and stop within a moment.
+/// Tests that a thread that ends gives back all it took, and that the time
+/// the kernel spends starting and ending a program's threads is counted as
+/// that program's. The program starts and ends threads without stopping,
+/// beside a program that wants every core. A kernel that kept anything each
+/// time would run out of memory and stop within a moment. A kernel that
+/// counted its own time to nobody would show the two with less than the
+/// whole processor between them.
 fn coming_and_going() -> Result<(), String> {
     programs_test_for(
         Duration::from_secs(8),
-        "a program starts and ends threads without stopping.",
-        "Coming And Going still running after eight seconds, beside One Thread",
-        &[("Coming And Going", 3, "coming_and_going"), ("One Thread", 3, "one_thread")],
-        |lines| matches!(lines, [Line::Running(_, _), Line::Running(one, 1)] if near(*one, 100 / CORES as u64)),
+        "a program starts and ends threads without stopping, and the kernel's time over it is counted.",
+        "Coming And Going with no more than half of the processor, and Few Threads with all the rest, for eight seconds",
+        &[("Coming And Going", 3, "coming_and_going"), ("Few Threads", 3, "few_threads")],
+        |lines| {
+            // The program cannot always keep its half of many cores busy,
+            // and what it leaves is rightly the other's. So it is to have
+            // no more than half, and the two are to have the whole
+            // processor between them, to within the hundredth or two that
+            // rounding and an uneven second can cost.
+            matches!(lines, [Line::Running(coming, _), Line::Running(few, 32)]
+                if *coming <= 52 && coming + few >= 98)
+        },
     )
 }

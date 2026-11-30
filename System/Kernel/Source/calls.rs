@@ -11,8 +11,9 @@
 //! ```text
 //! 1  Start Thread    starts another thread of the program. It begins at
 //!                    the address in rdi, with rsi and rdx handed to it.
-//!                    The answer is 0 if it was started and 1 if the
-//!                    program has as many threads as it may.
+//!                    The answer is 0 if it was started and 1 if it was
+//!                    not: the program has as many threads as it may, or
+//!                    has already ended or been stopped.
 //! 2  End Thread      ends the thread that asks.
 //! 3  End Program     ends the whole program that asks.
 //! 4  Wait            rests the thread that asks, for the number of

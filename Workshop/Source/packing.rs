@@ -128,10 +128,11 @@ pub fn convert(elf: &[u8], kind: u64) -> Result<Vec<u8>, String> {
                 // Each entry: where the place is, the kind of adjustment,
                 // and the address the place is to hold. The list is in the
                 // program's memory, so it is found through the pieces.
-                let entry = list - start + index * size_of_entry;
-                let place = in_pieces(&pieces, entry, 8)? - start;
+                let outside = || "The file Rust's tools produced lists its addresses outside itself.".to_string();
+                let entry = list.checked_sub(start).ok_or_else(outside)? + index * size_of_entry;
+                let place = in_pieces(&pieces, entry, 8)?.checked_sub(start).ok_or_else(outside)?;
                 let kind = in_pieces(&pieces, entry + 8, 8)? & 0xFFFF_FFFF;
-                let address = in_pieces(&pieces, entry + 16, 8)? - start;
+                let address = in_pieces(&pieces, entry + 16, 8)?.checked_sub(start).ok_or_else(outside)?;
                 if kind != 8 {
                     return Err(wrong("needs an address adjusted in a way xOS does not do"));
                 }
@@ -213,7 +214,9 @@ pub fn pack(programs: &[(&str, u64, Vec<u8>)]) -> Result<Vec<u8>, String> {
 
 /// A stretch of a file.
 fn part(file: &[u8], start: u64, size: u64) -> Result<&[u8], String> {
-    file.get(start as usize..(start + size) as usize)
+    start
+        .checked_add(size)
+        .and_then(|end| file.get(start as usize..end as usize))
         .ok_or_else(|| "The file Rust's tools produced is cut short.".to_string())
 }
 

@@ -59,14 +59,15 @@ fn offers() -> &'static Offers {
 }
 
 /// Starts another thread of this program, which runs `thread` and ends when
-/// it comes back.
-pub fn start_thread(thread: fn()) {
+/// it comes back. Says whether the thread was started: it is not when the
+/// program already has as many threads as it may.
+pub fn start_thread(thread: fn()) -> bool {
     extern "sysv64" fn begin(thread: u64) {
         // Safety: `start_thread` passed a `fn()` as this number.
         let thread: fn() = unsafe { core::mem::transmute(thread as usize) };
         thread();
     }
-    (offers().start_thread)(begin, thread as usize as u64);
+    (offers().start_thread)(begin, thread as usize as u64)
 }
 
 /// Ends the thread that calls this.

@@ -263,6 +263,8 @@ What follows from it:
   come packed together in the First Programs file. Each thing in it has a
   name, of up to 64 characters, and a level. The library is marked by
   having no level.
+- A First Programs file that holds the library and no programs gives the
+  kernel no programs to run, the same as no file.
 - Starter hands the kernel the name in the test file, and the First
   Programs file whole.
 - Starter also hands the kernel the screen, the list of memory that is
@@ -389,6 +391,7 @@ Once xOS has its own filesystem:
   splitting itself up.
 - Shares matter only when there is not enough to go round. A core that
   would otherwise sit idle goes to whoever can use it.
+- No processor time is counted to nothing.
 - When the program the person is using and everything else both want more
   than there is, everything else has one tenth of what the parts of xOS
   itself leave, shared equally, and the program in use has the rest.
@@ -550,6 +553,9 @@ Display's, and the kernel writes on it only as a last resort.
 - A program's line is the one that matches its place in the First Programs
   file, and the name on it is the name the file gives. A program that has
   ended or been stopped keeps its line.
+- An interrupt that nothing asked for is turned away, and whatever was
+  running goes on unharmed. Once one has arrived, the last line of the
+  screen says how many have.
 
 ### When the kernel fails
 
@@ -580,11 +586,13 @@ Display's, and the kernel writes on it only as a last resort.
 
 ### Testing itself
 
-- The kernel can be told, as it starts, to make a test of itself. The one
-  test so far is named Fault: the cores count for five seconds, and then
-  the kernel causes a fault on purpose.
-- The Fault test is made only when the kernel is handed no programs to
-  run.
+- The kernel can be told, as it starts, to make a test of itself. There
+  are two tests so far:
+  - Fault: the cores count for five seconds, and then the kernel causes a
+    fault on purpose;
+  - Interrupt: the cores count for three seconds, and then the last core
+    sends itself an interrupt nobody asked for, once a second.
+- A test is made only when the kernel is handed no programs to run.
 - A test file that names a test the kernel does not know stops the kernel,
   with a message.
 
@@ -3466,24 +3474,36 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - An automatic test learns what xOS said by looking at the screen. The
   Workshop takes a picture of QEMU's screen ten times a second and reads
   the letters off it, by matching them against the kernel's own letters.
-- `cargo test-xos` makes ten tests, starting QEMU afresh for each:
+- `cargo test-xos` makes fifteen tests, starting QEMU afresh for each:
   1. the kernel starts and four cores count the seconds, in step with the
      clock;
   2. the same with one core;
-  3. the cores count, and then the kernel causes a fault on purpose and
+  3. handed the library and no programs, the cores count as they do with
+     no programs at all;
+  4. the cores count, and then the kernel causes a fault on purpose and
      says what happened and where;
-  4. two programs share the processor equally though one has three times
+  5. the cores count, and go on counting while the last of them is sent
+     interrupts nobody asked for, which the last line counts;
+  6. two programs share the processor equally though one has three times
      the threads, and a third crashes without harm to them;
-  5. a program with one thread has one core, and the cores it cannot use
+  7. a program with one thread has one core, and the cores it cannot use
      go to a program that can;
-  6. the three levels: a part of xOS first, then nine tenths to the program
+  8. the three levels: a part of xOS first, then nine tenths to the program
      in use and one tenth to the rest;
-  7. a program waits, using nothing, and then ends;
-  8. ten programs each try something forbidden and are stopped, and seven
-     others beside them are left unharmed;
-  9. eight threads each keep a number of their own in the vector registers,
-     beside a program that wants every core;
-  10. a program starts and ends threads without stopping.
+  9. the program in use, with one thread, keeps a whole core beside a busy
+     program;
+  10. a program not in use, with one thread, has its tenth beside a busy
+      program in use;
+  11. a program waits for three seconds, using nothing, and then ends;
+  12. a program asks for threads until it is told one was not started, and
+      then ends;
+  13. ten programs each try something forbidden and are stopped, and seven
+      others beside them are left unharmed;
+  14. eight threads each keep a number of their own in the vector
+      registers, beside a program that wants every core;
+  15. a program starts and ends threads without stopping, beside a program
+      that wants every core: it has no more than half of the processor,
+      and the two have all of it between them.
 - The test programs are:
 
   ```
@@ -3494,6 +3514,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
       Few Threads/         32 threads, each using all the time it is given
       Many Threads/        100 threads, each using all the time it is given
       One Thread/          one thread using all the time it is given
+      Thread Limit/        starts threads that only wait, until it is told
+                           one was not started, then ends
       Trespass/            fifteen programs, one for each thing a program
                            must not be able to do, or to harm the kernel by
                            doing

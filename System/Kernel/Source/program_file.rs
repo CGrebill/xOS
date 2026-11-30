@@ -132,8 +132,10 @@ impl<'a> ProgramFile<'a> {
             next_free = end.div_ceil(PAGE) * PAGE;
         }
 
-        // Each place that holds an address lies wholly inside a piece, and
-        // the address it holds is inside the program.
+        // Each place that holds an address lies wholly inside a piece. The
+        // address it holds is not checked. It is the program's own affair:
+        // a program with an address that leads outside itself reaches for
+        // memory it does not have, and is stopped like any other that does.
         for index in 0..program.addresses {
             let place = program.address(index);
             let inside = (0..program.pieces).any(|index| {

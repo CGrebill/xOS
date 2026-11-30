@@ -58,6 +58,12 @@ struct Schedule {
 
 // Safety: everything the schedule points to is reached only while the
 // schedule is held.
+//
+// A program is reached through its address each time, and never through a
+// reference that is kept. Rust takes a reference that may change something
+// to be the only way to it for as long as the reference lasts, and here a
+// program is come to by many ways: from the list of programs, and from each
+// of its threads.
 unsafe impl Send for Schedule {}
 
 static SCHEDULE: Lock<Schedule> = Lock::new(Schedule {
@@ -128,7 +134,10 @@ pub fn begin(first_programs: &[u8]) {
         schedule.programs[count] = program;
         schedule.count += 1;
     }
-    HAS_PROGRAMS.store(true, Ordering::Release);
+    // A file that holds the library and no programs gives the kernel no
+    // programs to run, just as no file does.
+    let count = SCHEDULE.hold().count;
+    HAS_PROGRAMS.store(count > 0, Ordering::Release);
 }
 
 /// Puts a thread at the end of its program's line of threads ready to run.
@@ -136,14 +145,14 @@ pub fn make_ready(thread: *mut Thread) {
     // Safety: a thread and its program stay where they are while either is
     // in use, and whoever calls this has the thread to itself.
     unsafe {
-        let program = &mut *(*thread).program;
+        let program = (*thread).program;
         (*thread).next = core::ptr::null_mut();
-        if program.last_ready.is_null() {
-            program.first_ready = thread;
+        if (*program).last_ready.is_null() {
+            (*program).first_ready = thread;
         } else {
-            (*program.last_ready).next = thread;
+            (*(*program).last_ready).next = thread;
         }
-        program.last_ready = thread;
+        (*program).last_ready = thread;
     }
 }
 
@@ -183,6 +192,11 @@ pub fn leave(stopped: &mut Stopped, leaving: Leaving) -> *mut Stopped {
     let core = cores::this();
     let mut schedule = SCHEDULE.hold();
     schedule.read_clock();
+    // The moment the core changes hands. What was running has had the core
+    // up to now, and what runs next has it from now, so that the time the
+    // kernel takes over the change is counted too, and no time is counted
+    // to nothing.
+    let now = time::count();
 
     // A thread that ended on this core last time was still standing on its
     // stack then. By now the core has moved off it.
@@ -198,21 +212,21 @@ pub fn leave(stopped: &mut Stopped, leaving: Leaving) -> *mut Stopped {
         // Safety: the schedule is held, and this thread was running here.
         unsafe {
             (*thread).stopped = stopped;
-            let program = &mut *(*thread).program;
+            let program = (*thread).program;
 
             // The time since the core was given the thread is the thread's
             // program's.
-            let used = time::counts_since(core.given_at());
-            program.used += used;
-            program.used_this_second += used;
-            schedule.used_by_level[program.level] += used;
+            let used = now.wrapping_sub(core.given_at()) as u32 as u64;
+            (*program).used += used;
+            (*program).used_this_second += used;
+            schedule.used_by_level[(*program).level] += used;
 
             let leaving = match leaving {
                 // A thread whose program was ended by another of its
                 // threads, on another core, ends when it next comes here.
-                _ if program.state != State::Running => Leaving::EndThread,
+                _ if (*program).state != State::Running => Leaving::EndThread,
                 Leaving::EndProgram(state) => {
-                    program.state = state;
+                    (*program).state = state;
                     schedule.end_threads_of(program);
                     Leaving::EndThread
                 }
@@ -240,7 +254,7 @@ pub fn leave(stopped: &mut Stopped, leaving: Leaving) -> *mut Stopped {
     schedule.show();
 
     let next = schedule.choose();
-    core.note_given(time::count());
+    core.note_given(now);
     if next.is_null() {
         // Nothing wants the core. It goes back to resting, on the kernel's
         // own map, so that no program's map is in use by a core that is
@@ -266,10 +280,10 @@ impl Schedule {
         self.clock_before = now;
     }
 
-    fn programs(&self) -> impl Iterator<Item = &'static mut Program> + use<> {
+    /// The address of each program.
+    fn programs(&self) -> impl Iterator<Item = *mut Program> + use<> {
         let programs = self.programs;
-        // Safety: the schedule is held, so nothing else has the programs.
-        (0..self.count).map(move |index| unsafe { &mut *programs[index] })
+        (0..self.count).map(move |index| programs[index])
     }
 
     /// Chooses the thread that most deserves a core, and takes it out of
@@ -285,51 +299,63 @@ impl Schedule {
                 (Some(two), Some(three)) => {
                     if self.used_by_level[2] <= self.used_by_level[3] * LEVEL_2_PARTS { two } else { three }
                 }
-                // Only one wants time, and has all of it. The other is not
-                // owed for the time it did not want.
+                // Only one has a thread waiting for a core, and has this
+                // one. The other is not owed for ever for time it did not
+                // want: it is counted as no more than a second of level 2's
+                // time behind.
+                //
+                // It is not counted as level with the first, though it may
+                // have been asleep all along. It may equally have every
+                // thread it has on a core at this moment, using less than
+                // its share. Counted as level, the turn it is having would
+                // put it ahead when that turn ends, and it would lose its
+                // core each time to a level that has had more.
                 (Some(two), None) => {
-                    self.used_by_level[3] = self.used_by_level[3].max(self.used_by_level[2] / LEVEL_2_PARTS);
+                    let least_allowed = self.used_by_level[2].saturating_sub(time::counts_a_second()) / LEVEL_2_PARTS;
+                    self.used_by_level[3] = self.used_by_level[3].max(least_allowed);
                     two
                 }
                 (None, Some(three)) => {
-                    self.used_by_level[2] = self.used_by_level[2].max(self.used_by_level[3] * LEVEL_2_PARTS);
+                    let least_allowed =
+                        (self.used_by_level[3] * LEVEL_2_PARTS).saturating_sub(time::counts_a_second());
+                    self.used_by_level[2] = self.used_by_level[2].max(least_allowed);
                     three
                 }
                 (None, None) => return core::ptr::null_mut(),
             }
         };
-        let thread = program.first_ready;
         // Safety: the schedule is held, and the program has a thread ready.
         unsafe {
-            program.first_ready = (*thread).next;
-            if program.first_ready.is_null() {
-                program.last_ready = core::ptr::null_mut();
+            let thread = (*program).first_ready;
+            (*program).first_ready = (*thread).next;
+            if (*program).first_ready.is_null() {
+                (*program).last_ready = core::ptr::null_mut();
             }
             (*thread).next = core::ptr::null_mut();
+            thread
         }
-        thread
     }
 
     /// Of the programs at a level that have a thread ready, the one that
     /// has had the least time.
-    fn least_used(&mut self, level: usize) -> Option<&'static mut Program> {
+    fn least_used(&mut self, level: usize) -> Option<*mut Program> {
+        // Safety, for all of this: the schedule is held, so nothing else
+        // has the programs.
+        let running_at_level =
+            |program: &*mut Program| unsafe { (**program).level == level && (**program).state == State::Running };
         // A program that could not use its share is not owed it for ever.
         // None is counted as more than a second behind the one that has
         // had the most.
-        let most = self
-            .programs()
-            .filter(|program| program.level == level && program.state == State::Running)
-            .map(|program| program.used)
-            .max()?;
+        let most = self.programs().filter(running_at_level).map(|program| unsafe { (*program).used }).max()?;
         let least_allowed = most.saturating_sub(time::counts_a_second());
         self.programs()
-            .filter(|program| program.level == level && program.state == State::Running)
-            .filter(|program| !program.first_ready.is_null())
-            .map(|program| {
-                program.used = program.used.max(least_allowed);
+            .filter(running_at_level)
+            .filter(|program| unsafe { !(**program).first_ready.is_null() })
+            .map(|program| unsafe {
+                (*program).used = (*program).used.max(least_allowed);
                 program
             })
-            .min_by_key(|program| program.used)
+            .min_by_key(|program| unsafe { (**program).used })
     }
 
     /// Makes ready the waiting threads whose time has come.
@@ -356,9 +382,14 @@ impl Schedule {
     /// Ends every thread of a program that is not running on a core: those
     /// ready to run and those waiting. The ones running on a core end when
     /// they next come to the kernel.
-    fn end_threads_of(&mut self, program: &mut Program) {
-        let mut thread = core::mem::replace(&mut program.first_ready, core::ptr::null_mut());
-        program.last_ready = core::ptr::null_mut();
+    fn end_threads_of(&mut self, program: *mut Program) {
+        // Safety: the schedule is held.
+        let mut thread = unsafe {
+            let first = (*program).first_ready;
+            (*program).first_ready = core::ptr::null_mut();
+            (*program).last_ready = core::ptr::null_mut();
+            first
+        };
         while !thread.is_null() {
             // Safety: the schedule is held.
             let next = unsafe { (*thread).next };
@@ -372,7 +403,7 @@ impl Schedule {
             // Safety: the schedule is held.
             unsafe {
                 let next = (*thread).next;
-                if (*thread).program == program as *mut Program {
+                if (*thread).program == program {
                     self.finish(thread);
                 } else {
                     (*thread).next = still_waiting;
@@ -390,16 +421,16 @@ impl Schedule {
     fn finish(&mut self, thread: *mut Thread) {
         // Safety: the schedule is held, and no core is on the thread.
         unsafe {
-            let program = &mut *(*thread).program;
-            program.thread_has_ended(&*thread);
-            if program.threads == 0 {
+            let program = (*thread).program;
+            (*program).thread_has_ended(&*thread);
+            if (*program).threads == 0 {
                 // A program whose last thread ended has ended, if nothing
                 // else was said of it first.
-                if program.state == State::Running {
-                    program.state = State::Ended;
+                if (*program).state == State::Running {
+                    (*program).state = State::Ended;
                 }
-                memory::take_back_map(program.map);
-                program.map = 0;
+                memory::take_back_map((*program).map);
+                (*program).map = 0;
             }
         }
         self.keep_spare_stack(thread);
@@ -430,10 +461,15 @@ impl Schedule {
         let all = time::counts_a_second() * (second - self.second_shown) * cores::count() as u64;
         self.second_shown = second;
         for program in self.programs() {
-            let hundredths = (program.used_this_second * 100 + all / 2) / all;
-            program.used_this_second = 0;
-            last_resort::write_line(program.line, format_args!("{}", Line { program, hundredths }));
+            // Safety: the schedule is held, so nothing else has the program.
+            unsafe {
+                let hundredths = ((*program).used_this_second * 100 + all / 2) / all;
+                (*program).used_this_second = 0;
+                let line = Line { program: &*program, hundredths };
+                last_resort::write_line((*program).line, format_args!("{line}"));
+            }
         }
+        crate::interrupts::show_not_asked_for();
     }
 }
 

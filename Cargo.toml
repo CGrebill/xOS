@@ -11,6 +11,7 @@ members = [
     "Tests/Few Threads",
     "Tests/Many Threads",
     "Tests/One Thread",
+    "Tests/Thread Limit",
     "Tests/Trespass",
     "Tests/Vectors",
     "Tests/Waiting",

@@ -65,11 +65,19 @@ impl<'a> FirstPrograms<'a> {
         if HEADER.checked_add(programs.entries.checked_mul(ENTRY)?)? > file.len() as u64 {
             return None;
         }
+        let mut libraries = 0;
         for index in 0..programs.entries {
             let entry = programs.entry_unchecked(index)?;
             if entry.name.is_empty() || entry.level > 3 {
                 return None;
             }
+            if entry.level == THE_LIBRARY {
+                libraries += 1;
+            }
+        }
+        // There is one library. A file with two does not say which is meant.
+        if libraries > 1 {
+            return None;
         }
         Some(programs)
     }

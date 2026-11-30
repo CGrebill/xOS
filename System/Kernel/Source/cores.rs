@@ -151,10 +151,14 @@ static ALL_STARTED: AtomicBool = AtomicBool::new(false);
 /// The tests the kernel can be told to make of itself.
 const NO_TEST: u8 = 0;
 const FAULT: u8 = 1;
+const INTERRUPT: u8 = 2;
 static TEST: AtomicU8 = AtomicU8::new(NO_TEST);
 
-/// How many seconds the cores count before the test of a fault causes one.
+/// How many seconds the cores count before the test of a fault causes one,
+/// and before the test of an interrupt nobody asked for starts sending
+/// them.
 const SECONDS_BEFORE_FAULT: u64 = 5;
+const SECONDS_BEFORE_INTERRUPTS: u64 = 3;
 
 /// Gives the first core its own things, so that from here on the kernel can
 /// deal with a fault and say which core it happened on.
@@ -231,6 +235,7 @@ pub fn choose_test(name: &[u8]) {
     let test = match name {
         b"" => NO_TEST,
         b"Fault" => FAULT,
+        b"Interrupt" => INTERRUPT,
         _ => panic!("The test file on the drive names a test the kernel does not know."),
     };
     TEST.store(test, Ordering::Relaxed);
@@ -382,6 +387,18 @@ pub fn a_second_has_passed(core: &Core, seconds: u64) {
     // screen to itself. A kernel that waited for the screen before saying
     // what happened would then wait for ever.
     let is_last = core.number == COUNT.load(Ordering::Acquire);
+    if is_last {
+        interrupts::show_not_asked_for();
+    }
+
+    // The test of an interrupt nobody asked for: each second, the last core
+    // sends itself one, by turns the lowest and the highest of the numbers
+    // the kernel gives to nothing. The cores are to go on counting.
+    if TEST.load(Ordering::Relaxed) == INTERRUPT && is_last && seconds >= SECONDS_BEFORE_INTERRUPTS {
+        let number = if seconds % 2 == 1 { interrupts::FIRST_NOT_ASKED_FOR } else { interrupts::LAST_NOT_ASKED_FOR };
+        interrupts::send_to_self(number);
+    }
+
     if TEST.load(Ordering::Relaxed) == FAULT && is_last && seconds >= SECONDS_BEFORE_FAULT {
         let _screen = last_resort::hold();
         // Safety: there is none. Nothing is at this address, which is the

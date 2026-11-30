@@ -87,6 +87,11 @@ settled before that stage begins.
 - What Starter does with a file that is there but cannot be read. As first
   built, an unreadable kernel or First Programs file stops it with a
   message, and an unreadable test file is taken as no test.
+- What Starter does when the firmware will not hand the computer over. As
+  first built it says so through the firmware's own services, which by
+  then may no longer be there to say it.
+- What Starter says when its own code fails. As first built it says
+  nothing, and stops.
 
 ## Kernel
 
@@ -122,9 +127,16 @@ settled before that stage begins.
   they have all the time they ask for, so that one of them wanting every
   core would leave nothing for anything else.
 - Whether a program that did not use its share is owed it later. As first
-  built it is not, beyond one second's worth.
+  built it is not, beyond one second's worth. The same holds between the
+  program in use and everything else, counted in the program in use's
+  time, so that everything else is owed a ninth of a second's worth at
+  most.
 - How long a thread runs before the kernel looks again at who should have
   the core. As first built it is a hundredth of a second.
+- Whose time the kernel's own work is, when it moves a core from one
+  thread to the next. As first built it is counted to the program that
+  runs next. That is most often the program that kept the kernel busy, as
+  one that starts and ends threads without stopping does, and not always.
 
 ### Programs and the kernel
 
@@ -139,19 +151,30 @@ settled before that stage begins.
   be. It has what its file lays out, and a stack of 64 kilobytes for each
   thread, all of it handed over when the program or the thread starts.
 - Whether a program is told when a thread it asked for was not started. As
-  first built the kernel answers, and the library does not pass the answer
-  on, so a program that has as many threads as it may is not told.
+  first built it is told: the kernel answers, and the library passes the
+  answer on.
 - What a program shows when it notices for itself that it cannot go on. As
   first built it ends, and its line says "ended."
 - What the kernel does when the First Programs file, the library in it or
   a program in it is damaged, or when the file holds more programs than
   the kernel can run. As first built it stops, with a message that says
-  which.
+  which. A file that holds two libraries counts as damaged.
+- What the kernel does with a second fault during a first (double fault)
+  that arrives while a program is running. As first built it stops that
+  program, as the outline says of any fault in a program. It always means
+  that the kernel's own handling of the first fault failed.
 
 ### What the kernel writes on the screen
 
 - The wording of the line that says how many cores are not shown. As first
   built it is "And 9 more cores."
+- The wording of the line that says how many interrupts nobody asked for
+  have arrived. As first built it is "Interrupts nobody asked for: 3",
+  which the owner was shown as an example.
+- What gives way when the last line of the screen is wanted twice over: by
+  the count of interrupts nobody asked for, and by a program's line or the
+  line that says how many cores are not shown. As first built, whichever
+  was written last stays.
 - The wording of what the kernel says of a program it stopped, for each
   kind of fault other than the one the outline shows, and for each thing a
   program can wrongly ask of the kernel. The words as first built are in
@@ -295,6 +318,12 @@ settled before that stage begins.
 
 - Whether xOS is built in the form meant for speed. As first built every
   part is built in the form meant for finding mistakes.
+
+### The Workshop
+
+- How a test deals with a picture that catches the kernel part-way through
+  writing a letter or a line. As first built it trusts what it reads only
+  when two pictures in a row, a moment apart, read the same.
 
 ## To settle before stage 4
 

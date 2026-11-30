@@ -44,8 +44,12 @@ pub fn read(start: u64) -> Tables {
     }
     // Revision 2 and later give the list with addresses of 64 bits. Earlier
     // ones are from before x86-64-v3 processors existed.
-    if pointer.number::<1>(15) < 2 || !pointer.adds_to_zero() {
+    if pointer.number::<1>(15) < 2 {
         panic!("This computer's firmware tables are older than xOS can read.");
+    }
+    // The newer kind of pointer is longer, and all of it has to add up.
+    if !pointer.adds_to_zero() {
+        damaged();
     }
 
     // The list: a header, then the address of each table. (Section 5.2.8.)

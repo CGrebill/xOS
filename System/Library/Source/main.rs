@@ -1,9 +1,13 @@
 //! The library every program is joined to.
 //!
-//! A program cannot reach the kernel directly. The library is where it
-//! asks: each thing the library offers is an ordinary function a program
-//! can call, and behind it the library asks the kernel in the one way the
-//! processor provides.
+//! The library is where a program asks the kernel for things: each thing
+//! the library offers is an ordinary function a program can call, and
+//! behind it the library asks the kernel in the one way the processor
+//! provides.
+//!
+//! The kernel is to refuse a call that does not come through the library.
+//! As built it still answers one made from anywhere in a program's own
+//! memory; see the known issues.
 //!
 //! There is one copy of the library. The kernel puts it in every program's
 //! memory at the same address, and starts every program's first thread
@@ -37,10 +41,11 @@ pub extern "sysv64" fn _start(program: extern "sysv64" fn(&'static Offers)) -> !
     end_program()
 }
 
-extern "sysv64" fn start_thread(begin: extern "sysv64" fn(u64), with: u64) {
+extern "sysv64" fn start_thread(begin: extern "sysv64" fn(u64), with: u64) -> bool {
     // The new thread begins in the library, in `thread_begins`, so that the
     // library can end it properly when the program's own code comes back.
-    call(START_THREAD, thread_begins as *const () as u64, begin as *const () as u64, with);
+    // The kernel answers 0 when it has started the thread.
+    call(START_THREAD, thread_begins as *const () as u64, begin as *const () as u64, with) == 0
 }
 
 /// Where every thread but a program's first begins.

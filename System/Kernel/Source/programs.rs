@@ -8,8 +8,10 @@
 //! The kernel starts the programs in the First Programs file and no others.
 //! From stage 5 that will be Supervisor alone, which starts the rest.
 //!
-//! What is here is kept in order by `schedule`: nothing in this file is
-//! touched unless the schedule is held.
+//! What is here is kept in order by `schedule`. Once the cores are running
+//! programs, nothing in this file is touched unless the schedule is held.
+//! Before that, while the first core alone makes the first programs, there
+//! is no other core to keep out.
 
 use core::fmt;
 
@@ -306,7 +308,8 @@ pub fn start_thread(
     first: u64,
     second: u64,
 ) -> Option<*mut Thread> {
-    // Safety: the schedule is held, so this caller alone has the program.
+    // Safety: the schedule is held, or no other core is running yet, so
+    // this caller alone has the program.
     let program_now = unsafe { &mut *program };
     if program_now.threads == MOST_THREADS {
         return None;

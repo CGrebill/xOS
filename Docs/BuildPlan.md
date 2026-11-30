@@ -266,9 +266,7 @@ under [Kernel](Outline.md#kernel) and
 - What stands in for Supervisor and Access, which do not exist yet, so
   that a test can give and revoke a capability: its name, its place
   under `Tests/`, and how the First Programs file marks it.
-- The names of the new calls, and of what the library offers for
-  messages. Whether sending and receiving are offered to programs for
-  good, or stay xOS's own business beneath the library.
+- The names of the new calls, and of what the library offers for messages.
 - The size of a connection, and how many a program may hold.
 - What a connection sets aside so that, in stage 5, the library can name
   the connection a service's work came from and the kernel can tell who is
@@ -290,14 +288,25 @@ under [Kernel](Outline.md#kernel) and
 - How something large goes from a service to a program, as a file that is
   read does: whose memory it is, and who frees it.
 - What happens to a program that never reads its answers.
+- What the kernel keeps for a capability beyond the connection it makes, if
+  anything.
+- What counts as coming through the library: that the instruction that asks
+  sits in the library's own memory, or more than that.
+- Which of the named services' calls are built here, and which wait for the
+  stage that builds their service.
+- How a program hands over something large: which of its memory it may hand
+  over, and how the service says it has finished with it.
+- Whether a program is told when a thread it asked for was not started.
 
 **Done when.** Two programs exchange messages once given a capability, a
-third without one cannot reach either, and revoking the capability cuts
-the connection at once. A call that does not come through the library is
+third without one cannot reach either, and revoking the capability cuts the
+connection at once. A call that does not come through the library is
 refused. A program that is not one of the named services is refused their
-calls. What a program handed over cannot be changed until the service
-has finished with it. A message sent to a full connection is held and
-arrives later.
+calls. What a program handed over cannot be changed until the service has
+finished with it. A message sent to a full connection is held and arrives
+later. A program is given more memory and gives it back. A program sending
+as its capability is revoked is given an error and goes on running, and the
+service still reads what it was reading.
 
 **Size.** Large.
 
@@ -370,12 +379,29 @@ desktop has, so these drivers are written once and serve both.
 - How many programs the kernel can run, now that drivers and services count
   among them.
 - What the kernel's lines show for a program that Supervisor starts.
+- The names of the calls added to the kernel here, and which named service
+  may make each.
+- What the numbered form Starter hands over holds, and its first number.
+- What a record holds, how large the kernel's buffer is, and how many
+  records Logging holds in memory.
+- How long the first wait before a restart is, and how it grows.
+- The name of what the kernel leaves in the firmware's small storage.
+- The form of the time: what it counts, and from when.
+- The name and place under `Build/` of the file that stands for QEMU's SATA
+  drive.
+- Which block of the real drive the test writes, and whether what it held
+  is put back.
+- Whether the parts of xOS itself can be held to a limit, now that drivers
+  run at the first level.
+- The names and places of the stage's test programs under `Tests/`, the
+  tests added to `cargo test-xos`, and the word after `cargo prepare-usb`.
 
 **Done when.** Keys typed reach a test program, a block of the drive can be
 read and written, and a driver stopped on purpose comes back by itself,
 with its stopping and its restart found in Logging's records. All of it is
 repeated on the real desktop, where the drive written to is the SATA SSD
-set aside for xOS and no other.
+set aside for xOS and no other. Supervisor stopped on purpose is restarted
+by the kernel. A service's work for a program shows on that program's line.
 
 **Size.** Huge. USB alone is larger than everything built before it.
 
@@ -386,7 +412,7 @@ set aside for xOS and no other.
 **Builds.**
 
 - The Filesystem service, copy on write.
-- Metadata: type, permissions and the rest. No extensions. The type
+- Metadata: type, permissions and the rest. No endings on names. The type
   `System` for xOS's own files, which only xOS writes.
 - Names in which capital letters do not matter but are kept.
 - The hierarchy: `/System`, `/Programs`, `/Users`, `/Volumes` and
@@ -408,16 +434,24 @@ set aside for xOS and no other.
 - Logging moving its records onto the drive, in `/System/Info/Logs/`.
 - Filesystem checking everything it reads, laying out a new drive, and
   telling what format a drive is in.
-- Writing by adding to a file, and freeing the oldest versions first
-  when space runs low.
+- Writing by adding to a file, and freeing the oldest versions when space
+  runs low.
+- Only what differs stored between the versions of a file and between
+  snapshots.
+- The kernel and the library each as one file in `/System/Data`.
 
 **Decide first.**
 
-- How the filesystem is laid out on the drive. The layout has to leave
-  room for encryption from the first day, although encryption is switched
-  on in stage 12.
+- How the filesystem is laid out on the drive. The layout has to leave room
+  from the first day for encryption, a lock on each person's folders in
+  `/Users`, `/Programs`, `/System/State` and `/Deleted`, a key for a shared
+  item, a limit counted for each folder, a snapshot of xOS alone or of one
+  program, a new xOS put beside the old and switched to with one write, and
+  the place that says which snapshot Starter starts from. Encryption itself
+  is switched on in stage 12.
 - Which subtypes each of the seven ordinary types holds.
-- How close together saves have to be to count as one version.
+- How close together a program's saves of one file have to be to count as
+  one version.
 - How much the versions of one file may hold.
 - How Filesystem finds what differs when a program writes a whole file
   out again, so that only the difference is stored.
@@ -429,10 +463,22 @@ set aside for xOS and no other.
   leave room for, are chosen here and not in stage 12.
 - Who the person is, for permissions and for `/Users`, before people
   arrive in stage 8.
+- What a snapshot is taken of in this stage, before there are programs.
+- What the executable file inside a part's `Data` is named.
+- What type the files in an `Info`, a `Logs` and an `Access` folder have,
+  since `System` has no subtype for them.
+- The names of the files inside `/System/Info/Logs/`.
+- What a test program may reach in the filesystem before Access exists.
+- How Starter knows which driver runs the drive it was started from.
+- Whether the kernel's own file stays in the form Rust's tools produce.
+- The names and places of the stage's test programs under `Tests/`, the
+  tests added to `cargo test-xos`, and the word after `cargo prepare-usb`.
 
 **Done when.** xOS starts from its own drive, a snapshot can be taken and
-rolled back to, a changed file keeps three older versions, and a large
-file copies instantly.
+rolled back to, a changed file keeps three older versions, and a large file
+copies instantly. A file damaged on purpose is reported. `Report` and
+`report` are one file. A program is refused a file of type `System`.
+Logging's records are found on the drive after a restart.
 
 **Size.** Large, and more than one large piece of work. Everything a
 person keeps will sit on it.
@@ -473,6 +519,9 @@ draws it.
 - Light and dark, and the accent colour.
 - The blank area for a program that draws for itself.
 - A program filling the screen only when the person acts to let it.
+- Display telling the kernel which program is in use, in Stand In's place.
+- Control, Alt and Delete going from the keyboard's driver straight to
+  Supervisor, which restarts Display.
 
 **Decide first.**
 
@@ -490,6 +539,10 @@ draws it.
 - The list that xOS's keyboard layouts and Starter's are made from.
 - How light is switched to dark, and a test program started and stopped,
   before Settings and the launcher exist.
+- The name of the file of settings in a service's folder.
+- The short fixed time for the last write.
+- The names and places of the stage's test programs under `Tests/`, the
+  tests added to `cargo test-xos`, and the word after `cargo prepare-usb`.
 
 **Done when.** A test program describes a window with text, a button and a
 list. The window appears, responds, and changes with everything else when
@@ -519,7 +572,7 @@ kit for drawing interfaces, with text.
   the password of the person asking, and an administrator confirming
   inside another person's session.
 - Windows brought to the front or moved only by the person.
-- A file opened from search or from the desktop counting as picked.
+- A file opened from the desktop counting as picked.
 - The Meta key and P before any password is typed, a key press no program
   receives, with the reminder on screen.
 - Access: giving out capabilities, the window for picking a file, asking
@@ -556,10 +609,18 @@ kit for drawing interfaces, with text.
   word.
 - The mark a proper shutdown leaves, and Logging recording at the next
   startup when it is missing.
+- Supervisor telling Access when a program has ended, Accounts telling the
+  services who has signed in and out, and Display telling Accounts when the
+  person is idle.
+- The last administrator kept from being removed, and Accounts refusing a
+  name xOS uses for a folder of its own.
+- The first person starting with Taskbar, and a later one with the
+  environment of the administrator who added them.
+- A notification on the locked screen showing only that it arrived.
 
 **Decide first.**
 
-- What a program's `Info` folder contains and how it is written.
+- What a program's `Info` folder adds to the form decided in stage 5.
 - The detailed look and layout of the desktop, the launcher, the
   notification pane and the sign-in screen.
 - How an environment and Display talk.
@@ -567,9 +628,8 @@ kit for drawing interfaces, with text.
   put to the owner by name.
 - Who the first person is, and where their password comes from, before
   the installer exists.
-- The time before the screen locks, how long a notification stays, how
-  long a program is silent before it has stopped answering, and the
-  short fixed time for the last write.
+- The time before the screen locks, how long a notification stays, and how
+  long a program is silent before it has stopped answering.
 - Where a person's time zone is kept, before the region is built.
 - How the kernel powers off on a real computer, where the value it needs
   sits in the firmware's own program code.
@@ -602,8 +662,8 @@ files.
 - The version number inside what is signed, and refusing a program file
   or an update that is not newer.
 - A program's snapshot covering what it keeps for each person, and a
-  rollback taking that back with the program, after a snapshot of what
-  it takes back.
+  rollback taking that back with the program, after a snapshot of what it
+  takes back, which is offered back when the program is updated again.
 - Overriding a signature that does not match.
 - One system prompt at install, with a check box for each thing asked.
 - The checks made when a program is installed, the record of whether a
@@ -661,7 +721,7 @@ files.
 - Settings writing a service's settings in one file in the service's
   folder, and the service checking what it reads.
 - Only an administrator putting a folder into `/Programs`, and a folder
-  never approved left out of the launcher and search.
+  never approved left out of the launcher.
 - Counting a program and its background services as one, for the share
   of the processor and for memory. Several copies of one background
   service running at once.
@@ -671,8 +731,8 @@ files.
   for one run. A program that extends another, run as one of its
   background services. A program closing a tool or a background service
   that it started, through Access.
-- The limit on how much a program's `State` and records can hold, and
-  the drive space xOS reserves for itself.
+- The limit on how much a program's `State`, drafts and records can hold,
+  and the drive space xOS reserves for itself.
 - A program's `Content` folder, for what it fetches for the whole
   computer, written only while an administrator is using the program.
 - A program's `Cache` folder for each person, with its own limit, freed
@@ -684,12 +744,10 @@ files.
   over its starter's window.
 - What a background service was given kept from one run to the next, and
   a click on it in the system tray opening its program.
-- Search listing what is in `Deleted` by name, and what programs had been
-  given for a file coming back with it.
+- What programs had been given for a file stopping while it is in
+  `Deleted`, and coming back with it.
 - A program named like one of xOS's own parts refused, and a program's
   own words set apart inside a system prompt.
-- The forms converted after seven days with no failure, or when the next
-  update is installed.
 - Updating xOS itself the same way, the built-in programs with it, with
   Repair, the small repair service that starts from the snapshot when
   xOS has failed to start twice in a row, and the note in the firmware's
@@ -700,11 +758,26 @@ files.
   write, and the next update waiting on the last.
 - A number on every form a part of xOS keeps on the drive, and an update
   converting what is kept only once xOS has run on it with no failure on
-  seven different days.
+  seven different days, or when the next update is installed, after a
+  warning. A failure starts the count again.
 - The newest snapshot of xOS always kept on the system's drive.
 - A key held down at Starter starting Repair, Repair saying that it is
   running the earlier xOS, and its offer to start without the drivers
   installed after xOS was.
+- Counting the days on which the computer was used, and on which each
+  program was used, for everything that expires or is kept for a time.
+- Records kept for 30 days.
+- An update to a program, or to a driver that did not ship with xOS, seen
+  to work after seven days with no failure.
+- Filesystem telling Access when a file was last used, and the library
+  telling Access which files have a draft.
+- Files showing the older versions of a file, the list of what others have
+  shared, and the mark on a file with a draft not yet saved into it.
+- Every number and switch the outline says Settings can change, shown in
+  Settings.
+- A background service allowed not to show in the system tray.
+- Pasted text in the Terminal waiting for Enter, and the folders the
+  Terminal cannot write in.
 
 Updates are taken from a file in this stage. Fetching them comes with the
 network, in stage 13.
@@ -720,19 +793,29 @@ network, in stage 13.
 - Where xOS's signing key is kept while the Workshop builds.
 - The wording of the exception for xOS's library.
 - The name and place of the helper of Updates.
-- How much of the drive xOS reserves, and the limit a program's
-  `State` and records start with.
+- How much of the drive xOS reserves, and the limit a program's `State`,
+  drafts, `Cache` and records start with.
 - The limit `Content` starts with.
 - How a command is typed in the Terminal, and what it prints.
 - How the running clock is carried across a restart.
-- Which parts start with Repair, and where it gets its keys from.
+- Which parts start with Repair.
 - Which key held at Starter starts Repair.
+- Which part keeps the count of days, where it is kept, and what makes a
+  day one on which the computer, or a program, was used.
+- How a test moves the count of days forward.
+- Where an administrator rolls a program back, and how the snapshot taken
+  before a rollback is offered back.
+- Where the new xOS is put beside the old one, and what the one write is.
+- Where the notices of other people's work are shown.
 
 **Done when.** A text file is written, saved and reopened. A program is
-installed from a program file, updated, and removed by deleting its
-folder, leaving nothing behind. An update with the wrong signature is
-refused. After a bad update to xOS has failed to start twice, Repair
-starts and rolls it back.
+installed from a program file, updated, and removed by deleting its folder,
+leaving nothing behind. An update with the wrong signature is refused.
+After a bad update to xOS has failed to start twice, Repair starts and
+rolls it back. A deleted file is brought back from `Deleted`, and clearing
+it from Settings removes it for good. A capability is revoked in Settings.
+A program rolled back has its saves as they were, and is offered the later
+ones back.
 
 **Size.** Large, and two or three large pieces of work.
 
@@ -774,6 +857,7 @@ starts and rolls it back.
   an unverified program is started.
 - Parking for an update, and reopening after it.
 - The Terminal's `Park Program`, `Hibernate` and `Show Activity`.
+- Stop refused for the services xOS cannot run without.
 
 **Decide first.**
 
@@ -803,9 +887,8 @@ brings back everything that was open.
   picks up where it stopped.
 - FAT Filesystem and exFAT Filesystem, the services that read and write
   those formats, and NTFS Filesystem second, for reading only.
-- Converter: reaching drives in those formats through their services,
-  and giving files their type on the way in and an extension on the way
-  out.
+- Converter: reaching drives in those formats through their services, and
+  giving files their type on the way in and an ending on the way out.
 - Backup: making a backup, which is a snapshot, of everything or of what
   is picked, and bringing things back from one. To another drive, all of
   it is copied the first time and after that only what has changed. Its
@@ -821,6 +904,16 @@ brings back everything that was open.
   that it has been on.
 - Debugger: recording every step of one program, and pausing a program to
   look inside it. Only administrators can use it.
+- Search making its list of programs and settings by a fresh scan each time
+  it starts, kept in memory, and told by Filesystem when `/Programs`
+  changes.
+- A file opened from search counting as picked, a folder never approved
+  left out of search, and what is in `Deleted` listed by name and metadata
+  only, marked as deleted.
+- The library telling a program the ending other systems use for a type.
+- Filesystem checking a backup after it is sent, the count of backups kept
+  on another drive, and a part of a drive picked as the place for backups.
+- `Deleted` on every drive in xOS's own format.
 
 **Decide first.**
 
@@ -909,32 +1002,44 @@ encrypted.
   first person and the keyboard layout, and warning once where the
   computer has no security chip.
 - The installer's warning where Secure Boot is off.
+- Backup bringing an older backup drive over to a new recovery key, and new
+  keys offered at a new password.
+- Recovery's session that belongs to no person, running from memory, and
+  its record on the drive when the key opens it.
 
 **Decide first.**
 
-- Which established, examined code does the encrypting and the signing.
-  Each library is put to the owner by name.
+- Which established, examined code does the encrypting, and whether the
+  code chosen in stage 9 checks signatures in Starter too. Each library is
+  put to the owner by name.
 - Which characters a password may not hold, because the firmware may not
   pass their keys on to Starter.
 - What the security chip measures, and how its release is tied to xOS's
   signing key.
 - How Repair knows that a person is an administrator.
-- The name of the second Starter on Starter's part of the drive.
 - The look of Starter's sign-in screen.
 - What limits and records wrong guesses at a password and at the
   passphrase of a recovery key, what stops an older Starter that xOS once
   signed from being put back, and what tells a person that the sign-in
   screen is Starter's own. The owner has put these off until here.
+- How large a jump in the time is put to an administrator.
+- Where Repair gets its keys from.
+- The place and names of the two Starters on Starter's part of the drive,
+  which of them is copied to the fallback place, and the name of xOS's
+  entry in the firmware's list.
+- The form of the Recovery file, and how xOS runs from memory.
 
 QEMU can stand in for the security chip, so all of this is built and
 tested there first.
 
 **Done when.** xOS is installed from a USB drive onto an empty drive in
 QEMU. The drive cannot be read without signing in. Moving the drive to a
-different virtual computer does not open it, until that computer is
-started from the recovery drive. Recovery sets a new password. Then the
-same installation is done on the SATA SSD of the real desktop, and the
-computer's other drives are found exactly as they were.
+different virtual computer does not open it, until that computer is started
+from the recovery drive. Recovery sets a new password. Then the same
+installation is done on the SATA SSD of the real desktop, and the
+computer's other drives are found exactly as they were. A second person's
+folder stays locked while the first is signed in. A file changed in
+`/System/Data` while xOS is off stops the start.
 
 **Size.** Large, and more than one large piece of work.
 
@@ -957,6 +1062,8 @@ computer's other drives are found exactly as they were.
   computer's clock.
 - Network refusing a connection from one program to another on the same
   computer.
+- A file that arrives over the network going through Converter, and the
+  setting that converts files as they arrive.
 
 **Decide first.**
 
@@ -969,7 +1076,6 @@ computer's other drives are found exactly as they were.
 - Where xOS is published, how often it looks for updates, and where the
   time is fetched from.
 - That the file the wireless card needs from its maker can be shipped.
-- How large a jump in the time is put to an administrator.
 
 **Done when.** In QEMU, a program with the capability fetches a page and a
 program without it cannot. On the real desktop, xOS joins the owner's

@@ -12,69 +12,23 @@ today, which the owner has not yet confirmed or changed.
 
 ## Contents
 
-- [Found in review](#found-in-review)
 - [License](#license)
 - [Hardware](#hardware)
 - [Starter](#starter)
 - [Kernel](#kernel)
+- [Drivers and services](#drivers-and-services)
+- [Access control and message passing](#access-control-and-message-passing)
 - [Date and time](#date-and-time)
 - [Memory](#memory)
 - [Filesystem](#filesystem)
+- [Users](#users)
 - [Programs](#programs)
+- [Built-in programs](#built-in-programs)
 - [Interface](#interface)
 - [Network](#network)
 - [Logging, tracing and debugging](#logging-tracing-and-debugging)
+- [Updating xOS](#updating-xos)
 - [Building xOS](#building-xos)
-
-## Found in review
-
-Readers went through all the documents twice before the work went on.
-What needed no decision was put right, and most of what needed the owner
-has been decided and is in the outline. What follows is what is left.
-
-- **What Repair runs on.** Repair draws for itself and does not use
-  Display. Nothing says which parts start with it, where its keys come
-  from, which key held at Starter starts it, or how it knows the person
-  is an administrator without Accounts.
-- **The second Starter.** A new Starter is written beside the current
-  one under a second name. The name is not chosen. It is settled in
-  stage 12.
-- **A program's menus and the menu bar.** The library draws inside a
-  program's own window. Nothing says how a program's menus reach the bar
-  an environment provides.
-- **Blink under xOS's rules.** A browser engine's parts pass connections
-  to each other, which xOS forbids. Its walled-off parts start with the
-  six capabilities, where on other systems they hold nothing. It is
-  written in C++ and expects a system xOS does not provide. It is settled
-  when the browser is built, in stage 16.
-- **The Debugger's switch.** The name of the switch in Settings that
-  lets the Debugger be pointed at one of xOS's own services.
-- **Running what was just built.** How a program that has just been
-  built is run and debugged. It waits until the IDE is built.
-- **The graphics card.** Whether every program's library draws through
-  it. It is settled in stage 15.
-- **The USB driver.** Whether one driver serves both the keyboard and
-  storage.
-- **The helpers.** The helpers of Updates and of Search have no names or
-  places.
-- **Numbers not yet chosen.** How long a privileged control has to be
-  still, how much the versions of one file may hold, and how large a
-  jump in the time is put to an administrator.
-
-### Found in the last review before publishing
-
-Keys and starting:
-
-- What limits and records wrong guesses at a password, at Starter and
-  once xOS is running, and at the passphrase of a recovery key. What
-  stops an older Starter that xOS once signed from being put back, and
-  what tells a person that the sign-in screen is Starter's own. The owner
-  has put these off until stage 12.
-
-Programs:
-
-- The name of the file of settings that Settings writes in a service's
-  folder.
 
 ## License
 
@@ -88,9 +42,17 @@ Programs:
 - Graphics cards other than the one in the first real computer.
 - Battery and the rest of power management.
 - More than one screen.
+- Whether every program's library draws through the graphics card. It
+  is settled in stage 15.
 
 ## Starter
 
+- The place and names of the two Starters on Starter's part of the
+  drive. A new Starter is written beside the current one under a second
+  name. It is settled in stage 12.
+- What stops an older Starter that xOS once signed from being put back,
+  and what tells a person that the sign-in screen is Starter's own. The
+  owner has put these off until stage 12.
 - What Starter does on a computer whose processor is not x86-64-v3. As
   first built it does not check, and on such a computer it stops without a
   word where it switches on the vector registers.
@@ -194,11 +156,26 @@ Programs:
   beside each
   check the kernel makes of itself.
 
+## Drivers and services
+
+- Whether one USB driver serves both the keyboard and storage.
+- The names and places of the helpers of Updates and of Search.
+
+## Access control and message passing
+
+- How long a privileged control has to be still before it counts.
+
 ## Date and time
 
 - The region, and how a person changes the way dates and times are
   shown.
 - By what route the time that Network fetches reaches the kernel.
+- Whether the seven days before an update's forms are converted start
+  again at a crash that a restart cured.
+- Which part counts the days on which the computer was used, what makes
+  a day one of them, and where the count is kept across a restart.
+- How the running clock is carried across a restart.
+- How large a jump in the time is put to an administrator.
 
 ## Memory
 
@@ -208,6 +185,32 @@ Programs:
 ## Filesystem
 
 - How the filesystem is laid out on the drive.
+- How much the versions of one file may hold.
+- Whether a program's own `Saved State` is the one file of type `System`
+  that a program writes, or has an ordinary type. The library writes it
+  from inside the program, so Filesystem cannot tell the two apart.
+- Whether the subtype `Program` is the executable or the program file,
+  and what type xOS's other files have: a service's settings, Access's
+  records, Logging's records, the Recovery file and the recovery key.
+- Whether a layout that is the same everywhere stands where it holds one
+  thing, as a service's `Data` or a person's folder for one service does.
+- Whether the system's records move from `/System/Info/Logs/` to sit in
+  `/System/State/`, as a program's records sit in its `State`.
+- Whose `Deleted` a file goes to when someone other than its owner
+  deletes it, where it comes back to, and what is done when its name or
+  its folder is taken.
+- Whether a removable drive carries people at all: permissions, a lock,
+  and a folder for each person in its `Deleted`. Which part starts the
+  separate copy of Filesystem, and which tells the drive's format.
+- Whether space is freed across people, or each person's `Cache`,
+  `Deleted` and versions are freed only for that person's own saving.
+- What frees the last snapshot sent to a backup drive when that drive
+  never comes back.
+- Whether the saved state has a limit.
+- Whether clearing `Deleted` can remove one file, and whether the times
+  and limits for `Deleted`, versions and records are each person's own.
+- The name of the file of settings that Settings writes in a service's
+  folder.
 - Which subtypes each of the seven ordinary types holds.
 - How much of the drive xOS reserves for itself, and what limit a
   program's `State` folder, its drafts, its `Cache` and its records
@@ -220,8 +223,27 @@ Programs:
   website's source. Converted, they lose the endings they rely on. Left
   as they came, each is `Data` and opens in Converter.
 
+## Users
+
+- What limits and records wrong guesses at a password, at Starter and
+  once xOS is running, and at the passphrase of a recovery key. The owner
+  has put this off until stage 12.
+
 ## Programs
 
+- Whether a rollback of a program takes drafts back, who may roll one
+  back, and how each person is told and offered back what was taken.
+- How a setting is changed from inside a program, and whether a setting
+  can be a text or a number.
+- Whether a tool can send messages while it runs, be lent a folder, and
+  be started by any program. By what route its messages travel.
+- Whether a program or a background service is told when a folder it
+  holds changes.
+- Whether a program that changes a picked file keeps the file's type.
+- Whether a part of the saved state can be marked as left out.
+- Filling a password into another program, showing the screen to a
+  program, and running an installed tool from the Terminal. None has a
+  way yet.
 - The format of a program file.
 - What an `Info` folder contains and how it is written, for a program,
   for a driver and for a service.
@@ -237,9 +259,21 @@ Programs:
 - Where a program says which version of the SDK it was built with. As
   first built it does not say.
 
+## Built-in programs
+
+- Blink under xOS's rules. A browser engine's parts pass connections to
+  each other, which xOS forbids. Its walled-off parts start with the six
+  capabilities, where on other systems they hold nothing. It is written
+  in C++ and expects a system xOS does not provide. It is settled when
+  the browser is built, in stage 16.
+- How a program that has just been built is run and debugged. It waits
+  until the IDE is built.
+
 ## Interface
 
 - How a program describes its interface as data.
+- How a program's menus reach the bar an environment provides. The
+  library draws inside a program's own window.
 - The detailed look and layout of the desktop, the launcher, the
   notification pane and the sign-in screen, and of windows and the parts
   interfaces are made of.
@@ -260,6 +294,21 @@ Programs:
 
 - How the Debugger pauses a program and looks inside it, and what small
   addition to the kernel that needs.
+- The name of the switch in Settings that lets the Debugger be pointed
+  at one of xOS's own services or drivers.
+
+## Updating xOS
+
+- What Repair runs on. Repair draws for itself and does not use Display.
+  Nothing says which parts start with it, where its keys come from, which
+  key held at Starter starts it, or how it knows the person is an
+  administrator without Accounts.
+- Whether converting an update's forms is the moment the earlier xOS can
+  no longer be started: the lowest version rises, Repair starts from the
+  current `/System`, and going back is done only from Recovery.
+- Where a driver installed later sits, since xOS's signature is over one
+  list and an update replaces xOS whole. Whether the Browser, updated on
+  its own, has a list and a lowest version of its own.
 
 ## Building xOS
 

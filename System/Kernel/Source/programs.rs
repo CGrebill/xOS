@@ -59,9 +59,13 @@ pub fn asking_place() -> u64 {
 /// How a program stands.
 #[derive(Clone, Copy, PartialEq)]
 pub enum State {
+    /// It is in the First Programs file and has not been started.
+    NotStarted,
     Running,
     /// It ended by its own choice.
     Ended,
+    /// Supervisor had it ended.
+    EndedBySupervisor,
     /// The kernel stopped it, for the reason given.
     Stopped(&'static str),
 }
@@ -69,6 +73,12 @@ pub enum State {
 pub struct Program {
     name: [u8; 64],
     name_length: usize,
+    /// Which of xOS's named services it is, as the First Programs file
+    /// marks it, or none.
+    pub part: u64,
+    /// Its file, as it is in the First Programs file, which the kernel
+    /// keeps in memory. A program is started from this, each time.
+    file: &'static [u8],
     /// Which of the three levels it is given processor time at.
     pub level: usize,
     pub state: State,
@@ -110,6 +120,13 @@ pub struct Program {
 impl Program {
     pub fn name(&self) -> &str {
         core::str::from_utf8(&self.name[..self.name_length]).unwrap_or("?")
+    }
+
+    /// Whether nothing of it is left running or in memory, so that it can
+    /// be started. A program just ended can still have a thread on another
+    /// core for a moment, and is not gone until that thread is.
+    pub fn is_gone(&self) -> bool {
+        self.state != State::Running && self.threads == 0 && self.map == 0
     }
 
     /// Notes that a thread of this program has ended, and that the place
@@ -273,13 +290,53 @@ fn fill(page: u64, contents: &[u8], start: u64) {
     unsafe { memory::at::<u8>(page).copy_from_nonoverlapping(part.as_ptr(), part.len()) };
 }
 
-/// Makes a program from an entry in the First Programs file, joined to the
-/// library, with its first thread ready to run. `line` is the line of the
-/// screen that will be its.
-pub fn make(entry: &Entry, library: &Library, line: usize) -> *mut Program {
-    let Some(file) = ProgramFile::read(entry.file).filter(|file| file.kind == PROGRAM) else {
+/// Notes a program from an entry in the First Programs file, not yet started.
+/// Its file is checked now, so that starting it later cannot find the file
+/// damaged. `line` is the line of the screen that will be its.
+pub fn note(entry: &Entry<'static>, line: usize) -> *mut Program {
+    if ProgramFile::read(entry.file).filter(|file| file.kind == PROGRAM).is_none() {
         panic!("The program \"{}\" in the First Programs file is damaged.", entry.name);
-    };
+    }
+    // The program itself goes in a page of its own.
+    let program: *mut Program = memory::at(memory::take_page());
+    let mut name = [0; 64];
+    name[..entry.name.len()].copy_from_slice(entry.name.as_bytes());
+    // Safety: the page is this program's alone.
+    unsafe {
+        program.write(Program {
+            name,
+            name_length: entry.name.len(),
+            part: entry.part,
+            file: entry.file,
+            level: entry.level as usize,
+            state: State::NotStarted,
+            map: 0,
+            line,
+            threads: 0,
+            first_ready: core::ptr::null_mut(),
+            last_ready: core::ptr::null_mut(),
+            used: 0,
+            used_this_second: 0,
+            stacks_in_use: [0; MOST_THREADS / 64],
+            pages: 0,
+            connections: 0,
+            memory_used_to: 0,
+            free_stretches: [(0, 0); FREE_STRETCHES],
+            free_stretch_count: 0,
+        });
+    }
+    program
+}
+
+/// Starts a program that `note` noted and that is not running: puts it in
+/// memory of its own from its file, joined to the library, with its first
+/// thread ready to run. A program can be started again once it has ended
+/// and nothing of it is left.
+pub fn start(program: *mut Program, library: &Library) {
+    // Safety: whoever calls this has the program to itself.
+    let program_now = unsafe { &mut *program };
+    let file = ProgramFile::read(program_now.file).expect("`note` checked the file");
+
     let map = memory::make_map();
     // How many pages of its own the program starts with.
     let mut pages = 0;
@@ -314,36 +371,16 @@ pub fn make(entry: &Entry, library: &Library, line: usize) -> *mut Program {
     }
     pages += library.join(map);
 
-    // The program itself goes in a page of its own.
-    let program: *mut Program = memory::at(memory::take_page());
-    let mut name = [0; 64];
-    name[..entry.name.len()].copy_from_slice(entry.name.as_bytes());
-    // Safety: the page is this program's alone.
-    unsafe {
-        program.write(Program {
-            name,
-            name_length: entry.name.len(),
-            level: entry.level as usize,
-            state: State::Running,
-            map,
-            line,
-            threads: 0,
-            first_ready: core::ptr::null_mut(),
-            last_ready: core::ptr::null_mut(),
-            used: 0,
-            used_this_second: 0,
-            stacks_in_use: [0; MOST_THREADS / 64],
-            pages,
-            connections: 0,
-            memory_used_to: 0,
-            free_stretches: [(0, 0); FREE_STRETCHES],
-            free_stretch_count: 0,
-        });
-    }
+    program_now.state = State::Running;
+    program_now.map = map;
+    program_now.pages = pages;
+    program_now.connections = 0;
+    program_now.memory_used_to = 0;
+    program_now.free_stretch_count = 0;
+    program_now.stacks_in_use = [0; MOST_THREADS / 64];
     // Its first thread begins in the library, which is told where the
     // program itself begins.
     let _ = start_thread(program, core::ptr::null_mut(), library.beginning, PROGRAM_AT + file.beginning, 0);
-    program
 }
 
 /// Makes a new thread of a program, ready to run. It begins at `beginning`,
@@ -563,7 +600,9 @@ impl fmt::Display for Line<'_> {
                     Memory(program.pages)
                 )
             }
+            State::NotStarted => write!(to, "{}: not started.", program.name()),
             State::Ended => write!(to, "{}: ended.", program.name()),
+            State::EndedBySupervisor => write!(to, "{}: ended by Supervisor.", program.name()),
             State::Stopped(reason) => write!(to, "{}: stopped. {reason}", program.name()),
         }
     }

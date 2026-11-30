@@ -24,8 +24,18 @@ use core::panic::PanicInfo;
 
 use offers::Offers;
 
-static OFFERS: Offers =
-    Offers { start_thread, end_thread, end_program, wait, take_memory, return_memory, allocate, free };
+static OFFERS: Offers = Offers {
+    start_thread,
+    end_thread,
+    end_program,
+    wait,
+    take_memory,
+    return_memory,
+    allocate,
+    free,
+    start_program,
+    end_another_program,
+};
 
 /// The program's heap. It is in the part of the library each program has a
 /// copy of its own of, so every program has a heap to itself.
@@ -39,6 +49,8 @@ const END_PROGRAM: u64 = 3;
 const WAIT: u64 = 4;
 const TAKE_MEMORY: u64 = 5;
 const RETURN_MEMORY: u64 = 6;
+const START_PROGRAM: u64 = 7;
+const END_ANOTHER_PROGRAM: u64 = 8;
 
 /// Where every program's first thread begins. The kernel comes here with
 /// the place the program itself begins. The program is handed the list of
@@ -94,6 +106,15 @@ extern "sysv64" fn free(piece: *mut u8, size: usize, align: usize) {
     HEAP.free(piece, size, align, |address, pages| {
         return_memory(address, pages);
     });
+}
+
+extern "sysv64" fn start_program(name: *const u8, length: usize) -> u64 {
+    call(START_PROGRAM, name as u64, length as u64, 0)
+}
+
+extern "sysv64" fn end_another_program(number: u64) -> bool {
+    // The kernel answers 0 when it has ended the program.
+    call(END_ANOTHER_PROGRAM, number, 0, 0) == 0
 }
 
 /// Asks the kernel for something, by number, with up to three values, and

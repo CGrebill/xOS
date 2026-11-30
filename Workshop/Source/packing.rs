@@ -26,8 +26,10 @@ pub use program_file::{LIBRARY, PROGRAM};
 /// The level that marks the library in the First Programs file.
 pub const THE_LIBRARY: u64 = first_programs::THE_LIBRARY;
 
-/// The mark of a program that is none of xOS's named services.
+/// The mark of a program that is none of xOS's named services, and the
+/// marks of the two that have stand-ins so far.
 pub const NO_PART: u64 = first_programs::NO_PART;
+pub const SUPERVISOR: u64 = first_programs::SUPERVISOR;
 
 /// One thing to go in the First Programs file: a program, or the library.
 pub struct Packed<'a> {

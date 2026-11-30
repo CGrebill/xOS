@@ -7,7 +7,8 @@
 //! see `System/Library/Source/main.rs`. A call from anywhere else stops the
 //! program that made it.
 //!
-//! The set is kept as small as the kernel's jobs. So far there are six calls:
+//! The set is kept as small as the kernel's jobs. So far there are eight
+//! calls. The first six are for any program:
 //!
 //! ```text
 //! 1  Start Thread    starts another thread of the program. It begins at
@@ -28,9 +29,26 @@
 //!                    memory the program was given by Take Memory.
 //! ```
 //!
+//! The rest are for xOS's own named services only, each for the services
+//! named beside it. Any other program that makes one is stopped. The First
+//! Programs file says which service, if any, a program is.
+//!
+//! ```text
+//! 7  Start Program   Supervisor. Starts the program whose name is the
+//!                    text at the address in rdi, rsi bytes long. The
+//!                    answer is the program's number, or 0 if it was not
+//!                    started: no program has that name, or it is running,
+//!                    or its last thread has not yet gone.
+//! 8  End Another Program
+//!                    Supervisor. Ends the program whose number is in
+//!                    rdi. The answer is 0 if it was ended and 1 if it
+//!                    was not: it was not running, or is the one asking.
+//! ```
+//!
 //! Nothing a program hands over is trusted. A number that is not one of
 //! these stops the program.
 
+use crate::first_programs::SUPERVISOR;
 use crate::interrupts::Stopped;
 use crate::programs::{self, State};
 use crate::schedule::{self, Leaving};
@@ -41,6 +59,12 @@ const END_PROGRAM: u64 = 3;
 const WAIT: u64 = 4;
 const TAKE_MEMORY: u64 = 5;
 const RETURN_MEMORY: u64 = 6;
+const START_PROGRAM: u64 = 7;
+const END_ANOTHER_PROGRAM: u64 = 8;
+
+/// The longest a program's name can be, which is as long as the First
+/// Programs file has room for.
+const LONGEST_NAME: u64 = crate::first_programs::NAME;
 
 /// The longest a thread may ask to wait, in millionths of a second: about
 /// a year. It keeps the sums that follow from going past what a number can
@@ -84,6 +108,27 @@ pub fn answer(stopped: &mut Stopped) -> *mut Stopped {
         RETURN_MEMORY => {
             let returned = schedule::return_memory(stopped.rdi, stopped.rsi);
             stopped.rax = if returned { 0 } else { 1 };
+            stopped
+        }
+        START_PROGRAM | END_ANOTHER_PROGRAM if schedule::part_of_asker() != SUPERVISOR => {
+            stop(stopped, "It asked the kernel for something only a part of xOS may ask.")
+        }
+        START_PROGRAM => {
+            let length = stopped.rsi;
+            let mut name = [0; LONGEST_NAME as usize];
+            // No program has a name longer than there is room for.
+            stopped.rax = if length == 0 || length > LONGEST_NAME {
+                0
+            } else if !schedule::copy_from_asker(stopped.rdi, &mut name[..length as usize]) {
+                return stop(stopped, "It handed the kernel memory that is not its own.");
+            } else {
+                schedule::start_program(&name[..length as usize]).unwrap_or(0)
+            };
+            stopped
+        }
+        END_ANOTHER_PROGRAM => {
+            let ended = schedule::end_another_program(stopped.rdi);
+            stopped.rax = if ended { 0 } else { 1 };
             stopped
         }
         _ => stop(stopped, "It asked the kernel for something the kernel does not offer."),

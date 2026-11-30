@@ -41,4 +41,11 @@ pub struct Offers {
     /// Takes back a piece that `allocate` gave, with the size and `align`
     /// it was asked for.
     pub free: extern "sysv64" fn(piece: *mut u8, size: usize, align: usize),
+    /// For Supervisor only; the kernel stops any other program that asks.
+    /// Starts the program whose name is the text at `name`, `length` bytes
+    /// long. Gives the program's number, or 0 if it was not started.
+    pub start_program: extern "sysv64" fn(name: *const u8, length: usize) -> u64,
+    /// For Supervisor only. Ends the program of the given number. Says
+    /// whether it was ended.
+    pub end_another_program: extern "sysv64" fn(number: u64) -> bool,
 }

@@ -99,7 +99,7 @@ pub enum Leaving {
 
 /// Makes the programs in the First Programs file, ready to run. Done once,
 /// by the first core, before any core runs a program.
-pub fn begin(first_programs: &[u8]) {
+pub fn begin(first_programs: &'static [u8]) {
     if first_programs.is_empty() {
         return;
     }
@@ -125,9 +125,13 @@ pub fn begin(first_programs: &[u8]) {
         let line = schedule.count + 1;
         let library = core::mem::replace(&mut schedule.library, Library::none());
         drop(schedule);
-        // The schedule is not held while the program is made, which takes
-        // a while.
-        let program = programs::make(&entry, &library, line);
+        // The schedule is not held while the program is noted and started,
+        // which takes a while. The file says whether the kernel starts the
+        // program now, or whether it waits to be started.
+        let program = programs::note(&entry, line);
+        if entry.starts_at_once {
+            programs::start(program, &library);
+        }
         let mut schedule = SCHEDULE.hold();
         schedule.library = library;
         let count = schedule.count;
@@ -200,6 +204,87 @@ fn asking() -> Option<*mut Program> {
     // Safety: the schedule is held, and the thread asking is running.
     let program = unsafe { (*thread).program };
     (unsafe { (*program).state } == State::Running).then_some(program)
+}
+
+/// Which of xOS's named services the program whose thread is asking is, as
+/// the First Programs file marks it, or none.
+pub fn part_of_asker() -> u64 {
+    let thread = cores::this().thread();
+    if thread.is_null() {
+        return crate::first_programs::NO_PART;
+    }
+    // Safety: the thread asking is running, and a program's part never
+    // changes.
+    unsafe { (*(*thread).program).part }
+}
+
+/// Copies what the program whose thread is asking has at an address into
+/// the kernel's own room. Says whether all of it was the program's memory.
+/// Nothing a program hands over is trusted, and its address least of all.
+pub fn copy_from_asker(address: u64, room: &mut [u8]) -> bool {
+    let thread = cores::this().thread();
+    if thread.is_null() {
+        return false;
+    }
+    // Safety: the thread asking is running, so its program's map lasts
+    // while this is done.
+    let map = unsafe { (*(*thread).program).map };
+    for (index, byte) in room.iter_mut().enumerate() {
+        let Some(place) = address.checked_add(index as u64).and_then(|place| memory::in_program::<u8>(map, place))
+        else {
+            return false;
+        };
+        // Safety: the map has memory there, which the kernel reaches by its
+        // own way to all memory.
+        *byte = unsafe { place.read_volatile() };
+    }
+    true
+}
+
+/// Starts the program of the given name, for Supervisor. Gives back the
+/// program's number, or nothing: no program has that name, or it is
+/// running, or it has ended and its last thread has not yet gone.
+pub fn start_program(name: &[u8]) -> Option<u64> {
+    let mut schedule = SCHEDULE.hold();
+    let index = schedule
+        .programs()
+        // Safety: the schedule is held, so nothing else has the programs.
+        .position(|program| unsafe { (*program).name().as_bytes() == name })?;
+    let program = schedule.programs[index];
+    // Safety: the schedule is held.
+    if !unsafe { (*program).is_gone() } {
+        return None;
+    }
+    let library = core::mem::replace(&mut schedule.library, Library::none());
+    programs::start(program, &library);
+    schedule.library = library;
+    cores::nudge_a_resting_core();
+    // A program's number is its place in the First Programs file, counted
+    // from 1, which is also its line on the screen.
+    Some(index as u64 + 1)
+}
+
+/// Ends the program of the given number, for Supervisor. Says whether it
+/// did: the program has to be running, and not be the one that asks.
+pub fn end_another_program(number: u64) -> bool {
+    let mut schedule = SCHEDULE.hold();
+    let Some(index) = number.checked_sub(1).filter(|index| *index < schedule.count as u64) else {
+        return false;
+    };
+    let program = schedule.programs[index as usize];
+    let asker = cores::this().thread();
+    // Safety: the schedule is held.
+    unsafe {
+        if (*program).state != State::Running || (!asker.is_null() && (*asker).program == program) {
+            return false;
+        }
+        (*program).state = State::EndedBySupervisor;
+    }
+    // Its threads that are on no core end now. Those on a core end when
+    // they next come to the kernel, which is at their core's next beat at
+    // the latest.
+    schedule.end_threads_of(program);
+    true
 }
 
 /// Gives the program whose thread is asking more memory, by the page. Gives

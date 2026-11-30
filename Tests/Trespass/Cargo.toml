@@ -117,3 +117,9 @@ name = "calls_directly"
 path = "Source/calls_directly.rs"
 test = false
 bench = false
+
+[[bin]]
+name = "pretender"
+path = "Source/pretender.rs"
+test = false
+bench = false

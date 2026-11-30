@@ -105,6 +105,23 @@ pub fn return_memory(address: *mut u8, pages: u64) -> bool {
     (offers().return_memory)(address, pages)
 }
 
+/// For Supervisor only; the kernel stops any other program that asks.
+/// Starts the program of the given name. Gives the program's number, or
+/// nothing if it was not started: no program has that name, or it is
+/// running, or it has just ended and is not yet gone.
+pub fn start_program(name: &str) -> Option<u64> {
+    match (offers().start_program)(name.as_ptr(), name.len()) {
+        0 => None,
+        number => Some(number),
+    }
+}
+
+/// For Supervisor only. Ends the program of the given number. Says whether
+/// it was ended.
+pub fn end_another_program(number: u64) -> bool {
+    (offers().end_another_program)(number)
+}
+
 /// Passes Rust's own asking for memory on to the library's heap.
 struct LibrarysHeap;
 

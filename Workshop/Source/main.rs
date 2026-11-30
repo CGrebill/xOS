@@ -90,10 +90,47 @@ const TRESPASS: &[&str] = &[
     "asks_where_tables_are",
     "sets_access_flag",
     "calls_directly",
+    "pretender",
 ];
 
 /// The programs that are all built from the one package, `connections`.
 const CONNECTIONS: &[&str] = &["hoarder"];
+
+/// The programs that are all built from the one package,
+/// `supervisor_stand_in`: one for each test that needs Supervisor's place
+/// taken.
+const SUPERVISOR_STAND_IN: &[&str] = &["starts_and_ends", "starts_again_at_once"];
+
+/// A program for the First Programs file, with everything the file says of
+/// it: besides its name, level and file, which of xOS's named services it
+/// is, and whether the kernel starts it at once or it waits to be started.
+#[derive(Clone, Copy)]
+struct Listed {
+    name: &'static str,
+    level: u64,
+    file: &'static str,
+    part: u64,
+    starts_at_once: bool,
+}
+
+impl Listed {
+    /// An ordinary program, which the kernel starts as it starts itself.
+    const fn ordinary((name, level, file): Program) -> Self {
+        Self { name, level, file, part: packing::NO_PART, starts_at_once: true }
+    }
+
+    /// A program that waits until Supervisor has it started.
+    const fn waiting(name: &'static str, level: u64, file: &'static str) -> Self {
+        Self { name, level, file, part: packing::NO_PART, starts_at_once: false }
+    }
+
+    /// The stand-in for Supervisor, by the file of the one a test wants.
+    /// It is a part of xOS, so it is at the first level, and the kernel
+    /// starts it.
+    const fn supervisor_stand_in(file: &'static str) -> Self {
+        Self { name: "Supervisor Stand In", level: 1, file, part: packing::SUPERVISOR, starts_at_once: true }
+    }
+}
 
 /// The programs that show what stage 3 has to: two programs that both want
 /// every core, one with far more threads than the other, and a third that
@@ -352,6 +389,13 @@ fn build() -> Result<(), String> {
 /// form, packs them together and puts the result on the drive as the First
 /// Programs file. Given nothing, takes that file off the drive.
 fn put_programs_on_drive(programs: Option<&[Program]>) -> Result<(), String> {
+    let listed: Option<Vec<Listed>> = programs.map(|programs| programs.iter().map(|program| Listed::ordinary(*program)).collect());
+    put_listed_on_drive(listed.as_deref())
+}
+
+/// The same, for programs with everything the First Programs file says of
+/// each.
+fn put_listed_on_drive(programs: Option<&[Listed]>) -> Result<(), String> {
     let place = Path::new(DRIVE).join(FIRST_PROGRAMS_ON_DRIVE);
     let changed = |error: io::Error| format!("{} could not be changed: {error}", place.display());
     let Some(programs) = programs else {
@@ -370,21 +414,20 @@ fn put_programs_on_drive(programs: Option<&[Program]>) -> Result<(), String> {
         starts_at_once: false,
         file: packing::convert(&read(&LIBRARY)?, packing::LIBRARY)?,
     }];
-    for (name, level, file) in programs {
-        let package = match *file {
+    for program in programs {
+        let package = match program.file {
             file if TRESPASS.contains(&file) => "trespass",
             file if CONNECTIONS.contains(&file) => "connections",
+            file if SUPERVISOR_STAND_IN.contains(&file) => "supervisor_stand_in",
             file => file,
         };
-        let part = Part { package, target: XOS, file };
+        let part = Part { package, target: XOS, file: program.file };
         part.build()?;
-        // Every program so far is none of xOS's named services, and is
-        // started by the kernel as it starts itself.
         packed.push(packing::Packed {
-            name,
-            level: *level,
-            part: packing::NO_PART,
-            starts_at_once: true,
+            name: program.name,
+            level: program.level,
+            part: program.part,
+            starts_at_once: program.starts_at_once,
             file: packing::convert(&read(&part)?, packing::PROGRAM)?,
         });
     }
@@ -468,6 +511,8 @@ fn test() -> Result<(), String> {
     waiting()?;
     nudge()?;
     memory()?;
+    starting_and_ending()?;
+    starting_again_at_once()?;
     thread_limit()?;
     the_wall()?;
     vector_registers()?;
@@ -482,7 +527,10 @@ enum Line {
     /// How many hundredths of the whole processor it had in the last
     /// second, how many threads it has, and the rest.
     Running(u64, u64, More),
+    /// It waits to be started.
+    NotStarted,
     Ended,
+    EndedBySupervisor,
     /// The kernel stopped it, for the reason given.
     Stopped(String),
 }
@@ -508,8 +556,11 @@ fn program_lines(lines: &[String], names: &[&str]) -> Option<Vec<Line>> {
         .zip(rest)
         .map(|(name, line)| {
             let said = line.strip_prefix(&format!("{name}: "))?;
-            if said == "ended." {
-                return Some(Line::Ended);
+            match said {
+                "not started." => return Some(Line::NotStarted),
+                "ended." => return Some(Line::Ended),
+                "ended by Supervisor." => return Some(Line::EndedBySupervisor),
+                _ => {}
             }
             if let Some(reason) = said.strip_prefix("stopped. ") {
                 return Some(Line::Stopped(reason.to_string()));
@@ -581,13 +632,26 @@ fn programs_test_for(
     title: &str,
     expected: &str,
     programs: &[Program],
+    right: impl FnMut(&[Line]) -> bool,
+) -> Result<(), String> {
+    let listed: Vec<Listed> = programs.iter().map(|program| Listed::ordinary(*program)).collect();
+    listed_test_for(how_long, title, expected, &listed, right)
+}
+
+/// The same, for programs with everything the First Programs file says of
+/// each.
+fn listed_test_for(
+    how_long: Duration,
+    title: &str,
+    expected: &str,
+    programs: &[Listed],
     mut right: impl FnMut(&[Line]) -> bool,
 ) -> Result<(), String> {
     println!("\nTest: {title}");
-    let names: Vec<&str> = programs.iter().map(|(name, _, _)| *name).collect();
+    let names: Vec<&str> = programs.iter().map(|program| program.name).collect();
     // QEMU reads the drive's folder a moment after it starts, so the
     // programs stay there until the test is over.
-    put_programs_on_drive(Some(programs))?;
+    put_listed_on_drive(Some(programs))?;
     let result = Running::start(CORES).and_then(|mut qemu| {
         // When the lines were first seen to be right, without having been
         // seen to be wrong since.
@@ -763,6 +827,53 @@ fn nudge() -> Result<(), String> {
                 after <= Duration::from_millis(2500)
             }
             _ => false,
+        },
+    )
+}
+
+/// Tests starting and ending programs at Supervisor's word. A stand-in for
+/// Supervisor starts a program that was waiting, ends it, and starts it
+/// again, two seconds apart. The program's line is to say each in turn.
+fn starting_and_ending() -> Result<(), String> {
+    // Each thing Late Starter's line has said, in order.
+    let mut said: Vec<&str> = Vec::new();
+    listed_test_for(
+        Duration::from_millis(1500),
+        "a program waits to be started, is started, ended and started again, at Supervisor's word.",
+        "Late Starter not started, then running, then ended by Supervisor, then running again, beside Supervisor Stand In",
+        &[Listed::supervisor_stand_in("starts_and_ends"), Listed::waiting("Late Starter", 3, "one_thread")],
+        |lines| {
+            let [Line::Running(_, 1, _), late] = lines else {
+                return false;
+            };
+            let now = match late {
+                Line::NotStarted => "not started",
+                Line::Running(_, 1, _) => "running",
+                Line::EndedBySupervisor => "ended by Supervisor",
+                _ => return false,
+            };
+            if said.last() != Some(&now) {
+                said.push(now);
+            }
+            said == ["not started", "running", "ended by Supervisor", "running"]
+        },
+    )
+}
+
+/// Tests two things the kernel has to refuse Supervisor itself. A program
+/// just ended cannot be started until its last thread has gone, which the
+/// stand-in checks for itself, stopping another way if it is wrong. And a
+/// name that is not in the asker's own memory stops the asker.
+fn starting_again_at_once() -> Result<(), String> {
+    let one_core = 100 / CORES as u64;
+    listed_test_for(
+        Duration::from_millis(1500),
+        "a program just ended is not started until it has gone, and a name from outside the asker's memory stops the asker.",
+        "Supervisor Stand In stopped for handing over memory that is not its own, and Late Starter running",
+        &[Listed::supervisor_stand_in("starts_again_at_once"), Listed::waiting("Late Starter", 3, "one_thread")],
+        |lines| {
+            matches!(lines, [Line::Stopped(reason), Line::Running(late, 1, _)]
+                if reason == "It handed the kernel memory that is not its own." && near(*late, one_core))
         },
     )
 }
@@ -1287,6 +1398,7 @@ fn the_wall() -> Result<(), String> {
             "calls_directly",
             "It asked the kernel for something without going through the library.",
         ),
+        ("Pretender", "pretender", "It asked the kernel for something only a part of xOS may ask."),
     ];
     let mut programs: Vec<Program> = stopped.iter().map(|(name, package, _)| (*name, 3, *package)).collect();
     // These go on running: two that would stop themselves if either could
@@ -1308,8 +1420,8 @@ fn the_wall() -> Result<(), String> {
     let one_core = 100 / CORES as u64;
     programs_test_for(
         Duration::from_secs(4),
-        "twelve programs each try something forbidden, and eight others are left unharmed.",
-        "each of the first twelve programs stopped for the right reason, and the last eight still running",
+        "thirteen programs each try something forbidden, and eight others are left unharmed.",
+        "each of the first thirteen programs stopped for the right reason, and the last eight still running",
         &programs,
         |lines| {
             let (stopped_lines, running) = lines.split_at(stopped.len());

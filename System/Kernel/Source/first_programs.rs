@@ -53,7 +53,6 @@ pub const THE_LIBRARY: u64 = 0;
 /// All six are named here so that the form is whole. The kernel does
 /// nothing yet for most of them, which is why they may go unused.
 pub const NO_PART: u64 = 0;
-#[allow(dead_code)]
 pub const SUPERVISOR: u64 = 1;
 #[allow(dead_code)]
 pub const ACCESS: u64 = 2;

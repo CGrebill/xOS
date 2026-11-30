@@ -26,4 +26,19 @@ pub struct Offers {
     /// Rests the thread that asks, for a number of millionths of a second,
     /// without using the processor.
     pub wait: extern "sysv64" fn(microseconds: u64),
+    /// Gives the program more memory: a number of pages, each of 4096
+    /// bytes, all zeros. Says where it is, or gives nothing if the program
+    /// may have no more.
+    pub take_memory: extern "sysv64" fn(pages: u64) -> *mut u8,
+    /// Gives back memory that `take_memory` gave: the pages from an
+    /// address, as many as are named. Says whether it was taken back.
+    pub return_memory: extern "sysv64" fn(address: *mut u8, pages: u64) -> bool,
+    /// Gives a piece of memory of any size, whose address is a multiple of
+    /// `align`, or nothing if there is no more to be had. This and `free`
+    /// are the heap, which a program written in Rust reaches through
+    /// Rust's own growable lists and text.
+    pub allocate: extern "sysv64" fn(size: usize, align: usize) -> *mut u8,
+    /// Takes back a piece that `allocate` gave, with the size and `align`
+    /// it was asked for.
+    pub free: extern "sysv64" fn(piece: *mut u8, size: usize, align: usize),
 }

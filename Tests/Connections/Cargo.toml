@@ -1,0 +1,16 @@
+[package]
+name = "connections"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# One small program for each part a test of memory or of connections needs.
+
+[dependencies]
+xos = { path = "../../System/Library" }
+
+[[bin]]
+name = "hoarder"
+path = "Source/hoarder.rs"
+test = false
+bench = false

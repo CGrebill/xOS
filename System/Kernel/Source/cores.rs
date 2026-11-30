@@ -186,9 +186,6 @@ pub fn nudged(stopped: &mut Stopped) -> *mut Stopped {
 /// A core that is asked may be waiting for a lock with interrupts turned
 /// away, perhaps the very lock the asker holds. So a core heeds the asking
 /// while it waits for a lock, as well as when the nudge arrives.
-///
-/// Nothing asks for this yet. Giving memory back is the first thing to.
-#[allow(dead_code)]
 pub fn have_others_forget(map: u64) {
     for core in others() {
         if core.map.load(Ordering::SeqCst) == map {

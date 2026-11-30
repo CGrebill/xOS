@@ -61,6 +61,15 @@ static NEXT_STACK: AtomicU64 = AtomicU64::new(STACKS);
 /// starting piece made, which holds the kernel's half and no program.
 static KERNELS_MAP: AtomicU64 = AtomicU64::new(0);
 
+/// How many pages of memory the kernel had to hand out as it started.
+static ALL_PAGES: AtomicU64 = AtomicU64::new(0);
+
+/// The most memory one program may have, in pages: half of what the kernel
+/// had to hand out as it started.
+pub fn most_for_one_program() -> u64 {
+    ALL_PAGES.load(Ordering::Relaxed) / 2
+}
+
 /// Takes charge of memory.
 ///
 /// # Safety
@@ -76,6 +85,8 @@ pub unsafe fn begin(handover: &Handover) {
             handover.free_memory_count as usize,
         )
     };
+    let all = FREE.hold().stretches.iter().map(|stretch| stretch.pages).sum();
+    ALL_PAGES.store(all, Ordering::Relaxed);
 
     // Every program has a map of its own, and the kernel's half is the same
     // in all of them: each map's top table leads, for that half, to the
@@ -259,6 +270,68 @@ pub fn in_program<T>(map: u64, address: u64) -> Option<*mut T> {
             table = at(entry & ADDRESS);
         }
         Some(table.byte_add((address & (PAGE - 1)) as usize) as *mut T)
+    }
+}
+
+/// The entry for one page of a program's memory in the program's map, if the
+/// tables that lead to it are there.
+fn entry_in_program(map: u64, address: u64) -> Option<*mut u64> {
+    if address >> 47 != 0 {
+        return None;
+    }
+    let mut table: *mut u64 = at(map);
+    // Safety: as in `show`. Nothing is changed.
+    unsafe {
+        for level in [39, 30, 21] {
+            let entry = table.add((address >> level & 511) as usize).read();
+            if entry & PRESENT == 0 {
+                return None;
+            }
+            table = at(entry & ADDRESS);
+        }
+        Some(table.add((address >> 12 & 511) as usize))
+    }
+}
+
+/// Whether a page of a program's memory is in its map and is the program's
+/// own, and not the library's or anything else it only shares.
+pub fn is_programs_own(map: u64, address: u64) -> bool {
+    // Safety: the entry is in a table of this map, which whoever calls this
+    // has to itself.
+    entry_in_program(map, address)
+        .is_some_and(|entry| unsafe { entry.read() } & (PRESENT | NOT_ITS_OWN) == PRESENT)
+}
+
+/// Takes one page of a program's own memory out of its map, in two steps,
+/// because a core that is running the program may have noted where the
+/// page is and go on using it. First the page is hidden: the map no longer
+/// leads to it, but still says which page it was. Then, once every core has
+/// been made to forget, `take_hidden` gives the page back to be handed out
+/// again. Between the two nothing can reach the page.
+pub fn hide_from_program(map: u64, address: u64) {
+    let _map = MAP.hold();
+    if let Some(entry) = entry_in_program(map, address) {
+        // Safety: as above.
+        unsafe { entry.write(entry.read() & !PRESENT) };
+    }
+}
+
+/// The second step: see `hide_from_program`.
+pub fn take_hidden(map: u64, address: u64) {
+    let page = {
+        let _map = MAP.hold();
+        let Some(entry) = entry_in_program(map, address) else {
+            return;
+        };
+        // Safety: as above.
+        unsafe {
+            let page = entry.read() & ADDRESS;
+            entry.write(0);
+            page
+        }
+    };
+    if page != 0 {
+        give_back(page);
     }
 }
 

@@ -7,7 +7,7 @@
 //! see `System/Library/Source/main.rs`. A call from anywhere else stops the
 //! program that made it.
 //!
-//! The set is kept as small as the kernel's jobs. There are four calls:
+//! The set is kept as small as the kernel's jobs. So far there are six calls:
 //!
 //! ```text
 //! 1  Start Thread    starts another thread of the program. It begins at
@@ -19,6 +19,13 @@
 //! 3  End Program     ends the whole program that asks.
 //! 4  Wait            rests the thread that asks, for the number of
 //!                    millionths of a second in rdi.
+//! 5  Take Memory     gives the program more memory: the number of pages
+//!                    in rdi, each of 4096 bytes. The answer is where the
+//!                    memory is, or 0 if the program may have no more.
+//! 6  Return Memory   gives memory back: the pages from the address in
+//!                    rdi, as many as rsi says. The answer is 0 if it was
+//!                    taken back and 1 if it was not: some of it is not
+//!                    memory the program was given by Take Memory.
 //! ```
 //!
 //! Nothing a program hands over is trusted. A number that is not one of
@@ -32,6 +39,8 @@ const START_THREAD: u64 = 1;
 const END_THREAD: u64 = 2;
 const END_PROGRAM: u64 = 3;
 const WAIT: u64 = 4;
+const TAKE_MEMORY: u64 = 5;
+const RETURN_MEMORY: u64 = 6;
 
 /// The longest a thread may ask to wait, in millionths of a second: about
 /// a year. It keeps the sums that follow from going past what a number can
@@ -67,6 +76,15 @@ pub fn answer(stopped: &mut Stopped) -> *mut Stopped {
             let microseconds = stopped.rdi.min(LONGEST_WAIT);
             stopped.rax = 0;
             schedule::leave(stopped, Leaving::Wait(microseconds))
+        }
+        TAKE_MEMORY => {
+            stopped.rax = schedule::take_memory(stopped.rdi).unwrap_or(0);
+            stopped
+        }
+        RETURN_MEMORY => {
+            let returned = schedule::return_memory(stopped.rdi, stopped.rsi);
+            stopped.rax = if returned { 0 } else { 1 };
+            stopped
         }
         _ => stop(stopped, "It asked the kernel for something the kernel does not offer."),
     }

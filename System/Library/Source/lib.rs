@@ -19,11 +19,16 @@
 //! ```
 //!
 //! When `main` comes back, the program ends.
+//!
+//! A program that wants Rust's growable lists and text says `extern crate
+//! alloc;` and uses them. They are given their memory by the library's
+//! heap, which this part passes them on to.
 
 #![no_std]
 
 pub mod offers;
 
+use core::alloc::{GlobalAlloc, Layout};
 use core::panic::PanicInfo;
 use core::sync::atomic::{AtomicPtr, Ordering};
 
@@ -85,6 +90,39 @@ pub fn end_program() -> ! {
 pub fn wait(microseconds: u64) {
     (offers().wait)(microseconds);
 }
+
+/// Gives the program more memory: a number of pages, each of 4096 bytes,
+/// all zeros. Says where it is, or gives nothing if the program may have no
+/// more.
+pub fn take_memory(pages: u64) -> Option<*mut u8> {
+    let memory = (offers().take_memory)(pages);
+    (!memory.is_null()).then_some(memory)
+}
+
+/// Gives back memory that `take_memory` gave: the pages from an address, as
+/// many as are named. Says whether it was taken back.
+pub fn return_memory(address: *mut u8, pages: u64) -> bool {
+    (offers().return_memory)(address, pages)
+}
+
+/// Passes Rust's own asking for memory on to the library's heap.
+struct LibrarysHeap;
+
+// Safety: the library's heap gives each piece to one asker at a time, of at
+// least the size asked for and at an address that is a multiple of what was
+// asked.
+unsafe impl GlobalAlloc for LibrarysHeap {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        (offers().allocate)(layout.size(), layout.align())
+    }
+
+    unsafe fn dealloc(&self, piece: *mut u8, layout: Layout) {
+        (offers().free)(piece, layout.size(), layout.align());
+    }
+}
+
+#[global_allocator]
+static HEAP: LibrarysHeap = LibrarysHeap;
 
 /// Rust requires every program to say what happens when it fails. A program
 /// that notices it cannot go on ends.

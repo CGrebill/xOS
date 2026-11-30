@@ -189,6 +189,43 @@ pub fn start_thread(beginning: u64, first: u64, second: u64) -> bool {
     started
 }
 
+/// The program whose thread is asking, on the core this code is running on,
+/// if it is still running. A program that has ended or been stopped gets
+/// nothing more.
+fn asking() -> Option<*mut Program> {
+    let thread = cores::this().thread();
+    if thread.is_null() {
+        return None;
+    }
+    // Safety: the schedule is held, and the thread asking is running.
+    let program = unsafe { (*thread).program };
+    (unsafe { (*program).state } == State::Running).then_some(program)
+}
+
+/// Gives the program whose thread is asking more memory, by the page. Gives
+/// back where it is, or nothing if the program may have no more.
+pub fn take_memory(pages: u64) -> Option<u64> {
+    let (map, address) = {
+        let _schedule = SCHEDULE.hold();
+        let program = asking()?;
+        // Safety: the schedule is held.
+        (unsafe { (*program).map }, programs::set_aside_memory(program, pages)?)
+    };
+    // The memory is put there without the schedule held, since clearing it
+    // takes a while. The addresses are this thread's alone until it has
+    // been told of them, and the program's map lasts for as long as this
+    // thread does.
+    programs::fill_memory(map, address, pages);
+    Some(address)
+}
+
+/// Takes back memory the program whose thread is asking was given as it
+/// ran. Says whether it could.
+pub fn return_memory(address: u64, pages: u64) -> bool {
+    let _schedule = SCHEDULE.hold();
+    asking().is_some_and(|program| programs::return_memory(program, address, pages))
+}
+
 /// Where a nudge ends up, on the core that was nudged. A core that is
 /// resting looks for a thread to run. A core that has one goes on with it.
 pub fn nudged(stopped: &mut Stopped) -> *mut Stopped {

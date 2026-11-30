@@ -92,6 +92,9 @@ const TRESPASS: &[&str] = &[
     "calls_directly",
 ];
 
+/// The programs that are all built from the one package, `connections`.
+const CONNECTIONS: &[&str] = &["hoarder"];
+
 /// The programs that show what stage 3 has to: two programs that both want
 /// every core, one with far more threads than the other, and a third that
 /// crashes.
@@ -368,7 +371,11 @@ fn put_programs_on_drive(programs: Option<&[Program]>) -> Result<(), String> {
         file: packing::convert(&read(&LIBRARY)?, packing::LIBRARY)?,
     }];
     for (name, level, file) in programs {
-        let package = if TRESPASS.contains(file) { "trespass" } else { file };
+        let package = match *file {
+            file if TRESPASS.contains(&file) => "trespass",
+            file if CONNECTIONS.contains(&file) => "connections",
+            file => file,
+        };
         let part = Part { package, target: XOS, file };
         part.build()?;
         // Every program so far is none of xOS's named services, and is
@@ -460,6 +467,7 @@ fn test() -> Result<(), String> {
     other_with_one_thread()?;
     waiting()?;
     nudge()?;
+    memory()?;
     thread_limit()?;
     the_wall()?;
     vector_registers()?;
@@ -472,11 +480,19 @@ fn test() -> Result<(), String> {
 #[derive(Debug, PartialEq)]
 enum Line {
     /// How many hundredths of the whole processor it had in the last
-    /// second, and how many threads it has.
-    Running(u64, u64),
+    /// second, how many threads it has, and the rest.
+    Running(u64, u64, More),
     Ended,
     /// The kernel stopped it, for the reason given.
     Stopped(String),
+}
+
+/// What else the line of a running program says: how many connections it
+/// holds, and how much memory it has, in kilobytes.
+#[derive(Debug, PartialEq, Clone, Copy)]
+struct More {
+    connections: u64,
+    kilobytes: u64,
 }
 
 /// If the screen shows the kernel's first line, then one line for each of
@@ -498,11 +514,29 @@ fn program_lines(lines: &[String], names: &[&str]) -> Option<Vec<Line>> {
             if let Some(reason) = said.strip_prefix("stopped. ") {
                 return Some(Line::Stopped(reason.to_string()));
             }
-            let (share, threads) = said.split_once("% of the processor, ")?;
-            let (threads, unit) = threads.split_once(' ')?;
-            let threads: u64 = threads.parse().ok()?;
-            (unit == if threads == 1 { "thread" } else { "threads" })
-                .then_some(Line::Running(share.parse().ok()?, threads))
+            let (share, rest) = said.split_once("% of the processor, ")?;
+            let mut parts = rest.split(", ");
+            // A number and the word for it, which differs for one.
+            let counted = |part: &str, one: &str, many: &str| -> Option<u64> {
+                let (number, unit) = part.split_once(' ')?;
+                let number: u64 = number.parse().ok()?;
+                (unit == if number == 1 { one } else { many }).then_some(number)
+            };
+            let threads = counted(parts.next()?, "thread", "threads")?;
+            let connections = counted(parts.next()?, "connection", "connections")?;
+            let (memory, unit) = parts.next()?.split_once(' ')?;
+            let memory: u64 = memory.parse().ok()?;
+            let kilobytes = match unit {
+                "KB" => memory,
+                "MB" => memory * 1024,
+                "GB" => memory * 1024 * 1024,
+                _ => return None,
+            };
+            parts.next().is_none().then_some(Line::Running(
+                share.parse().ok()?,
+                threads,
+                More { connections, kilobytes },
+            ))
         })
         .collect()
 }
@@ -591,7 +625,7 @@ fn sharing() -> Result<(), String> {
         "Few Threads and Many Threads with half of the processor each, and Crash stopped",
         PROGRAMS,
         |lines| {
-            matches!(lines, [Line::Running(few, 32), Line::Running(many, 100), Line::Stopped(reason)]
+            matches!(lines, [Line::Running(few, 32, _), Line::Running(many, 100, _), Line::Stopped(reason)]
                 if near(*few, 50) && near(*many, 50) && reason == REACHED_FOR_NOTHING)
         },
     )
@@ -605,7 +639,7 @@ fn spare_cores() -> Result<(), String> {
         "One Thread with one core's worth of the processor and Many Threads with all the rest",
         &[("One Thread", 3, "one_thread"), ("Many Threads", 3, "many_threads")],
         |lines| {
-            matches!(lines, [Line::Running(one, 1), Line::Running(many, 100)]
+            matches!(lines, [Line::Running(one, 1, _), Line::Running(many, 100, _)]
                 if near(*one, one_core) && near(*many, 100 - one_core))
         },
     )
@@ -627,7 +661,7 @@ fn levels() -> Result<(), String> {
             ("Other 2", 3, "few_threads"),
         ],
         |lines| {
-            matches!(lines, [Line::Running(part, 1), Line::Running(in_use, 100), Line::Running(first, 32), Line::Running(second, 32)]
+            matches!(lines, [Line::Running(part, 1, _), Line::Running(in_use, 100, _), Line::Running(first, 32, _), Line::Running(second, 32, _)]
                 if near(*part, one_core)
                     && near(*in_use, left * 9 / 10)
                     && small_share(*first, left / 20)
@@ -648,7 +682,7 @@ fn in_use_with_one_thread() -> Result<(), String> {
         "In Use with one core's worth of the processor and Other with the rest",
         &[("In Use", 2, "one_thread"), ("Other", 3, "few_threads")],
         |lines| {
-            matches!(lines, [Line::Running(first, 1), Line::Running(second, 32)]
+            matches!(lines, [Line::Running(first, 1, _), Line::Running(second, 32, _)]
                 if very_near(*first, in_use) && very_near(*second, 100 - in_use))
         },
     )
@@ -664,7 +698,7 @@ fn other_with_one_thread() -> Result<(), String> {
         "In Use with nine tenths of the processor and Other with one tenth",
         &[("In Use", 2, "many_threads"), ("Other", 3, "one_thread")],
         |lines| {
-            matches!(lines, [Line::Running(first, 100), Line::Running(second, 1)]
+            matches!(lines, [Line::Running(first, 100, _), Line::Running(second, 1, _)]
                 if very_near(*first, 100 - other) && very_near(*second, other))
         },
     )
@@ -687,12 +721,12 @@ fn waiting() -> Result<(), String> {
         "Waiting with none of the processor for three seconds and then ended, and One Thread with one core's worth",
         &[("Waiting", 3, "waiting"), ("One Thread", 3, "one_thread")],
         |lines| match lines {
-            [Line::Running(waiting, 1), Line::Running(_, 1)] => {
+            [Line::Running(waiting, 1, _), Line::Running(_, 1, _)] => {
                 first_seen.get_or_insert_with(Instant::now);
                 used_something |= *waiting != 0;
                 false
             }
-            [Line::Ended, Line::Running(one, 1)] => {
+            [Line::Ended, Line::Running(one, 1, _)] => {
                 let after = *ended_after
                     .get_or_insert_with(|| first_seen.map_or(Duration::ZERO, |seen| seen.elapsed()));
                 !used_something
@@ -719,7 +753,7 @@ fn nudge() -> Result<(), String> {
         "Relay ended, within two and a half seconds of its line first showing",
         &[("Relay", 3, "relay")],
         |lines| match lines {
-            [Line::Running(_, _)] => {
+            [Line::Running(_, _, _)] => {
                 first_seen.get_or_insert_with(Instant::now);
                 false
             }
@@ -727,6 +761,42 @@ fn nudge() -> Result<(), String> {
                 let after = *ended_after
                     .get_or_insert_with(|| first_seen.map_or(Duration::ZERO, |seen| seen.elapsed()));
                 after <= Duration::from_millis(2500)
+            }
+            _ => false,
+        },
+    )
+}
+
+/// Tests that a program is given more memory and gives it back, that the
+/// heap works, and that memory given back is gone from every core at once.
+/// See `Tests/Connections/Source/hoarder.rs` for what the program does. Its
+/// line is to show a megabyte more, then a megabyte less, and at the last
+/// the program is to be stopped by its second thread's write to memory that
+/// was given back.
+fn memory() -> Result<(), String> {
+    // Each amount of memory the line has shown, in order.
+    let mut shown: Vec<u64> = Vec::new();
+    programs_test(
+        "a program is given more memory and gives it back.",
+        "Hoarder with a megabyte more, then a megabyte less, and then stopped for writing to memory it gave back",
+        &[("Hoarder", 3, "hoarder")],
+        |lines| match lines {
+            [Line::Running(_, _, more)] => {
+                if shown.last() != Some(&more.kilobytes) {
+                    shown.push(more.kilobytes);
+                }
+                false
+            }
+            [Line::Stopped(reason)] => {
+                // Somewhere it rose by a megabyte, and later came back to
+                // what it was before.
+                let rose_and_fell = shown.iter().enumerate().any(|(index, before)| {
+                    let rest = &shown[index + 1..];
+                    rest.iter()
+                        .position(|after| *after == before + 1024)
+                        .is_some_and(|rose| rest[rose + 1..].contains(before))
+                });
+                rose_and_fell && reason == REACHED_FOR_NOTHING
             }
             _ => false,
         },
@@ -743,7 +813,7 @@ fn thread_limit() -> Result<(), String> {
         "Thread Limit with as many threads as a program may have, and then ended",
         &[("Thread Limit", 3, "thread_limit")],
         |lines| match lines {
-            [Line::Running(_, threads)] => {
+            [Line::Running(_, threads, _)] => {
                 was_full |= *threads == MOST_THREADS;
                 false
             }
@@ -1251,7 +1321,7 @@ fn the_wall() -> Result<(), String> {
                 // each, so a core each. Changes Gs, Sets Flag, Sets Access
                 // Flag and Waits For Ever wait, using nothing. Few Threads
                 // has what is left.
-                && matches!(running, [Line::Running(first, 1), Line::Running(second, 1), Line::Running(0, 1), Line::Running(0, 1), Line::Running(0, 1), Line::Running(0, 1), Line::Running(beyond, 1), Line::Running(few, 32)]
+                && matches!(running, [Line::Running(first, 1, _), Line::Running(second, 1, _), Line::Running(0, 1, _), Line::Running(0, 1, _), Line::Running(0, 1, _), Line::Running(0, 1, _), Line::Running(beyond, 1, _), Line::Running(few, 32, _)]
                     if near(*first, one_core)
                         && near(*second, one_core)
                         && near(*beyond, one_core)
@@ -1270,7 +1340,7 @@ fn vector_registers() -> Result<(), String> {
         "Vectors and Few Threads with half of the processor each, for eight seconds",
         &[("Vectors", 3, "vectors"), ("Few Threads", 3, "few_threads")],
         |lines| {
-            matches!(lines, [Line::Running(vectors, 8), Line::Running(few, 32)] if near(*vectors, 50) && near(*few, 50))
+            matches!(lines, [Line::Running(vectors, 8, _), Line::Running(few, 32, _)] if near(*vectors, 50) && near(*few, 50))
         },
     )
 }
@@ -1294,7 +1364,7 @@ fn coming_and_going() -> Result<(), String> {
             // no more than half, and the two are to have the whole
             // processor between them, to within the hundredth or two that
             // rounding and an uneven second can cost.
-            matches!(lines, [Line::Running(coming, _), Line::Running(few, 32)]
+            matches!(lines, [Line::Running(coming, _, _), Line::Running(few, 32, _)]
                 if *coming <= 52 && coming + few >= 98)
         },
     )

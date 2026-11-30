@@ -16,6 +16,7 @@
 #![no_std]
 #![no_main]
 
+mod heap;
 mod offers;
 
 use core::arch::global_asm;
@@ -23,7 +24,12 @@ use core::panic::PanicInfo;
 
 use offers::Offers;
 
-static OFFERS: Offers = Offers { start_thread, end_thread, end_program, wait };
+static OFFERS: Offers =
+    Offers { start_thread, end_thread, end_program, wait, take_memory, return_memory, allocate, free };
+
+/// The program's heap. It is in the part of the library each program has a
+/// copy of its own of, so every program has a heap to itself.
+static HEAP: heap::Heap = heap::Heap::new();
 
 /// The calls a program can make to the kernel, by the numbers the kernel
 /// knows them by.
@@ -31,6 +37,8 @@ const START_THREAD: u64 = 1;
 const END_THREAD: u64 = 2;
 const END_PROGRAM: u64 = 3;
 const WAIT: u64 = 4;
+const TAKE_MEMORY: u64 = 5;
+const RETURN_MEMORY: u64 = 6;
 
 /// Where every program's first thread begins. The kernel comes here with
 /// the place the program itself begins. The program is handed the list of
@@ -66,6 +74,26 @@ extern "sysv64" fn end_program() -> ! {
 
 extern "sysv64" fn wait(microseconds: u64) {
     call(WAIT, microseconds, 0, 0);
+}
+
+extern "sysv64" fn take_memory(pages: u64) -> *mut u8 {
+    // The kernel answers with where the memory is, or 0 for none.
+    call(TAKE_MEMORY, pages, 0, 0) as *mut u8
+}
+
+extern "sysv64" fn return_memory(address: *mut u8, pages: u64) -> bool {
+    // The kernel answers 0 when it has taken the memory back.
+    call(RETURN_MEMORY, address as u64, pages, 0) == 0
+}
+
+extern "sysv64" fn allocate(size: usize, align: usize) -> *mut u8 {
+    HEAP.allocate(size, align, |pages| take_memory(pages))
+}
+
+extern "sysv64" fn free(piece: *mut u8, size: usize, align: usize) {
+    HEAP.free(piece, size, align, |address, pages| {
+        return_memory(address, pages);
+    });
 }
 
 /// Asks the kernel for something, by number, with up to three values, and

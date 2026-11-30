@@ -25,8 +25,17 @@ use crate::{failure, memory, schedule};
 /// Where in a program's half of all addresses each thing goes. They are the
 /// same in every program, since every program has a map of its own.
 const PROGRAM_AT: u64 = 0x0000_0000_0040_0000;
+const MEMORY_AT: u64 = 0x0000_1000_0000_0000;
 const LIBRARY_AT: u64 = 0x0000_7000_0000_0000;
 const STACKS_AT: u64 = 0x0000_7800_0000_0000;
+
+/// How many pages of addresses are set aside, from `MEMORY_AT`, for the
+/// memory a program is given as it runs: a terabyte's worth.
+const MEMORY_SPAN: u64 = 1 << 28;
+
+/// How many stretches of those addresses the kernel keeps note of as given
+/// back and free to be used again.
+const FREE_STRETCHES: usize = 128;
 
 /// How large a stack each thread has in its program, and how large a stack
 /// the kernel keeps for it, for when the thread is in the kernel.
@@ -82,6 +91,20 @@ pub struct Program {
     /// starts and ends threads for ever never has more stacks than it has
     /// had threads at one time.
     stacks_in_use: [u64; MOST_THREADS / 64],
+    /// How much memory of its own it has, in pages: what its file laid out,
+    /// its copy of the library's changing parts, its threads' stacks, and
+    /// what it has been given as it ran.
+    pub pages: u64,
+    /// How many connections it holds.
+    pub connections: usize,
+    /// How far the addresses for memory given as it runs have been used, in
+    /// pages from `MEMORY_AT`, and the stretches before that point that
+    /// were given back: where each starts, in pages from `MEMORY_AT`, and
+    /// how many pages long it is. Addresses are used again before new ones,
+    /// so that the tables of the map do not grow without end.
+    memory_used_to: u64,
+    free_stretches: [(u64, u64); FREE_STRETCHES],
+    free_stretch_count: usize,
 }
 
 impl Program {
@@ -217,8 +240,9 @@ impl Library {
 
     /// Joins a program to the library: the parts that never change are the
     /// very same memory in every program, and each program gets a copy of
-    /// its own of the parts that do.
-    fn join(&self, map: u64) {
+    /// its own of the parts that do. Says how many pages were copied.
+    fn join(&self, map: u64) -> u64 {
+        let mut copied = 0;
         for index in 0..self.count {
             // Safety: `count` entries were written.
             let entry = unsafe { self.pages.add(index).read() };
@@ -229,10 +253,12 @@ impl Library {
                     memory::at::<u8>(copy).copy_from_nonoverlapping(memory::at::<u8>(entry.page), PAGE as usize);
                 }
                 memory::show_page_to_program(map, entry.address, copy, true, false, true);
+                copied += 1;
             } else {
                 memory::show_page_to_program(map, entry.address, entry.page, false, entry.may_be_run, false);
             }
         }
+        copied
     }
 }
 
@@ -255,8 +281,11 @@ pub fn make(entry: &Entry, library: &Library, line: usize) -> *mut Program {
         panic!("The program \"{}\" in the First Programs file is damaged.", entry.name);
     };
     let map = memory::make_map();
+    // How many pages of its own the program starts with.
+    let mut pages = 0;
     for piece in file.pieces() {
         for start in (0..piece.size).step_by(PAGE as usize) {
+            pages += 1;
             let page = memory::take_page();
             fill(page, piece.contents, start);
             memory::show_page_to_program(
@@ -283,7 +312,7 @@ pub fn make(entry: &Entry, library: &Library, line: usize) -> *mut Program {
             }
         }
     }
-    library.join(map);
+    pages += library.join(map);
 
     // The program itself goes in a page of its own.
     let program: *mut Program = memory::at(memory::take_page());
@@ -304,6 +333,11 @@ pub fn make(entry: &Entry, library: &Library, line: usize) -> *mut Program {
             used: 0,
             used_this_second: 0,
             stacks_in_use: [0; MOST_THREADS / 64],
+            pages,
+            connections: 0,
+            memory_used_to: 0,
+            free_stretches: [(0, 0); FREE_STRETCHES],
+            free_stretch_count: 0,
         });
     }
     // Its first thread begins in the library, which is told where the
@@ -346,6 +380,7 @@ pub fn start_thread(
         for page in 0..STACK_PAGES {
             memory::show_page_to_program(program_now.map, bottom + page * PAGE, memory::take_page(), true, false, true);
         }
+        program_now.pages += STACK_PAGES;
     }
     let top = bottom + STACK_PAGES * PAGE;
 
@@ -389,11 +424,119 @@ pub fn start_thread(
     Some(thread)
 }
 
+/// Sets aside addresses for more memory for a program, and counts the memory
+/// as the program's. Gives the address, or nothing if the program would
+/// then have more than it may, or has no addresses left. The memory itself
+/// is put there afterwards, by `fill_memory`, without the schedule held,
+/// since that takes a while. Until then nothing is at the addresses.
+pub fn set_aside_memory(program: *mut Program, pages: u64) -> Option<u64> {
+    // Safety: the schedule is held, so this caller alone has the program.
+    let program = unsafe { &mut *program };
+    let most = memory::most_for_one_program();
+    if pages == 0 || pages > most || program.pages + pages > most {
+        return None;
+    }
+
+    // A stretch that was given back is used again if one is long enough.
+    let free = &mut program.free_stretches[..program.free_stretch_count];
+    let start = match free.iter().position(|stretch| stretch.1 >= pages) {
+        Some(index) => {
+            let start = free[index].0;
+            free[index] = (start + pages, free[index].1 - pages);
+            if free[index].1 == 0 {
+                program.free_stretch_count -= 1;
+                program.free_stretches[index] = program.free_stretches[program.free_stretch_count];
+            }
+            start
+        }
+        None => {
+            if program.memory_used_to + pages > MEMORY_SPAN {
+                return None;
+            }
+            program.memory_used_to += pages;
+            program.memory_used_to - pages
+        }
+    };
+    program.pages += pages;
+    Some(MEMORY_AT + start * PAGE)
+}
+
+/// Puts memory at addresses that `set_aside_memory` set aside.
+pub fn fill_memory(map: u64, address: u64, pages: u64) {
+    for page in 0..pages {
+        memory::show_page_to_program(map, address + page * PAGE, memory::take_page(), true, false, true);
+    }
+}
+
+/// Takes back memory a program was given as it ran. Says whether it could:
+/// every page has to be memory the program was given that way and still
+/// has. Every core that is running the program is made to forget where the
+/// memory was before any of it is handed out again.
+pub fn return_memory(program: *mut Program, address: u64, pages: u64) -> bool {
+    // Safety: the schedule is held, so this caller alone has the program.
+    let program = unsafe { &mut *program };
+    if address % PAGE != 0 || address < MEMORY_AT || pages == 0 {
+        return false;
+    }
+    let start = (address - MEMORY_AT) / PAGE;
+    if pages > MEMORY_SPAN || start + pages > program.memory_used_to {
+        return false;
+    }
+    if !(0..pages).all(|page| memory::is_programs_own(program.map, address + page * PAGE)) {
+        return false;
+    }
+
+    for page in 0..pages {
+        memory::hide_from_program(program.map, address + page * PAGE);
+    }
+    crate::cores::have_others_forget(program.map);
+    memory::read_map_afresh();
+    for page in 0..pages {
+        memory::take_hidden(program.map, address + page * PAGE);
+    }
+    program.pages -= pages;
+
+    // The addresses are free to be used again. A stretch that touches one
+    // already noted is joined to it. If there is no room to note another,
+    // these addresses are simply not used again.
+    let free = &mut program.free_stretches[..program.free_stretch_count];
+    if let Some(before) = free.iter().position(|stretch| stretch.0 + stretch.1 == start) {
+        free[before].1 += pages;
+        if let Some(after) = free.iter().position(|stretch| stretch.0 == start + pages) {
+            free[before].1 += free[after].1;
+            program.free_stretch_count -= 1;
+            program.free_stretches[after] = program.free_stretches[program.free_stretch_count];
+        }
+    } else if let Some(after) = free.iter().position(|stretch| stretch.0 == start + pages) {
+        free[after] = (start, free[after].1 + pages);
+    } else if program.free_stretch_count < FREE_STRETCHES {
+        program.free_stretches[program.free_stretch_count] = (start, pages);
+        program.free_stretch_count += 1;
+    }
+    true
+}
+
 /// Where a fault in a program ends up: the program is stopped, and the core
 /// goes on with something else.
 pub fn fault(stopped: &mut Stopped) -> *mut Stopped {
     let reason = failure::what_happened_to_a_program(stopped);
     schedule::leave(stopped, schedule::Leaving::EndProgram(State::Stopped(reason)))
+}
+
+/// Writes how much memory a number of pages is: in kilobytes, or in
+/// megabytes or gigabytes where the number would otherwise run to more
+/// than four figures.
+struct Memory(u64);
+
+impl fmt::Display for Memory {
+    fn fmt(&self, to: &mut fmt::Formatter) -> fmt::Result {
+        let kilobytes = self.0 * (PAGE / 1024);
+        match kilobytes {
+            0..10_000 => write!(to, "{kilobytes} KB"),
+            10_000..10_240_000 => write!(to, "{} MB", kilobytes / 1024),
+            _ => write!(to, "{} GB", kilobytes / 1024 / 1024),
+        }
+    }
 }
 
 /// Writes a program's line on the screen.
@@ -409,12 +552,15 @@ impl fmt::Display for Line<'_> {
         match program.state {
             State::Running => {
                 let unit = if program.threads == 1 { "thread" } else { "threads" };
+                let joined = if program.connections == 1 { "connection" } else { "connections" };
                 write!(
                     to,
-                    "{}: {}% of the processor, {} {unit}",
+                    "{}: {}% of the processor, {} {unit}, {} {joined}, {}",
                     program.name(),
                     self.hundredths,
-                    program.threads
+                    program.threads,
+                    program.connections,
+                    Memory(program.pages)
                 )
             }
             State::Ended => write!(to, "{}: ended.", program.name()),

@@ -53,8 +53,14 @@ struct Piece {
 /// Converts a program from the form Rust's tools produce into xOS's own.
 /// `kind` says whether it is a program or the library.
 pub fn convert(elf: &[u8], kind: u64) -> Result<Vec<u8>, String> {
-    // The one place that asks the kernel: none, so far.
-    let asking_place = 0u64;
+    // The library says where its one place that asks the kernel is, by a
+    // name the rest of its file is found by. A program has no such place.
+    let asking_place = match kind {
+        LIBRARY => named(elf, "xos_asking_place")?.ok_or_else(|| {
+            "The library Rust's tools produced does not say where it asks the kernel.".to_string()
+        })?,
+        _ => 0,
+    };
     // The start of the file says what it is: 64-bit, lowest byte first, for
     // x86-64, and built to run wherever it is put.
     let wrong = |what: &str| format!("The file Rust's tools produced {what}.");
@@ -174,6 +180,10 @@ pub fn convert(elf: &[u8], kind: u64) -> Result<Vec<u8>, String> {
     let lists = program_file::HEADER + pieces.len() as u64 * program_file::PIECE + addresses.len() as u64 * 8;
     let mut file = Vec::new();
     file.extend(program_file::MARK);
+    let asking_place = match asking_place {
+        0 => 0,
+        place => place.checked_sub(start).ok_or_else(|| wrong("names a place outside itself"))?,
+    };
     let header = [
         program_file::FORM,
         kind,
@@ -245,6 +255,40 @@ pub fn pack(programs: &[Packed]) -> Result<Vec<u8>, String> {
         return Err("The First Programs file the Workshop wrote is not as the form lays down.".to_string());
     }
     Ok(file)
+}
+
+/// The address the file gives a name, if the file has that name.
+///
+/// The form Rust's tools produce carries a list of the names in the
+/// program, each with its address, in a table of its own, and the text of
+/// the names in another. Both are found through the file's list of tables.
+fn named(elf: &[u8], name: &str) -> Result<Option<u64>, String> {
+    const LIST_OF_NAMES: u64 = 2;
+
+    let tables = number(elf, 40, 8)?;
+    let size_of_table = number(elf, 58, 2)?;
+    let count = number(elf, 60, 2)?;
+    for index in 0..count {
+        let table = tables + index * size_of_table;
+        if number(elf, table + 4, 4)? != LIST_OF_NAMES {
+            continue;
+        }
+        let names = part(elf, number(elf, table + 24, 8)?, number(elf, table + 32, 8)?)?;
+        // Which table holds the text of these names.
+        let texts = tables + number(elf, table + 40, 4)? * size_of_table;
+        let texts = part(elf, number(elf, texts + 24, 8)?, number(elf, texts + 32, 8)?)?;
+        // Each entry: where its text starts, then other things, then its
+        // address eight bytes in.
+        for entry in names.chunks_exact(24) {
+            let text_at = number(entry, 0, 4)? as usize;
+            let text = texts.get(text_at..).unwrap_or_default();
+            let text = &text[..text.iter().position(|byte| *byte == 0).unwrap_or(text.len())];
+            if text == name.as_bytes() {
+                return Ok(Some(number(entry, 8, 8)?));
+            }
+        }
+    }
+    Ok(None)
 }
 
 /// A stretch of a file.

@@ -89,6 +89,7 @@ const TRESPASS: &[&str] = &[
     "starts_after_stop",
     "asks_where_tables_are",
     "sets_access_flag",
+    "calls_directly",
 ];
 
 /// The programs that show what stage 3 has to: two programs that both want
@@ -1211,6 +1212,11 @@ fn the_wall() -> Result<(), String> {
         // Stopped only where the processor keeps this from programs, which
         // the kernel has it do wherever it can.
         ("Asks Where Tables Are", "asks_where_tables_are", NOT_FOR_PROGRAMS),
+        (
+            "Calls Directly",
+            "calls_directly",
+            "It asked the kernel for something without going through the library.",
+        ),
     ];
     let mut programs: Vec<Program> = stopped.iter().map(|(name, package, _)| (*name, 3, *package)).collect();
     // These go on running: two that would stop themselves if either could
@@ -1232,8 +1238,8 @@ fn the_wall() -> Result<(), String> {
     let one_core = 100 / CORES as u64;
     programs_test_for(
         Duration::from_secs(4),
-        "eleven programs each try something forbidden, and eight others are left unharmed.",
-        "each of the first eleven programs stopped for the right reason, and the last eight still running",
+        "twelve programs each try something forbidden, and eight others are left unharmed.",
+        "each of the first twelve programs stopped for the right reason, and the last eight still running",
         &programs,
         |lines| {
             let (stopped_lines, running) = lines.split_at(stopped.len());

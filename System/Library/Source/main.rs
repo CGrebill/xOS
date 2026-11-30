@@ -5,9 +5,9 @@
 //! behind it the library asks the kernel in the one way the processor
 //! provides.
 //!
-//! The kernel is to refuse a call that does not come through the library.
-//! As built it still answers one made from anywhere in a program's own
-//! memory; see the known issues.
+//! The library has exactly one instruction that asks the kernel, at the
+//! foot of this file, and the kernel answers only a call made from there.
+//! The library's file tells the kernel where that place is.
 //!
 //! There is one copy of the library. The kernel puts it in every program's
 //! memory at the same address, and starts every program's first thread
@@ -18,7 +18,7 @@
 
 mod offers;
 
-use core::arch::asm;
+use core::arch::global_asm;
 use core::panic::PanicInfo;
 
 use offers::Offers;
@@ -71,24 +71,40 @@ extern "sysv64" fn wait(microseconds: u64) {
 /// Asks the kernel for something, by number, with up to three values, and
 /// gives back the kernel's answer.
 fn call(number: u64, first: u64, second: u64, third: u64) -> u64 {
-    let answer;
-    // Safety: `syscall` is the instruction the processor provides for
-    // asking the kernel. The processor itself uses the registers `rcx` and
-    // `r11` on the way, so what was in them is lost.
-    unsafe {
-        asm!(
-            "syscall",
-            inlateout("rax") number => answer,
-            in("rdi") first,
-            in("rsi") second,
-            in("rdx") third,
-            out("rcx") _,
-            out("r11") _,
-            options(nostack),
-        );
-    }
-    answer
+    // Safety: the code at the foot of this file takes these four values as
+    // any function does, and gives the kernel's answer back.
+    unsafe { xos_ask(number, first, second, third) }
 }
+
+unsafe extern "sysv64" {
+    fn xos_ask(number: u64, first: u64, second: u64, third: u64) -> u64;
+}
+
+// The one place in the library that asks the kernel.
+//
+// `syscall` is the instruction the processor provides for asking. The
+// kernel wants the number of what is asked for in `rax` and up to three
+// values in `rdi`, `rsi` and `rdx`, and leaves its answer in `rax`, which
+// is where a function's answer goes. The processor itself uses `rcx` and
+// `r11` on the way, which a function is free to lose.
+//
+// The kernel is told where `xos_asking_place` is: the place the processor
+// comes back to, straight after the instruction. A call that comes back
+// to anywhere else did not come through the library, and is refused.
+global_asm!(
+    r#"
+.global xos_ask
+.global xos_asking_place
+xos_ask:
+    mov rax, rdi
+    mov rdi, rsi
+    mov rsi, rdx
+    mov rdx, rcx
+    syscall
+xos_asking_place:
+    ret
+"#
+);
 
 /// Rust requires every program to say what happens when it fails. If the
 /// library itself fails, the program it is part of ends.

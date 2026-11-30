@@ -14,6 +14,7 @@
 //! is no other core to keep out.
 
 use core::fmt;
+use core::sync::atomic::{AtomicU64, Ordering};
 
 use crate::first_programs::Entry;
 use crate::handover::PAGE;
@@ -34,6 +35,17 @@ const KERNELS_STACK_PAGES: u64 = 8;
 
 /// The most threads one program can have.
 pub const MOST_THREADS: usize = 1024;
+
+/// The one place in the library that asks the kernel, as an address in a
+/// program: where the processor goes back to after such a call. It is the
+/// same in every program. Zero until the library has been read.
+static ASKING_PLACE: AtomicU64 = AtomicU64::new(0);
+
+/// Where a call to the kernel has to go back to, to have come through the
+/// library.
+pub fn asking_place() -> u64 {
+    ASKING_PLACE.load(Ordering::Relaxed)
+}
 
 /// How a program stands.
 #[derive(Clone, Copy, PartialEq)]
@@ -137,6 +149,12 @@ impl Library {
         let Some(library) = ProgramFile::read(file).filter(|library| library.kind == LIBRARY) else {
             panic!("The library in the First Programs file is damaged.");
         };
+        // A library that does not say where it asks the kernel is one no
+        // program could ask anything through.
+        if library.asking_place == 0 {
+            panic!("The library in the First Programs file is damaged.");
+        }
+        ASKING_PLACE.store(LIBRARY_AT + library.asking_place, Ordering::Relaxed);
         // The list of its pages is kept in one page.
         let pages: *mut LibraryPage = memory::at(memory::take_page());
         let room = PAGE as usize / size_of::<LibraryPage>();

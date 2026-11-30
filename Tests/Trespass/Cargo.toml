@@ -111,3 +111,9 @@ name = "sets_access_flag"
 path = "Source/sets_access_flag.rs"
 test = false
 bench = false
+
+[[bin]]
+name = "calls_directly"
+path = "Source/calls_directly.rs"
+test = false
+bench = false

@@ -3,8 +3,9 @@
 //! A program asks the kernel for something with the instruction `syscall`,
 //! having put the number of what it wants in the register `rax` and up to
 //! three values in `rdi`, `rsi` and `rdx`. The kernel's answer comes back
-//! in `rax`. The library is what does the asking; see
-//! `System/Library/Source/main.rs`.
+//! in `rax`. The library is what does the asking, from one place in it;
+//! see `System/Library/Source/main.rs`. A call from anywhere else stops the
+//! program that made it.
 //!
 //! The set is kept as small as the kernel's jobs. There are four calls:
 //!
@@ -24,7 +25,7 @@
 //! these stops the program.
 
 use crate::interrupts::Stopped;
-use crate::programs::State;
+use crate::programs::{self, State};
 use crate::schedule::{self, Leaving};
 
 const START_THREAD: u64 = 1;
@@ -40,11 +41,13 @@ const LONGEST_WAIT: u64 = 1 << 45;
 /// Answers a call. `stopped` is what the thread that asked was doing. What
 /// this gives back is what the core is to go on with.
 pub fn answer(stopped: &mut Stopped) -> *mut Stopped {
-    // The place the program is to go on from has to be in its own half of
-    // all addresses. Sent back anywhere else, the processor would fault in
-    // the kernel's hands.
-    if stopped.instruction >> 47 != 0 {
-        return stop(stopped, "It asked the kernel for something from outside its own memory.");
+    // A call comes through the library, and the library asks from one
+    // place only. The processor has kept where the program is to go on
+    // from, which is straight after the instruction that asked. That place
+    // is in the program's own half of all addresses, so going back to it
+    // cannot fault in the kernel's hands.
+    if stopped.instruction != programs::asking_place() {
+        return stop(stopped, "It asked the kernel for something without going through the library.");
     }
     match stopped.rax {
         START_THREAD => {

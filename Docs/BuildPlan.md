@@ -512,8 +512,11 @@ kit for drawing interfaces, with text.
   place.
 - The locked screen, asking for the person's password, and locking after
   a set time.
-- The locked screen's offer to sign out the person who locked it, and an
-  administrator confirming inside another person's session.
+- The locked screen's offer to sign out the person who locked it, with
+  the password of the person asking, and an administrator confirming
+  inside another person's session.
+- Windows brought to the front or moved only by the person.
+- A file opened from search or from the desktop counting as picked.
 - The Meta key and P before any password is typed, a key press no program
   receives, with the reminder on screen.
 - Access: giving out capabilities, the window for picking a file, asking
@@ -654,7 +657,19 @@ files.
 - The limit on how much a program's `Settings` and records can hold, and
   the drive space xOS reserves for itself.
 - A program's `Content` folder, for what it fetches for the whole
-  computer.
+  computer, written only while an administrator is using the program.
+- A program's `Cache` folder for each person, with its own limit, freed
+  first and left out of backups. The order in which space is freed.
+- What a tool's own `Info` says, and the system prompt for a tool, shown
+  over its starter's window.
+- What a background service was given kept from one run to the next, and
+  a click on it in the system tray opening its program.
+- Search listing what is in `Deleted` by name, and what programs had been
+  given for a file coming back with it.
+- A program named like one of xOS's own parts refused, and a program's
+  own words set apart inside a system prompt.
+- The forms converted after seven days with no failure, or when the next
+  update is installed.
 - Updating xOS itself the same way, the built-in programs with it, with
   Repair, the small repair service that starts from the snapshot when
   xOS has failed to start twice in a row, and the note in the firmware's
@@ -725,7 +740,8 @@ starts and rolls it back.
 - A window's Park button, which closes a program and keeps the person's
   place.
 - Activity, the window onto Resources, with its tabs for what is running,
-  for resources drawn as graphs, and for drivers and services.
+  for resources drawn as graphs, and for drivers and services. The
+  resources tab lists every device, each drive with graphs of its own.
 - The notification, which says a program was parked and offers to reopen
   it.
 - Reopening a parked program, which is starting it and letting it pick up
@@ -780,6 +796,8 @@ brings back everything that was open.
 - Updates telling Backup when an update has been seen to work, and the
   snapshot from before it being sent then.
 - Removing a person from the backups.
+- A removable drive in xOS's own format read by a separate copy of
+  Filesystem, and not while the screen is locked.
 - The switch in Settings that lets the Debugger be pointed at one of xOS's
   own services, with every person told at sign-in while it is on.
 - Debugger: recording every step of one program, and pausing a program to
@@ -856,7 +874,10 @@ encrypted.
   refusing to hand the key to any program. The passphrase that locks the
   key file unless the administrator switches it off, and Recovery checked
   against xOS's signature when it starts.
-- A second copy of a recovery drive, made from Settings.
+- A second copy of a recovery drive, made from Settings, and Settings
+  testing a recovery key's passphrase.
+- Filesystem writing which snapshot to start from and the lowest version
+  allowed, and an administrator rolling xOS back from Settings.
 - Tying a drive to a new computer's security chip, from Recovery.
 - After an update, the reminder that the recovery drive is out of date.
 - The installer: a program on Recovery's desktop, asking for the drive, the
@@ -875,6 +896,10 @@ encrypted.
 - How Repair knows that a person is an administrator.
 - The name of the second Starter on Starter's part of the drive.
 - The look of Starter's sign-in screen.
+- What limits and records wrong guesses at a password and at the
+  passphrase of a recovery key, what stops an older Starter that xOS once
+  signed from being put back, and what tells a person that the sign-in
+  screen is Starter's own. The owner has put these off until here.
 
 QEMU can stand in for the security chip, so all of this is built and
 tested there first.

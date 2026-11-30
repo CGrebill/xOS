@@ -71,21 +71,11 @@ has been decided and is in the outline. What follows is what is left.
 
 Keys and starting:
 
-- Which part writes which snapshot to start from and the lowest version
-  allowed, and where an administrator rolls xOS back from while it runs.
 - What limits and records wrong guesses at a password, at Starter and
-  once xOS is running, and at the passphrase of a recovery key. The owner
-  has put this off for now.
-- What stops an older Starter that xOS once signed from being put back,
-  and what tells a person that the sign-in screen is Starter's own.
-- What counts as a failure of xOS itself, for the seven days before an
-  update's forms are converted, whether a failure starts the count again,
-  and what is done when the next update is installed before the days are
-  up.
-- When an update to a program, or to a driver that did not ship with xOS,
-  has been seen to work.
-- Whether the passphrase of a recovery key is ever tested before the day
-  it is needed, and whether the last administrator can be removed.
+  once xOS is running, and at the passphrase of a recovery key. What
+  stops an older Starter that xOS once signed from being put back, and
+  what tells a person that the sign-in screen is Starter's own. The owner
+  has put these off until stage 12.
 - What happens when the firmware forgets its list of what to start, and
   whether xOS's key is added beside the firmware's own keys or in their
   place.
@@ -94,62 +84,23 @@ Keys and starting:
 
 Files:
 
-- Whether what a program had been given for a file comes back with the
-  file when it is brought back from `Deleted`.
-- The whole order in which space is freed, with `Deleted` and the last
-  snapshot sent in it, and whether drafts have a limit.
-- Whether what a program can fetch again, such as a cache, is kept apart
-  from what it cannot, with a limit of its own and left out of backups.
-- How many backups are kept when one is made every day. Three is three
-  days.
-- What the 30 days are counted on while the computer is switched off.
-- Whether a removable drive in xOS's own format is read by Filesystem
-  itself, which holds every key, and whether a drive connected while the
-  screen is locked is read at all.
-- Who may write a program's `Content`, whether it can be picked, and who
-  changes its limit.
+- Whether drafts have a limit.
+- Whether the 30 days count the time the computer is switched off.
 
 Programs:
 
-- What a background service keeps of what a person gave it, from one run
-  to the next, and whether a folder picked in Settings reaches it.
-- Whether a program has to say in its own `Info` that it may be started
-  as a tool, and by whom, and whether a tool is listed in the launcher.
-- How a tool is asked about a larger thing it reaches for, having no
-  window.
+- What the exceptions are that Settings can make to the system prompt
+  for a tool.
 - Whether the answer about a kind of link is remembered, whether there
   is a default program for a kind, and whether xOS's own kinds can be
   listed.
-- Which files the control for a set of files can name.
-- Which part draws a setting that needs the program's own code.
-- What a click on a background service in the system tray does.
-- Whether two programs that add a subtype of the same name share it, and
-  whether a program can open a picked file of a type it does not
-  declare.
 - What each helper holds, and for how long.
-- Which part tells which: Supervisor telling Access that a program
-  ended, Accounts telling the services who signed in and out, Display
-  telling Accounts that the person is idle, Filesystem telling Access
-  when a file was last used and telling Search what changed, the library
-  telling Access which files have a draft, and which part answers
-  whether a program is verified.
 - Whether Settings writes a service's folder in `/System/Settings` or
   asks the service.
-- Whether a file opened from search, or from the desktop, counts as the
-  person picking it.
-- Whether a program can bring its own window to the front or move it,
-  and what the act is that lets it fill the screen.
-- How a signer's name and a program's own words are shown inside xOS's
-  prompts, and whether a program can take the name of one of xOS's
-  parts.
-- Whether sound from a program that is not in front keeps the screen
-  from locking.
-- Whether signing a person out from the locked screen needs another
-  person's password, is recorded, and parks their programs or closes
-  them.
+- What stops running while the screen is locked, and whether sound from
+  a program that is not in front keeps the screen from locking.
 - Whether Updates asks Supervisor to end a program, or only ever asks
   Resources to park one.
-- What Activity's tabs are: one for all the devices, or one for each.
 
 ## License
 

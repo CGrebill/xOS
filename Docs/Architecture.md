@@ -358,12 +358,14 @@ Does:
   Debugger, and only after an administrator has agreed.
 - Refuses to hand the recovery key to any program.
 - Owns the window for picking a file, which Display draws, and gives the
-  capability for a file that is picked there, opened from Files, dragged
-  onto a window, or reopened from a program's list of recent files.
+  capability for a file that is picked there, opened from Files, from
+  search or from the desktop, dragged onto a window, or reopened from a
+  program's list of recent files.
 - Shows the window for picking a file on behalf of a program's
   background service, saying which one will receive what is picked.
 - Never gives a program a pick of anything in `/System` or in
-  `Deleted`, or of the `Data`, `Info`, `Access` or `Logs` of any program.
+  `Deleted`, or of the `Data`, `Content`, `Info`, `Access` or `Logs` of
+  any program.
   A pick inside another person's folder holds for that once.
 - Has Display draw a privileged control when a program asks for one, so
   that the click on it is known to be the person's.
@@ -387,7 +389,12 @@ Does:
 - Works out which program opens a file, asks where there is no default,
   and has a link or a file opened in another program.
 - Lends a tool, for one run, the files its starter names, and starts a
-  program that extends another when that program asks.
+  program that extends another when that program asks. It starts a tool
+  only for a program the tool's own `Info` folder names.
+- Asks at once, over the starter's window and naming both, when a tool
+  reaches for a larger thing.
+- Is told by Supervisor when a program has ended, and by the library
+  which files have a draft.
 - Refuses to start the Terminal or the Debugger for anyone who is not an
   administrator.
 - Refuses to have a program started whose needs are not met, says what is
@@ -423,7 +430,8 @@ Does:
 - Counts saves a program makes close together as one version.
 - Keeps a person's deleted file for a time in `Deleted`, at the top of
   its drive, whichever program deleted it. It lets no program reach in,
-  and clears a person's `Deleted` when Settings asks.
+  and clears a person's `Deleted` when Settings asks. What programs
+  had been given for a file comes back with it.
 - Tells what format a drive is in, hands a drive in another format to
   the service for it, and lays out a new drive in xOS's format.
 - Checks two things before handing a file to any program, each time:
@@ -436,8 +444,18 @@ Does:
 - Keeps a reserve of the drive's space for xOS, and holds each program to
   the limit on its `Settings` folder and its records.
 - Holds a program's `Content` folder to a limit of its own.
-- Frees the oldest versions first when space runs low, then old
-  snapshots, and never the newest snapshot of xOS.
+- Frees space in a set order when it runs low: `Cache` folders, what
+  is in `Deleted`, the oldest versions, then old snapshots. It never
+  frees a draft, a saved state or the newest snapshot of xOS.
+- Holds a program's `Cache` to a limit of its own, and leaves it out of
+  backups.
+- Reads a removable drive in xOS's format in a separate copy of itself,
+  which holds none of the system drive's keys, and not while the screen
+  is locked.
+- Writes which snapshot Starter starts from, and the lowest version of
+  xOS allowed, at Updates' word.
+- Tells Access when a file was last used, and tells Search what has
+  changed.
 - Encrypts everything, with a separate lock on everything that is one
   person's: their folder in `/Users`, their folder inside the `Settings`
   of each program and of each background service, and their folder inside
@@ -473,6 +491,7 @@ Does:
   what each program's library drew.
 - Draws every window's frame and its four buttons, with the program's
   real name, and takes the clicks on them.
+- Brings a window to the front, or moves it, only when the person does.
 - Hands the library what it needs in order to draw: the person's look,
   larger text and high contrast, the language, the time zone, and the
   rules of the environment.
@@ -480,6 +499,8 @@ Does:
   a program that has stopped answering, and offers to close it.
 - Tells the kernel which program is in use. Sound tells it which programs
   are playing.
+- Sets a program's own words apart inside a system prompt, and shows a
+  signer's name as a claim xOS has not checked.
 - Draws what is xOS's own: every system prompt, the window for picking
   a file, which is Access's, notifications, the sign-in screen shown
   after a person has signed out, the locked screen, the screen the Meta
@@ -618,7 +639,8 @@ Does:
   short list for that and nothing else.
 - Keeps, for each program, the record of whether it kept to the
   requirements, and works out from it whether the program is verified.
-  The mark is for the whole computer.
+  The mark is for the whole computer. It answers whether a program is
+  verified.
 
 Does not:
 
@@ -657,6 +679,11 @@ Does:
 - Owns whether the screen is locked. Restarted, it takes the screen to
   be locked.
 - Offers, on the locked screen, to sign out the person who locked it.
+  It checks the password of the person asking, has it recorded, and has
+  the programs parked.
+- Refuses to remove the last administrator.
+- Tells the services who has signed in and out, and is told by Display
+  when the person is idle.
 - Locks before Sleep.
 
 ### Updates
@@ -685,7 +712,8 @@ Does:
 - Judges when an update to xOS has been seen to work, which is when the
   whole start has finished on it, and tells Backup.
 - Has the stored forms converted once xOS has run on the update with no
-  failure on seven different days.
+  failure on seven different days, or when the next update is installed.
+- Refuses a program named like one of xOS's own parts.
 - Updates the Browser on its own, the one built-in program that is.
 - Updates Starter: it writes the new one beside the current one, checks
   it, and switches with one small write.
@@ -727,6 +755,8 @@ Does:
 - Keeps the list of what is inside files, each person's part under that
   person's lock.
 - Finds what is installed by scanning `/Programs`.
+- Lists what is in `Deleted` by name and metadata only, marked as
+  deleted.
 - Reads inside files through a helper that holds nothing and is given
   one file at a time.
 - Draws its own panel with the library. Display puts it on top.
@@ -780,7 +810,8 @@ the rest of xOS, all but the Browser, which is updated on its own.
   it to expire. An administrator makes a new recovery drive from it, or
   a second copy of one. It can be opened over any program, on that
   program's page. A person clears their `Deleted` from it, which is the
-  only way to delete for good.
+  only way to delete for good. An administrator rolls xOS back from it,
+  and tests the passphrase of a recovery key.
 - **Terminal** reaches everything, and only administrators can use it.
 - **Converter** turns an extension into a type and back, for files the
   person chooses and for files that arrive over the network. It is the
@@ -794,10 +825,11 @@ the rest of xOS, all but the Browser, which is updated on its own.
 - **Activity** is the window onto Resources. It shows what is running,
   each copy of a background service separately, what each program really
   costs, how much each device is being used, and whether a program is
-  verified. It draws how much of each resource is in use as graphs over
-  time. It lists the drivers and services, where an administrator can
-  ask for one to be started, stopped or restarted. It asks Resources to
-  park a program and Supervisor to close one.
+  verified. One tab lists every device and draws how much of each is in
+  use as graphs over time, each drive included. It lists the drivers and
+  services, where an administrator can ask for one to be started, stopped
+  or restarted. It asks Resources to park a program and Supervisor to
+  close one.
 - **Backup** asks Filesystem for a snapshot when a backup is made, and
   asks for it to be sent to another drive and for things to be brought
   back. Filesystem does that work, since it holds the keys. A background
@@ -829,6 +861,8 @@ Does:
   in, where that was allowed, or at a time it set itself before closing,
   and in no other way. It closes itself when it has finished.
 - Is closed by its own program, where that program started it and asks.
+- Keeps what a person gave it from one run to the next.
+- Opens its program when it is clicked in the system tray.
 - Is also how a program that extends another runs. Such a program is in
   its own folder in `/Programs`, and ends when the program it extends
   ends.
@@ -847,7 +881,8 @@ Does:
 
 - Is a program started by another program, through Access, where the
   starter's `Info` folder names it and an administrator agreed at
-  install.
+  install. Its own `Info` folder says that it may be started as a tool,
+  and by which programs.
 - Is handed one message as it starts, and answers with one as it ends.
 - Is lent, for that one run, the files its starter names.
 - Counts with its starter for the processor, memory and parking, and
@@ -936,6 +971,8 @@ What the developer must do, and how the program is held to it:
 | Gives a table in `Info` for searching inside a format of its own | A format with no table is not searched inside.    |
 | Lists in `Info` the kinds of link it opens      | Access asks the person before a link is handed over. |
 | Names in `Info` the programs it may start        | An administrator is asked at install. What it starts counts with it. |
+| Says in a tool's own `Info` that it may be started as a tool, and by which programs | Access starts it for no other program. |
+| Keeps what it can fetch or make again in `Cache` | `Cache` has its own limit, is freed first and is not backed up. |
 | Says in `Info` which of xOS's features it supports beyond those required | xOS holds it to what it says, and Settings shows it. |
 | Lists in `Info` that it keeps things for the whole computer, in `Content` | An administrator is asked at install. |
 | Says in `Info` where its updates come from      | Updates looks there.                                        |

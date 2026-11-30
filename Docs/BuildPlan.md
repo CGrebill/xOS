@@ -99,6 +99,7 @@ are the first three items in [KnownIssues.md](KnownIssues.md).
 | 14    | Sound                              | Not begun       |
 | 15    | The graphics card                  | Not begun       |
 | 16    | The browser                        | Not begun       |
+| 17    | Power                              | Not begun       |
 
 A finished stage is kept below as it was planned, with a note of what was
 decided and built, and of where what was built differs from the plan, with
@@ -1013,8 +1014,8 @@ starts and rolls it back.
   it.
 - Reopening a parked program, which is starting it and letting it pick up
   from what it saved. It is the same after a restart.
-- Hibernate. Sleep depends on the hardware and waits for the rest of
-  power management, under "What comes after".
+- Hibernate. Sleep depends on the hardware and comes with the rest of power
+  management, in stage 17.
 - Each driver reporting to Resources how much its device is being used,
   and each service counting what it holds for each program.
 - Activity showing how much of the drive is held, and whether a program
@@ -1391,13 +1392,38 @@ walled-off part takes nothing else down.
 
 **Size.** Huge.
 
+### Stage 17: power
+
+**Goal.** xOS uses no more power than the work in hand needs.
+
+**Builds.**
+
+- Sleep, and waking from it with the password asked for.
+- Idle cores rested, and the processor's speed set to the work.
+- The temperature read, and the computer kept from overheating.
+- Battery, on a computer that has one: how much is left, and what is
+  done as it runs out.
+- Activity showing power and temperature with the other resources.
+
+**Decide first.**
+
+- What xOS does as a battery runs out.
+- What is done when the computer grows too hot.
+- Whether a person chooses between saving power and speed, and where.
+- Which part reads the temperature and sets the processor's speed.
+
+**Done when.** The real desktop sleeps and wakes. With nothing running
+it draws less power than with every core busy, and Activity shows the
+difference.
+
+**Size.** Large.
+
 ## What comes after
 
 These are decided, or wanted, but nothing above waits on them:
 
 - Bluetooth, the last driver in the order for the real desktop.
 - A driver for a USB camera.
-- Sleep, battery and the rest of power management.
 - The screen reader, larger text and high contrast.
 - Languages other than English.
 - The region, and changing the way dates and times are shown.

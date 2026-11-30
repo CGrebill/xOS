@@ -55,6 +55,10 @@ xOS is a modern operating system for a modern computer.
 - No cruft and no excess.
 - Nothing goes in because it is the convention. Every part has to earn its
   place.
+- Programs obey the operating system, and not the other way around. What
+  xOS requires of a program is a condition of running on xOS.
+- xOS sets conventions of its own. One kit draws every program's interface,
+  in one look, and every setting is in Settings. These are deliberate.
 - Names throughout xOS are written in Pascal case, wherever a name is xOS's
   to choose and Pascal case suits it. This covers the whole system.
   Inside the code, Rust's own convention is followed: see
@@ -1042,6 +1046,7 @@ Programs that work together:
 - A driver or an xOS service states a limit on its memory in its `Info`
   folder. Resources notices one that goes over and asks Supervisor, which
   restarts it as it does after a crash.
+- Each program has a limit on memory too.
 - Memory a service holds for a program counts as that program's. Each
   service counts what it holds for each program and tells Resources. The
   library does the counting for a service.
@@ -2235,6 +2240,8 @@ What parking cannot do:
   the library is xOS's own business and can change with any update: the
   kernel's calls, and the messages that pass between programs and
   services.
+- What the library offers does not change while xOS is running. Between
+  updates xOS makes its best attempt to keep it, and promises nothing.
 - Every program says which version of the SDK it was built with. That
   is kept as a record. Whether a program can run is worked out from what
   it needs and what is offered, as set out next.
@@ -2368,9 +2375,10 @@ How a program is held to these:
   whether a program came back as it was is kept, and does not count.
 - Whether a program is verified shows on its page in Settings and in
   Activity. It is not shown in the launcher.
-- An unverified program is not held back in any way. When a person
-  starts one, a notification tells them that it is unverified. Access
-  sends it, since Access has the program started.
+- An unverified program is not held back in any way. When a person starts
+  one, a notification tells them that it is unverified. Settings can switch
+  that notification off. Access sends it, since Access has the program
+  started.
 - A failure takes the mark away. An update signed by the same author keeps
   the mark, so the notification is shown only for programs that are new to
   the computer.

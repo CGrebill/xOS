@@ -41,7 +41,7 @@ today, which the owner has not yet confirmed or changed.
 ## Hardware
 
 - Graphics cards other than the one in the first real computer.
-- Battery and the rest of power management.
+- Battery and the rest of power management. It is settled in stage 17.
 - More than one screen.
 - Whether every program's library draws through the graphics card. It
   is settled in stage 15.
@@ -390,37 +390,23 @@ From the reader in a user's chair:
 
 From the reader on the role of an operating system:
 
-1. Whether what xOS requires of a program is an offer a program may
-   decline, or the terms on which a program may exist.
-2. An administrator connecting any two programs, in Settings (changes).
-3. An administrator giving another program what one of xOS's own
-   programs ships with (changes).
-4. A program also changing its own settings, having declared them
-   (changes).
-5. A window that is all blank area with no penalty, and a look that can
-   be replaced.
-6. xOS giving an arriving file its type by itself wherever it knows the
-   type, with Converter for the rest.
-7. The notice that a program is unverified dropped, with the record kept
-   in Settings and Activity (changes).
-8. Asking only where a yes gives away something of the person's.
-9. Whether blocking advertisements and downloading videos can be
-   switched off, and whether a built-in program can be removed.
-10. A limit on memory for each program, so that one that leaks is parked
-    before the program in use (changes).
-11. A promise that what the library offers a program stays offered.
-12. What a program is told when something is refused, and whether the
-    person said no.
-13. Sharing out the network's capacity as the processor is shared.
-14. Work with nobody signed in, scripts, and work at a set time for the
-    whole computer, or a plain statement that xOS does none of these.
-15. The network's edge: whether a program may accept a connection from
-    outside, what filters what comes in, a person's own limit on where
-    a program connects, and seeing a program's connections.
-16. Resting idle cores, the processor's speed and its temperature.
-17. What a person is told about a device that has no driver.
-18. Typing in a script that needs more than a keyboard layout.
-19. A check from time to time of what is never read, a second copy
-    across drives, and a drive's own warnings.
-20. A statement in the outline of what xOS takes an operating system to
-    be for.
+1. A program allowed to serve other programs on the same computer,
+   through Network (changes).
+2. Arriving files given their type by default.
+3. No question about which program opens a type where only one can, and
+   an off switch for the notice at each paste.
+4. What happens at a program's limit on memory, what a new installation
+   sets the limit to, and how it is raised.
+5. Every queue in xOS served by the same levels and shares as the
+   processor: the drive's and the network's.
+6. A script as a file of the Terminal's commands, work at a set time in
+   Settings, and a plain statement that nothing runs for a person who is
+   signed out.
+7. Nothing coming in from the network without a capability, a person
+   narrowing where a program connects, and Activity showing a program's
+   connections.
+8. A check of the whole drive from time to time, two copies of
+   Filesystem's own records, and the drive's own warnings shown.
+9. Where the stage for power sits among the stages.
+10. What a person is told about a device that has no driver.
+11. Typing in a script that needs more than a keyboard layout.

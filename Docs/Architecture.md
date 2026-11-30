@@ -917,6 +917,7 @@ What the developer must do, and how the program is held to it:
 | Says in `Info` which of xOS's features it supports beyond those required | xOS holds it to what it says, and Settings shows it. |
 | Lists in `Info` the kinds of link it opens      | Access asks the person before a link is handed over. |
 | Declares in `Info` every type it writes         | Anything else it writes is `Data`.                          |
+| Lists in `Info` that it keeps things for the whole computer, in `Content` | An administrator is asked at install. |
 | Puts work with no window, or work that should hold less, in a background service | It is a separate program with its own capabilities. |
 
 How well a program saves is the developer's own. xOS makes sure that

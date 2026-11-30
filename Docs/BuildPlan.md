@@ -594,6 +594,8 @@ files.
 - A background service started at a time it set, and one that starts at
   sign-in started again after a crash.
 - Settings connected to the program it is open over.
+- A program's `Content` folder, for what it fetches for the whole
+  computer.
 - The newest snapshot of xOS always kept on the system's drive.
 - A folder put into `/Programs` by hand, checked and asked about when it
   is first started.

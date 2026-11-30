@@ -1240,16 +1240,29 @@ What it cannot do:
 ```
 /Programs/Example Program/
     Data/        the program itself: the executable and the files it ships with
+    Content/     what the program fetches for the whole computer
     Settings/    one folder per person: their settings and whatever else
                  the program keeps for them; and two folders of xOS's own
     Info/        information about the program, including the file
                  types it understands
 ```
 
+- `Content` holds what a program fetches once for everyone who uses the
+  computer, such as a game's downloaded content or a browser's lists for
+  blocking advertisements. `Data` cannot be written to, and `Settings`
+  has one folder for each person.
+- A program can use its `Content` folder only where its `Info` folder
+  lists it and an administrator agreed when the program was installed.
+- An update to a program never touches `Content`. Removing the program
+  deletes it.
+- `Content` has a limit of its own on how much it can hold, and is under
+  nobody's lock. It is the one place where one person's use of a program
+  leaves something that another person's use reads.
+
 - A program's background services are kept in a `Services` folder inside
   the program's folder, one folder for each. Each background service is
-  a program in its own right, with the same three folders. The folder is
-  `Services` even where there is only one:
+  a program in its own right, with its own `Data`, `Settings` and `Info`.
+  The folder is `Services` even where there is only one:
 
   ```
   /Programs/Example Program/
@@ -1884,14 +1897,14 @@ What it cannot do:
 - When an update's `Info` folder asks for more than the program asked for
   before, the new things are asked about afresh. An update never widens
   what was agreed without a system prompt.
-- A program's `Info` folder says where its updates come from. xOS fetches the
-  newer program file and replaces the program's `Data` and `Info`, and those
-  of its background services. It never touches `Settings`, so a person's
-  settings, their saves and what the program saved of where it was survive an
-  update.
+- A program's `Info` folder says where its updates come from. xOS fetches
+  the newer program file and replaces the program's `Data` and `Info`,
+  and those of its background services. It never touches `Settings` or
+  `Content`, so a person's settings, their saves and what the program
+  saved of where it was survive an update.
 - Before a program is updated, a snapshot of that program is taken. It
   covers the `Data` and `Info` of the program and of its background
-  services, and never their `Settings`.
+  services, and never their `Settings` or the program's `Content`.
 
 ### The executable file and the library
 

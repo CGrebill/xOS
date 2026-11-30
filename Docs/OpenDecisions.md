@@ -49,9 +49,6 @@ has been decided and is in the outline. What follows is what is left.
   when the browser is built, in stage 16.
 - **The Debugger's switch.** The name of the switch in Settings that
   lets the Debugger be pointed at one of xOS's own services.
-- **A program's place for the whole computer.** A program's folder has
-  nowhere for what is fetched once for everyone. A folder beside `Data`
-  is agreed, and its name is not.
 - **Running what was just built.** How a program that has just been
   built is run and debugged. It waits until the IDE is built.
 - **The graphics card.** Whether every program's library draws through

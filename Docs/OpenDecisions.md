@@ -149,8 +149,6 @@ Programs:
   them.
 - Whether Updates asks Supervisor to end a program, or only ever asks
   Resources to park one.
-- Whether xOS backs a program's saves up before removing it, or leaves
-  that to the person.
 - What Activity's tabs are: one for all the devices, or one for each.
 
 ## License

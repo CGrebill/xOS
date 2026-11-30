@@ -47,20 +47,11 @@ has been decided and is in the outline. What follows is what is left.
   six capabilities, where on other systems they hold nothing. It is
   written in C++ and expects a system xOS does not provide. It is settled
   when the browser is built, in stage 16.
-- **An area a program draws for itself.** What such a program hands
-  over: its text, for the screen reader, and its own part of where the
-  person was, for parking.
-- **The Debugger and xOS's own services.** Whether the Debugger can be
-  pointed at one.
-- **A background service and a person's files.** A file is given by a
-  pick in a window, and a background service has no window. Nothing says
-  how one is given a file, or whether it shares a folder with its
-  program.
-- **A program's place for the whole computer.** A program's `Settings`
-  has a folder for each person and none for what is fetched once for
-  everyone.
-- **Identity.** Whether a file or a folder keeps its identity when it is
-  restored, and whether an identity on a removable drive is believed.
+- **The Debugger's switch.** The name of the switch in Settings that
+  lets the Debugger be pointed at one of xOS's own services.
+- **A program's place for the whole computer.** A program's folder has
+  nowhere for what is fetched once for everyone. A folder beside `Data`
+  is agreed, and its name is not.
 - **Running what was just built.** How a program that has just been
   built is run and debugged. It waits until the IDE is built.
 - **The graphics card.** Whether every program's library draws through

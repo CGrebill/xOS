@@ -368,6 +368,8 @@ Does:
 - Gives a power of the kernel's to a driver installed later or to the
   Debugger, and only after an administrator has agreed.
 - Refuses to hand the recovery key to any program.
+- Shows the window for picking a file on behalf of a program's
+  background service, saying which one will receive what is picked.
 - Never gives a program a pick of anything in `/System`, or of the
   `Data`, `Info`, `Access` or `Logs` of any program. A pick inside
   another person's folder holds for that once.
@@ -775,7 +777,8 @@ with the rest of xOS.
   administrator's reach into what is theirs, and shows an administrator
   all of them.
 - **Debugger** records every step of one program, or pauses it to look
-  inside. Only administrators can use it.
+  inside. Only administrators can use it. It is pointed at one of xOS's
+  own services only while an administrator's switch allows it.
 - **IDE** comes after the stages of the build plan: one program for
   writing, building and trying programs for xOS.
 

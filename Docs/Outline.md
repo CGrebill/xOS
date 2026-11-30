@@ -625,8 +625,11 @@ How a program is given more:
   recorded as an administrator's reach.
 - A program that works on many files at once, as a video project does,
   is given them by the person picking the folder they are in.
-- A program keeps a reference to a file as the file's identity and its
-  last name.
+- A program keeps a reference to a file as the file's ID and its last
+  name.
+- A program can ask for the window for picking a file on behalf of one of
+  its background services. The window says plainly which one will be
+  able to use what is picked.
 - A program is given a file as it is now. Older versions of a file are
   reached only by the person, through Files.
 - When a person stops sharing a file, that takes effect at once.
@@ -963,6 +966,9 @@ What the developer does:
   fourth thing: its changes, in a form that carries a number, for the
   library to keep between whole writes. Only that program reads such a
   draft.
+- A program that draws an area for itself provides one thing more: its
+  own state for that area, such as the place in a film or the last
+  checkpoint of a game. The library keeps it with where the person was.
 
 What the library does:
 
@@ -1463,6 +1469,17 @@ What it cannot do:
 - A file name does not carry the file's type as an extension.
 - A file's type, its permissions and everything else about it are stored as
   metadata.
+- Every file and every folder has an ID: a 64-bit number in its metadata
+  that no other file or folder on that drive has, and that is never used
+  again. It is what a capability for a file, and Access's record of a
+  program's folder, point at.
+- An ID counts only on the drive it was made on. A drive brought from
+  elsewhere cannot carry an ID that xOS already trusts, and a file moved
+  to another drive is a new file there.
+- Restoring a drive keeps every ID. One file brought back from a backup
+  while the original still exists is given a new ID.
+- A folder brought in from `/Volumes` is a copy with a new ID, so it is
+  never approved.
 - A file's permissions say which people can see it, change it and so on.
   They are about people. What a program may do is a separate matter, decided
   by capabilities.
@@ -1775,6 +1792,9 @@ What it cannot do:
   the other copies were given. A copy starts with what was agreed for the
   service at install. Anything more a copy is given is that copy's alone,
   and ends with it.
+- A background service can ask in its `Info` folder for its program's
+  folder for that person, in the program's `Settings`. An administrator
+  is asked when the program is installed.
 - A background service can ask not to show in the system tray. It says so
   in its `Info` folder, and an administrator is asked when the program is
   installed. The answer shows in Settings, where it can be switched off.
@@ -2531,6 +2551,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   business, and xOS does not hold it to that.
 - A program that draws an area for itself, as a game or the browser does,
   hands Display the names of whatever a person can act on in that area.
+  It hands over the text in that area as well, and how the text is laid
+  out, as data, so that the screen reader can read it.
   An area with no names is announced by the screen reader as one it
   cannot read, and that goes in the program's record.
 
@@ -2620,6 +2642,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
   cases in which xOS itself connects one program to another.
 - Only administrators can use the Debugger. Access refuses to start it
   for anyone else.
+- The Debugger is not pointed at one of xOS's own services unless an
+  administrator has set a switch in Settings that allows it. While the
+  switch is on, every person is told so when they sign in. It is there
+  for the people working on xOS itself.
 - An administrator is asked each time the Debugger is pointed at a
   program. The Debugger ships with the capability to be a debugger. The
   reach into one program is given afresh each time.

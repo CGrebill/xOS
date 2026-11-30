@@ -511,7 +511,7 @@ kit for drawing interfaces, with text.
 - Permissions for people on files, private by default, with sharing in
   place.
 - The locked screen, asking for the person's password, and locking after
-  a set time.
+  a set time. Nothing drawing but the locked screen while it is up.
 - The locked screen's offer to sign out the person who locked it, with
   the password of the person asking, and an administrator confirming
   inside another person's session.
@@ -592,7 +592,8 @@ files.
 - Updates: unpacking a program file into `/Programs`, checking the
   signature, asking Filesystem for a snapshot first, and replacing `Data`
   and `Info` while leaving `Settings` and `Content` alone.
-- The helper that fetches and unpacks for Updates.
+- The helper that fetches and unpacks for Updates, started fresh for
+  each file.
 - The version number inside what is signed, and refusing a program file
   or an update that is not newer.
 - Overriding a signature that does not match.
@@ -628,13 +629,15 @@ files.
 - A type put on a file only where the program's `Info` declares it, and
   asking the first time a program is to open a type.
 - The kinds of link a program lists in `Info`, with Access asking before it
-  hands the program the address.
+  hands the program the address, the answer remembered, and a default
+  program for each kind in Settings.
 - One copy of a program running for each person, and a file opened for a
   program that is already running handed to that copy.
 - What happens when a program crashes.
 - A program reading what an older version of itself saved, or being given
   only what was open.
-- A capability for a file expiring 30 days after its last use.
+- A capability for a file expiring 30 days after its last use, counted
+  in days on which the computer was used.
 - The 30 days not running for a standing folder, or for a file in a saved
   state or with a draft.
 - A pick made on behalf of a background service, and a background service
@@ -860,7 +863,9 @@ encrypted.
   record of what was agreed at install sealed.
 - Starter refusing an xOS older than the lowest version allowed.
 - Replacing Starter safely: the new one written beside the current one,
-  checked, and switched to with one small write.
+  checked, and switched to with one small write. A copy kept where UEFI
+  looks when its own list is empty, and xOS's key added beside the
+  firmware's own.
 - xOS's second key, kept offline, which names the key that signs.
 - A backup drive's own lock, and the recovery key as a lock that xOS can
   close and cannot open.
@@ -967,7 +972,7 @@ huge part, and it is the first driver that cannot be tried in QEMU.
 - A notification's sound, played by Sound when Display asks.
 - Sound telling Display which programs are playing, so that a program
   that can be heard counts as in use.
-- Not locking by itself while a program is playing sound.
+- Not locking by itself while the program in front is playing sound.
 
 **Decide first.**
 

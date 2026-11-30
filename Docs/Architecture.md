@@ -353,7 +353,9 @@ Does:
 - Asks everything Updates needs asked at install in one system prompt,
   with a check box for each thing.
 - Asks before a link is handed to a program that lists its kind, and the
-  first time a program is to open a type of file.
+  first time a program is to open a type of file. It remembers the
+  answer about a kind of link, and works out which program opens a kind
+  by the default in Settings.
 - Gives a power of the kernel's to a driver installed later or to the
   Debugger, and only after an administrator has agreed.
 - Refuses to hand the recovery key to any program.
@@ -392,7 +394,8 @@ Does:
   program that extends another when that program asks. It starts a tool
   only for a program the tool's own `Info` folder names.
 - Asks at once, over the starter's window and naming both, when a tool
-  reaches for a larger thing.
+  reaches for a larger thing, unless the person has switched that off
+  for the program.
 - Is told by Supervisor when a program has ended, and by the library
   which files have a draft.
 - Refuses to start the Terminal or the Debugger for anyone who is not an
@@ -508,6 +511,8 @@ Does:
   close a program that has stopped answering.
 - Draws nothing after a restart until Accounts has told it whether the
   screen is locked.
+- Tells the environment and every program, while the screen is locked,
+  that they cannot be seen, so that nothing draws but the locked screen.
 - Puts a program's real name on each of its notifications.
 - Has Sound play a notification's sound.
 - Draws the privileged controls inside a program's window, at Access's
@@ -707,8 +712,9 @@ Does:
 - Puts a new xOS whole beside the old one, and switches with one write
   at the restart. It holds a new update until the last has been seen to
   work.
-- Asks Resources to park what is open before a restart for an update.
-  Resources has it reopened afterwards.
+- Asks Resources to park what is open before a restart for an update,
+  and a program before its own update. Resources has it reopened
+  afterwards. It asks Supervisor to end a program only to remove it.
 - Judges when an update to xOS has been seen to work, which is when the
   whole start has finished on it, and tells Backup.
 - Has the stored forms converted once xOS has run on the update with no
@@ -716,7 +722,8 @@ Does:
 - Refuses a program named like one of xOS's own parts.
 - Updates the Browser on its own, the one built-in program that is.
 - Updates Starter: it writes the new one beside the current one, checks
-  it, and switches with one small write.
+  it, and switches with one small write. It keeps a copy where UEFI
+  looks when its own list is empty.
 - Accepts a new signing key for xOS only where xOS's second key, kept
   offline, names it.
 - Writes Recovery onto a recovery drive. Filesystem makes the key and
@@ -758,7 +765,7 @@ Does:
 - Lists what is in `Deleted` by name and metadata only, marked as
   deleted.
 - Reads inside files through a helper that holds nothing and is given
-  one file at a time.
+  one file at a time, started fresh for each job.
 - Draws its own panel with the library. Display puts it on top.
 - Reads inside a format that belongs to one program by the table that
   program gives in its `Info` folder. No code of the program's runs.
@@ -902,7 +909,9 @@ Does not:
   new passwords, rolls back to a snapshot, installs xOS again while
   keeping files, restores from a backup, and ties a drive to a new
   computer. It is the only place the recovery key is accepted. It is
-  checked against xOS's signature when it is started.
+  checked against xOS's signature when it is started. The work is done
+  in the same programs as on an installed xOS: Settings, Backup and the
+  installer.
 - Repair is a small repair service built into xOS, and much smaller than
   Recovery. It starts, from the snapshot taken before the last update,
   when xOS has failed to start twice in a row, or when a key is held at

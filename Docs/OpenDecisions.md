@@ -76,31 +76,15 @@ Keys and starting:
   stops an older Starter that xOS once signed from being put back, and
   what tells a person that the sign-in screen is Starter's own. The owner
   has put these off until stage 12.
-- What happens when the firmware forgets its list of what to start, and
-  whether xOS's key is added beside the firmware's own keys or in their
-  place.
-- In Recovery, which part opens the drive and asks for the passphrase,
-  and which programs set passwords, roll back and restore.
 
 Files:
 
 - Whether drafts have a limit.
-- Whether the 30 days count the time the computer is switched off.
 
 Programs:
 
-- What the exceptions are that Settings can make to the system prompt
-  for a tool.
-- Whether the answer about a kind of link is remembered, whether there
-  is a default program for a kind, and whether xOS's own kinds can be
-  listed.
-- What each helper holds, and for how long.
 - Whether Settings writes a service's folder in `/System/Settings` or
   asks the service.
-- What stops running while the screen is locked, and whether sound from
-  a program that is not in front keeps the screen from locking.
-- Whether Updates asks Supervisor to end a program, or only ever asks
-  Resources to park one.
 
 ## License
 

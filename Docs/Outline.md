@@ -778,6 +778,11 @@ What every program may do without asking:
   prompt, and then hands the program the address. This is how something
   comes back to a program from the Browser, as signing in to a mail
   account needs.
+- The answer is remembered for that program and that kind of link.
+  Settings can have it asked every time.
+- Settings holds a default program for each kind of link, as for each
+  type of file.
+- A program cannot list a kind of link that xOS uses itself.
 
 What is given without a person acting:
 
@@ -924,8 +929,12 @@ Programs that work together:
 - The clock is set from the network. Network fetches the time.
 - A large jump in the time from the network is put to an administrator
   before it is taken.
-- What expires, and how long things are kept, is counted on the kernel's
-  own running clock, which never goes backwards.
+- What expires, and how long things are kept, is counted in days on
+  which the computer was used, and not by the calendar. A clock set
+  forward therefore expires nothing. Settings can change each number of
+  days.
+- The days are told by the kernel's own running clock, which never goes
+  backwards.
 
 ## Memory
 
@@ -1662,6 +1671,8 @@ What parking cannot do:
 - An update to the motherboard's firmware can change what the chip
   measures. The drive then stays locked until it is opened from the
   recovery drive.
+- xOS's key is added beside the keys the firmware already holds, and not
+  in their place, so that another system on the computer still starts.
 - xOS is best run with the firmware's Secure Boot on and given xOS's key,
   so that the firmware starts only a Starter that xOS signed. The
   installer warns where Secure Boot is off.
@@ -1919,8 +1930,9 @@ What parking cannot do:
   tool, and by which programs. A program that is only a tool is not
   listed in the launcher.
 - A tool that reaches for a larger thing causes a system prompt at once,
-  shown over its starter's window, and the prompt names both. Settings
-  can make exceptions.
+  shown over its starter's window, and the prompt names both. In
+  Settings a person can switch the asking off for a program. Its tools
+  are then refused without a prompt.
 - A program by another author cannot name one of xOS's own programs as a
   program to start.
 
@@ -1988,7 +2000,7 @@ What parking cannot do:
   where the file came from.
 - Updates reads nothing of a file it has fetched before the signature
   over the whole file has been checked. The fetching and the unpacking
-  are done by a helper that holds nothing.
+  are done by a helper that holds nothing, started fresh for each file.
 - When an update's `Info` folder asks for more than the program asked for
   before, the new things are asked about afresh. An update never widens
   what was agreed without a system prompt.
@@ -2411,7 +2423,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   ```
 
 - Search reads inside files through a helper that holds nothing and is
-  given one file at a time.
+  given one file at a time. A fresh helper is started for each job.
+  Search may hand one helper several files of the same person in a row.
 - To search inside files quickly, Search keeps a list of what is in them.
   Each person's part of that list is kept under that person's lock, as
   their files are.
@@ -2438,8 +2451,13 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Lock covers the screen and asks for the person's password before
   showing it again. xOS locks by itself after a time the person sets in
   Settings.
-- xOS does not lock by itself while a controller is in use or a program
-  is playing sound.
+- xOS does not lock by itself while a controller is in use or the
+  program in front is playing sound. Sound from a program that is not in
+  front does not hold off the lock, and goes on playing behind the locked
+  screen.
+- While the screen is locked, nothing draws but the locked screen.
+  Display tells the environment and every program that they cannot be
+  seen, and they stop drawing. Programs go on running.
 - While the screen is locked, the only keys that do anything are the Meta
   key and P, and Control, Alt and Delete.
 - While the screen is locked, a notification shows that it arrived and
@@ -2787,7 +2805,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   person their place. Updates asks Resources to park. Resources keeps
   the list and asks Access to reopen, as after Hibernate.
 - A program that is updated while it is open is parked, updated and
-  reopened in the same way.
+  reopened in the same way. A program is never updated while it runs.
+- Updates only ever asks Resources to park a program. It asks Supervisor
+  to end one only when the program is being removed.
 
 ### Replacing Starter
 
@@ -2797,6 +2817,14 @@ xOS ships with these programs. They live in `/Programs` like any other:
   damaged Starter as the only one. Updates does both.
 - The earlier Starter stays as the fallback, so that a rollback has one
   that matches. It is small.
+- Updates also keeps a copy of Starter where every UEFI looks when its
+  own list of what to start is empty, so that xOS still starts after the
+  firmware has forgotten the list:
+
+  ```
+  EFI/BOOT/BOOTX64.EFI
+  ```
+
 
 ### Repair
 
@@ -2852,6 +2880,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
   - roll back to a snapshot;
   - install xOS again while keeping their files;
   - restore from a backup.
+- Recovery's own Filesystem opens the drive, once a system prompt has
+  asked for the passphrase.
+- The work is done in the same programs as on an installed xOS. Settings
+  sets a new password, rolls back, and ties the drive to a new computer.
+  Backup restores. The installer installs xOS again.
 - Recovery is checked against xOS's signature when it is started, so an
   altered one does not run.
 - Recovery writes a record on the drive when the recovery key opens it.

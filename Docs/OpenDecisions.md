@@ -71,8 +71,6 @@ has been decided and is in the outline. What follows is what is left.
 
 Keys and starting:
 
-- Which part ever holds an open key. The outline says Filesystem alone
-  holds the keys, and also that Accounts keeps each person's key.
 - What is checked at each start besides `/System/Data`: a driver signed
   by its own author, the built-in programs in `/Programs`, and Access's
   record of what an administrator agreed.
@@ -81,12 +79,16 @@ Keys and starting:
 - Whether a new password, or removing a person, makes new keys. As
   written, an old locked key and its old password still open the drive.
 - What limits and records wrong guesses at a password, at Starter and
-  once xOS is running, and at the passphrase of a recovery key.
+  once xOS is running, and at the passphrase of a recovery key. The owner
+  has put this off for now.
 - What stops an older Starter that xOS once signed from being put back,
   and what tells a person that the sign-in screen is Starter's own.
-- What a rollback meets after an update's forms have been converted. A
-  restart counts as the power cycle, so a restart made in the hope of
-  curing a bad update is what converts them.
+- Whether an update's forms are converted as soon as it has been seen to
+  work, or only when the next update arrives. As decided, one start that
+  reaches the desktop converts them, and a fault that shows later meets
+  a rollback with newer forms.
+- When an update to a program, or to a driver that did not ship with xOS,
+  has been seen to work.
 - Whether the passphrase of a recovery key is ever tested before the day
   it is needed, and whether the last administrator can be removed.
 - What happens when the firmware forgets its list of what to start, and
@@ -97,8 +99,9 @@ Keys and starting:
 
 Files:
 
-- Whether a file that a program deletes goes to `Deleted` as one deleted
-  in Files does, and where `Deleted` sits.
+- Where `Deleted` sits, and what its being isolated covers. Whether
+  `Delete` in the Terminal stays final, and whether what a program
+  deletes inside its own folder goes to `Deleted`.
 - The whole order in which space is freed, with `Deleted` and the last
   snapshot sent in it, and whether drafts have a limit.
 - Whether what a program can fetch again, such as a cache, is kept apart
@@ -114,8 +117,8 @@ Files:
 
 Programs:
 
-- Whether a program can have ended a tool or a background service that
-  it started.
+- By what route a program asks to close a tool or a background service
+  that it started.
 - What a background service keeps of what a person gave it, from one run
   to the next, and whether a folder picked in Settings reaches it.
 - Whether a program that extends another is a tool in everything, or

@@ -170,18 +170,19 @@ Does:
 
 - Hands out processor time, by three levels and a share for each program,
   and keeps track of whose work each service is doing.
+- Is told by Supervisor which programs are parts of xOS, and which
+  program a background service, or a program started by another, counts
+  with.
 - Hands out memory, and fences each device to the memory its driver has
   been given.
+- Is told the exceptions by Resources.
+- Ends the program holding the most memory itself, as a last line of
+  defence, when memory has run out completely and Resources has not
+  acted. It never ends a driver or an xOS service, and ends an exception
+  only when nothing else is left.
 - Makes and removes connections, wakes whoever a message is for, and
   freezes what a program hands over until the service has finished with
   it.
-- Routes hardware interrupts and timers, and answers what the time is.
-- Powers the computer off and restarts it, at Supervisor's word, and
-  writes to the firmware's small storage for Updates when Supervisor
-  asks.
-- Asks Supervisor for a sign of life, and restarts it when it stays
-  silent as well as when it stops.
-- Is told the exceptions by Resources.
 - Freezes only what a service checks, and not the picture of a window.
 - Starts the first programs, starts and ends programs at Supervisor's
   word, checks a program's file before using any of it, and restarts
@@ -189,24 +190,23 @@ Does:
 - Keeps the files of the first programs in memory, so that the driver for
   the drive and Filesystem can be restarted when the drive cannot be
   read.
-- Keeps its own records in a small buffer, which Logging empties.
-- Ends the program holding the most memory itself, as a last line of
-  defence, when memory has run out completely and Resources has not
-  acted. It never ends a driver or an xOS service, and ends an exception
-  only when nothing else is left.
-- Tells xOS's own services what only it can know: when a program stops or
-  crashes, how much of the processor and of memory each has used, and
-  when memory is running short.
-- Keeps the keys to the drive, and the key of the person signed in, and
-  gives them to Filesystem and nothing else.
-- Is told by Supervisor which programs are parts of xOS, and which
-  program a background service, or a program started by another, counts
-  with.
+- Asks Supervisor for a sign of life, and restarts it when it stays
+  silent as well as when it stops.
 - Refuses a call that does not come through the library, and stops a
   program that asks for what it does not offer.
 - Keeps a program's runnable code fixed, keeps memory from being writable
   and runnable at once, and switches on the processor's own protections
   against leaking memory from one program to another.
+- Routes hardware interrupts and timers, and answers what the time is.
+- Powers the computer off and restarts it, at Supervisor's word, and
+  writes to the firmware's small storage for Updates when Supervisor
+  asks.
+- Tells xOS's own services what only it can know: when a program stops or
+  crashes, how much of the processor and of memory each has used, and
+  when memory is running short.
+- Keeps its own records in a small buffer, which Logging empties.
+- Keeps the keys to the drive, and the key of the person signed in, and
+  gives them to Filesystem and nothing else.
 - Writes on the screen as a last resort, and leaves what it said in the
   firmware's small storage. It leaves a note there as it starts, which
   counts the starts that failed in a row and is cleared once the desktop
@@ -238,28 +238,28 @@ Does:
 - Holds a program to two requirements: it does not draw a part of an
   interface that has no name, and it draws a program's fixed words only
   from the program's language files.
+- Turns the one universal time into the person's own time zone, and
+  writes a date.
 - Does all the saving: it writes the saved state five seconds after a
   change, at once when the person switches away, and once more before a
   program is closed, parked or ended by signing out. It hands the saved
   state back when the program is reopened, and compares what the program
   reopened with what was open.
+- Keeps drafts apart from the saved state, and tells the person how old
+  the copy on the drive is where a draft is too large to write often.
+- Is told when the program is about to be ended, and writes once more
+  within a short fixed time.
+- Tells the person when a program is refused more room on the drive.
+- Tells a program the ending other systems use for a type.
+- Holds a message when a connection is full, and sends it once there is
+  room.
 - Connects the program again to a driver or a service that crashed and
   has been restarted.
 - For a service, copies each small message out of the shared memory
   before the service checks it, names the connection each piece of work
   came from, and counts what the service holds for each program.
-- Holds a message when a connection is full, and sends it once there is
-  room.
-- Keeps drafts apart from the saved state, and tells the person how old
-  the copy on the drive is where a draft is too large to write often.
-- Tells the person when a program is refused more room on the drive.
-- Tells a program the ending other systems use for a type.
 - Sends Logging what the program chooses to record, and whether the
   program came back from being parked as it was.
-- Is told when the program is about to be ended, and writes once more
-  within a short fixed time.
-- Turns the one universal time into the person's own time zone, and
-  writes a date.
 
 Does not:
 
@@ -285,51 +285,51 @@ Does:
 
 - Starts every driver, every service and every program after the first
   few that the kernel starts, and has programs ended.
+- Checks what it loads from `/System/Data` against xOS's signature, as
+  Starter does for the first parts.
 - Gives every program the six capabilities it starts with, a built-in
   program the ones it ships with, and a driver or a service exactly the
   capabilities its `Info` folder lists.
 - Makes the connections the first parts need, before Access is running.
+- Matches each device to its driver, by the list of devices in the
+  driver's `Info` folder.
+- Tells the kernel, each time it has something started, whether it is a
+  part of xOS, and which program a background service, or a program
+  started by another, counts with.
+- Tells the kernel that the desktop is up, once the environment has
+  started.
 - Takes every request to end a program: from Display, from an
   environment through Access, from Updates, from Resources when it
   parks one, from Activity and the Terminal when a person closes one by
   hand, and from Accounts when a person signs out.
-- Tells the kernel, each time it has something started, whether it is a
-  part of xOS, and which program a background service, or a program
-  started by another, counts with.
-- Matches each device to its driver, by the list of devices in the
-  driver's `Info` folder.
-- Asks each driver and service for a sign of life, and treats one that
-  stays silent as one that crashed.
-- Restarts Display when the one key combination that comes straight from
-  the keyboard's driver is pressed.
-- Tells Resources what is running.
 - Ends a tool when the program that started it ends.
-- Checks what it loads from `/System/Data` against xOS's signature, as
-  Starter does for the first parts.
-- Is told when the kernel has ended a program itself, notifies the
-  person, and remembers the program as parked.
-- Starts again a background service that starts at sign-in, when it has
-  crashed.
 - Tells each program, on the connection it only receives on, how it last
   ended and that it is about to be ended.
-- Sends the notification when a driver or a service was restarted, itself
-  included, and when a program crashed.
-- Remembers how each program last ended, and tells the library when the
-  program next starts.
-- Records that a program started, ended or crashed.
 - Is told by the kernel when anything stops or crashes.
+- Asks each driver and service for a sign of life, and treats one that
+  stays silent as one that crashed.
 - Restarts a driver or a service that crashes, an environment included,
   waiting a little longer each time.
 - Restarts a driver or a service that Resources finds over the limit on
   memory its `Info` folder states.
-- Carries out Restart, Shut Down and Sleep, and powers off after
-  Hibernate: it stops everything, in order, and leaves the mark of a
-  proper shutdown.
-- Tells the kernel that the desktop is up, once the environment has
-  started.
+- Restarts Display when the one key combination that comes straight from
+  the keyboard's driver is pressed.
+- Starts again a background service that starts at sign-in, when it has
+  crashed.
 - Starts, stops or restarts a driver or a service when an administrator
   asks in Activity or in the Terminal. It refuses to stop the services
   xOS cannot run without.
+- Is told when the kernel has ended a program itself, notifies the
+  person, and remembers the program as parked.
+- Remembers how each program last ended, and tells the library when the
+  program next starts.
+- Tells Resources what is running.
+- Sends the notification when a driver or a service was restarted, itself
+  included, and when a program crashed.
+- Records that a program started, ended or crashed.
+- Carries out Restart, Shut Down and Sleep, and powers off after
+  Hibernate: it stops everything, in order, and leaves the mark of a
+  proper shutdown.
 
 Does not:
 
@@ -346,51 +346,45 @@ Does:
   for.
 - Decides what a person is asked, and remembers the answer. Display draws
   the system prompt.
-- Is the one door for having a program started. The launcher, Files, search
-  and a notification's offer to reopen ask Access, and Access asks
-  Supervisor. A program can ask too, for a program its `Info` folder names
-  and an administrator agreed to at install. So do Accounts at signing in,
-  Resources after Hibernate and after an update, the Terminal and Settings.
-- Works out which program opens a file, asks where there is no default,
-  and has a link or a file opened in another program.
-- Keeps the record of who has been given what, inside each program's
-  folder, in folders closed to the program, and tells the service
-  concerned.
-- Revokes a capability, lets one expire, and drops everything a removed
-  program had been given. A capability for a file expires 30 days after
-  its last use, unless Settings says otherwise.
-- Owns the window for picking a file, which Display draws, and gives the
-  capability for a file that is picked there, opened from Files, dragged
-  onto a window, or reopened from a program's list of recent files.
-- Has Display draw a privileged control when a program asks for one, so
-  that the click on it is known to be the person's.
+- Decides every confirmation. The part that needs one asks Access.
 - Asks everything Updates needs asked at install in one system prompt,
   with a check box for each thing.
-- Has connections made: between a program and a service, between a
-  program and its background services, and between a program and one
-  that extends it.
+- Asks before a link is handed to a program that lists its kind, and the
+  first time a program is to open a type of file.
 - Gives a power of the kernel's to a driver installed later or to the
   Debugger, and only after an administrator has agreed.
 - Refuses to hand the recovery key to any program.
+- Owns the window for picking a file, which Display draws, and gives the
+  capability for a file that is picked there, opened from Files, dragged
+  onto a window, or reopened from a program's list of recent files.
 - Shows the window for picking a file on behalf of a program's
   background service, saying which one will receive what is picked.
 - Never gives a program a pick of anything in `/System`, or of the
   `Data`, `Info`, `Access` or `Logs` of any program. A pick inside
   another person's folder holds for that once.
-- Stops the 30 days for a folder picked as a standing place, and for a
-  file in a saved state or with a draft.
-- Decides every confirmation. The part that needs one asks Access.
-- Asks before a link is handed to a program that lists its kind, and the
-  first time a program is to open a type of file.
-- Connects Settings to the program it is open over, and tells a running
-  program when one of its settings is changed.
-- Lends a tool, for one run, the files its starter names, and starts a
-  program that extends another when that program asks.
-- Works out what starts when a person signs in, once Accounts has said
-  who it is.
+- Has Display draw a privileged control when a program asks for one, so
+  that the click on it is known to be the person's.
+- Keeps the record of who has been given what, inside each program's
+  folder, in folders closed to the program, and tells the service
+  concerned.
 - Records each capability given or refused, and keeps what each copy of
   a background service was given apart from the others.
-- Sends the notification when a person starts an unverified program.
+- Revokes a capability, lets one expire, and drops everything a removed
+  program had been given. A capability for a file expires 30 days after
+  its last use, unless Settings says otherwise.
+- Stops the 30 days for a folder picked as a standing place, and for a
+  file in a saved state or with a draft.
+- Is the one door for having a program started. The launcher, Files, search
+  and a notification's offer to reopen ask Access, and Access asks
+  Supervisor. A program can ask too, for a program its `Info` folder names
+  and an administrator agreed to at install. So do Accounts at signing in,
+  Resources after Hibernate and after an update, the Terminal and Settings.
+- Works out what starts when a person signs in, once Accounts has said
+  who it is.
+- Works out which program opens a file, asks where there is no default,
+  and has a link or a file opened in another program.
+- Lends a tool, for one run, the files its starter names, and starts a
+  program that extends another when that program asks.
 - Refuses to start the Terminal or the Debugger for anyone who is not an
   administrator.
 - Refuses to have a program started whose needs are not met, says what is
@@ -399,6 +393,12 @@ Does:
   agreed for it, and has it checked and asked about before it first
   starts. Its record names the folder it was made for, so a copy of a
   program's folder counts as never approved.
+- Sends the notification when a person starts an unverified program.
+- Has connections made: between a program and a service, between a
+  program and its background services, and between a program and one
+  that extends it.
+- Connects Settings to the program it is open over, and tells a running
+  program when one of its settings is changed.
 
 Does not:
 
@@ -414,42 +414,43 @@ Does:
 - Keeps the files and their metadata: type, permissions and the rest.
 - Is copy on write, which is what makes snapshots, file versions and
   instant copies possible, and makes a save all or nothing.
+- Checks everything it reads against what it wrote, and reports damage.
+- Lets a program put on a file only a type its `Info` folder declares.
+  Anything else a program writes is `Data`.
+- Counts saves a program makes close together as one version.
+- Keeps a person's deleted file for a time in `Deleted`, whichever
+  program deleted it.
+- Tells what format a drive is in, hands a drive in another format to
+  the service for it, and lays out a new drive in xOS's format.
 - Checks two things before handing a file to any program, each time:
   that Access has given the program that file, and that the person signed
   in is allowed it by the file's permissions.
+- Keeps `/System` closed to anyone who is not an administrator, and
+  records an administrator's reach into what is another person's. It
+  sends that person a notification at their next sign-in.
+- Creates and removes a person's folders, when Accounts asks.
+- Keeps a reserve of the drive's space for xOS, and holds each program to
+  the limit on its `Settings` folder and its records.
+- Holds a program's `Content` folder to a limit of its own.
+- Frees the oldest versions first when space runs low, then old
+  snapshots, and never the newest snapshot of xOS.
 - Encrypts everything, with a separate lock on everything that is one
   person's: their folder in `/Users`, their folder inside the `Settings`
   of each program and of each background service, and their folder inside
   `/System/Settings`.
 - Is given the keys to the drive by the kernel each time it starts, and
   is the only service that holds them. It makes a recovery key.
-- Creates and removes a person's folders, when Accounts asks.
 - Locks everything that is a person's when they sign out, opens the next
   person's lock once Accounts has checked the password, and hands the
   kernel the key of the person signed in.
-- Keeps a reserve of the drive's space for xOS, and holds each program to
-  the limit on its `Settings` folder and its records.
+- Makes the first recovery key, when the installer asks.
 - Makes and keeps the key that is a backup drive's own lock.
-- Counts saves a program makes close together as one version.
-- Lets a program put on a file only a type its `Info` folder declares.
-  Anything else a program writes is `Data`.
-- Checks everything it reads against what it wrote, and reports damage.
-- Tells what format a drive is in, hands a drive in another format to
-  the service for it, and lays out a new drive in xOS's format.
-- Keeps a deleted file for a time, in the place Files shows as
-  `Deleted`.
-- Frees the oldest versions first when space runs low, then old
-  snapshots, and never the newest snapshot of xOS.
+- Makes the key of a shared item. Accounts keeps the locked copies.
+- Makes every snapshot, keeps to the limit, deletes them and rolls back.
+  It always keeps the newest snapshot of xOS on the system's drive.
 - Does the work of a backup on what is locked: reads it, sends it as it
   sits, checks it once it is sent, keeps the backup drive to its limit,
   brings a backup drive over to a new key, and brings things back.
-- Makes the first recovery key, when the installer asks.
-- Holds a program's `Content` folder to a limit of its own.
-- Makes every snapshot, keeps to the limit, deletes them and rolls back.
-  It always keeps the newest snapshot of xOS on the system's drive.
-- Keeps `/System` closed to anyone who is not an administrator, and
-  records an administrator's reach into what is another person's. It
-  sends that person a notification at their next sign-in.
 
 Does not:
 
@@ -464,42 +465,42 @@ Does:
 
 - Keeps the windows, the keyboard and the mouse, and puts on the screen
   what each program's library drew.
-- Draws what is xOS's own: every system prompt, the window for picking
-  a file, which is Access's, notifications, the sign-in screen shown
-  after a person has signed out, the locked screen, the screen the Meta
-  key and P bring up, the history of the clipboard, and the offer to
-  close a program that has stopped answering.
-- Draws the privileged controls inside a program's window, at Access's
-  word, and takes their clicks itself: Paste, the list of recent files, a
-  file to be opened in another program, and a set of files a document
-  refers to.
-- Draws nothing after a restart until Accounts has told it whether the
-  screen is locked.
-- Has Sound play a notification's sound.
-- Tells Access what was dropped where when a file is dragged onto a
-  window.
-- Catches every keyboard shortcut, and passes each on to the part it is
-  for. The Meta key and P reach no program, and always bring xOS's own
-  answer over the whole screen.
-- Asks Supervisor to end a program when its last window closes. Records
-  a program that has stopped answering, and offers to close it.
-- Handles the clipboard and its history. A program is handed what was
-  copied only at the moment the person pastes into it.
-- Tells the kernel which program is in use. Sound tells it which programs
-  are playing.
 - Draws every window's frame and its four buttons, with the program's
   real name, and takes the clicks on them.
 - Hands the library what it needs in order to draw: the person's look,
   larger text and high contrast, the language, the time zone, and the
   rules of the environment.
-- Shows its own small box, with the whole address, when a person clicks
-  a link, and counts the click on that box.
+- Asks Supervisor to end a program when its last window closes. Records
+  a program that has stopped answering, and offers to close it.
+- Tells the kernel which program is in use. Sound tells it which programs
+  are playing.
+- Draws what is xOS's own: every system prompt, the window for picking
+  a file, which is Access's, notifications, the sign-in screen shown
+  after a person has signed out, the locked screen, the screen the Meta
+  key and P bring up, the history of the clipboard, and the offer to
+  close a program that has stopped answering.
+- Draws nothing after a restart until Accounts has told it whether the
+  screen is locked.
+- Puts a program's real name on each of its notifications.
+- Has Sound play a notification's sound.
+- Draws the privileged controls inside a program's window, at Access's
+  word, and takes their clicks itself: Paste, the list of recent files, a
+  file to be opened in another program, and a set of files a document
+  refers to.
 - Counts a privileged control only once it has been wholly visible,
   still and of ordinary size for a moment.
+- Shows its own small box, with the whole address, when a person clicks
+  a link, and counts the click on that box.
+- Catches every keyboard shortcut, and passes each on to the part it is
+  for. The Meta key and P reach no program, and always bring xOS's own
+  answer over the whole screen.
+- Holds controllers and whatever else a person steers with.
+- Handles the clipboard and its history. A program is handed what was
+  copied only at the moment the person pastes into it.
 - Takes a copy only from the program in front, and shows briefly which
   program pasted.
-- Puts a program's real name on each of its notifications.
-- Holds controllers and whatever else a person steers with.
+- Tells Access what was dropped where when a file is dragged onto a
+  window.
 - Provides the screen reader, from the names each program's library hands
   it.
 
@@ -541,24 +542,24 @@ Does:
 
 - Looks after memory and the processor. The kernel tells it how much each
   part uses and when memory is running short.
+- Is told by each driver how much its device is being used, and by
+  Supervisor what is running.
+- Counts memory a service holds for a program as that program's, as each
+  service reports it.
+- Keeps the memory xOS reserves for itself.
+- Asks programs to give back memory they can rebuild, and records whether
+  each did.
+- Tells each program, on the connection it only receives on, that memory
+  is wanted back.
 - Picks the program holding the most memory, counting a program, its
   background services and its tools as one, and has it ended. That is
   parking.
 - Leaves out drivers, services and any program listed as an exception.
+- Tells the kernel the exceptions.
 - Does the parking for Hibernate, for a window's Park button, for Activity
   and the Terminal, and for Updates before a restart. After Hibernate, and
   after an update, it asks Access to have what it parked started again.
-- Counts memory a service holds for a program as that program's, as each
-  service reports it.
-- Is told by each driver how much its device is being used, and by
-  Supervisor what is running.
-- Asks programs to give back memory they can rebuild, and records whether
-  each did.
-- Keeps the memory xOS reserves for itself.
-- Tells the kernel the exceptions.
 - Keeps the list of what to reopen after an update, as after Hibernate.
-- Tells each program, on the connection it only receives on, that memory
-  is wanted back.
 - Notices a driver or a service that goes over its limit on memory, and
   asks Supervisor to restart it.
 - Sends the notification when a program was parked, or memory is full.
@@ -628,28 +629,29 @@ Does:
 - Does everything about people: adds and removes a person, makes and
   unmakes an administrator, and sets a new password. It asks Filesystem
   to create or remove a person's folders.
-- Keeps each person's key and the administrators' copies, and makes and
-  keeps the key of a shared item.
 - Refuses a name that xOS uses for a folder of its own, and a character
   in a password that the firmware may not pass on to Starter.
-- Owns whether the screen is locked. Restarted, it takes the screen to
-  be locked.
-- Warns before a person is signed out, since every program is closed.
+- Answers whether a person is an administrator, for any service that has
+  work only an administrator can ask for.
+- Holds each person's choice of environment.
+- Keeps each person's locked key, the administrators' copies, and the
+  locked copies of a shared item's key. It never holds a key that is
+  open.
+- Writes each person's locked key on Starter's part of the drive, with
+  the names and the layout, the new beside the old before switching.
 - Keeps the names of the people and the keyboard layout in step on
   Starter's part of the drive.
 - Owns the session: signing in and out, Lock, and locking after the set
   time. It decides the sign-in screen shown after a person signs out,
   and Display draws it.
-- Tells Access who signed in. Access works out what starts.
-- Holds each person's choice of environment.
-- Answers whether a person is an administrator, for any service that has
-  work only an administrator can ask for.
-- Offers, on the locked screen, to sign out the person who locked it.
-- Writes each person's locked key on Starter's part of the drive, with
-  the names and the layout, the new beside the old before switching.
-- Locks before Sleep.
 - Checks a password while xOS is running: at signing in, at Lock, on
   waking from Sleep, and where an administrator confirms.
+- Tells Access who signed in. Access works out what starts.
+- Warns before a person is signed out, since every program is closed.
+- Owns whether the screen is locked. Restarted, it takes the screen to
+  be locked.
+- Offers, on the locked screen, to sign out the person who locked it.
+- Locks before Sleep.
 
 ### Updates
 
@@ -658,35 +660,35 @@ Does:
 - Does all the work around a program file: checks the signature and what
   the file shows, compares what programs offer and need, asks what is
   asked at install, through Access, and unpacks it into `/Programs`.
-- Fetches updates, and asks Filesystem for a snapshot before each one.
-- Removes a program, for Files and the Terminal: it gives the warning,
-  deletes the folder, and has Filesystem delete the program's snapshots.
-- Marks a program whose needs are not met, and sees to rolling one back.
-- Sends the notification when an update is there to install, when an
-  update would stop a program working, and when a recovery drive is out
-  of date.
-- Installs drivers, and updates xOS and the built-in programs together.
-- Updates Starter: it writes the new one beside the current one, checks
-  it, and switches with one small write.
-- Refuses a program file or an update that is not newer than what is
-  installed.
-- Accepts a new signing key for xOS only where xOS's second key, kept
-  offline, names it.
-- Judges when an update has been through its full power cycle, and tells
-  Backup.
-- Asks Resources to park what is open before a restart for an update.
-  Resources has it reopened afterwards.
-- Records that a program was installed, updated or removed.
-- Puts a new xOS whole beside the old one, and switches with one write
-  at the restart. It holds a new update until the last has been seen to
-  work.
-- Updates the Browser on its own, the one built-in program that is.
 - Reads nothing of a fetched file before its signature has been checked,
   and leaves the fetching and the unpacking to a helper that holds
   nothing.
-- Reminds an administrator to make a recovery drive where there is none.
+- Refuses a program file or an update that is not newer than what is
+  installed.
+- Removes a program, for Files and the Terminal: it gives the warning,
+  deletes the folder, and has Filesystem delete the program's snapshots.
+- Marks a program whose needs are not met, and sees to rolling one back.
+- Records that a program was installed, updated or removed.
+- Fetches updates, and asks Filesystem for a snapshot before each one.
+- Installs drivers, and updates xOS and the built-in programs together.
+- Puts a new xOS whole beside the old one, and switches with one write
+  at the restart. It holds a new update until the last has been seen to
+  work.
+- Asks Resources to park what is open before a restart for an update.
+  Resources has it reopened afterwards.
+- Judges when an update to xOS has been seen to work, which is when the
+  whole start has finished on it, and tells Backup.
+- Updates the Browser on its own, the one built-in program that is.
+- Updates Starter: it writes the new one beside the current one, checks
+  it, and switches with one small write.
+- Accepts a new signing key for xOS only where xOS's second key, kept
+  offline, names it.
 - Writes Recovery onto a recovery drive. Filesystem makes the key and
   writes it.
+- Reminds an administrator to make a recovery drive where there is none.
+- Sends the notification when an update is there to install, when an
+  update would stop a program working, and when a recovery drive is out
+  of date.
 
 Does not:
 
@@ -817,6 +819,7 @@ Does:
 - Starts when its program asks Access for it, or when the person signs
   in, where that was allowed, or at a time it set itself before closing,
   and in no other way. It closes itself when it has finished.
+- Is closed by its own program, where that program started it and asks.
 
 Does not:
 
@@ -837,6 +840,7 @@ Does:
 - Is lent, for that one run, the files its starter names.
 - Counts with its starter for the processor, memory and parking, and
   ends when its starter ends. Several copies can run at once.
+- Is closed by its starter, where the starter asks.
 
 Does not:
 
@@ -901,31 +905,31 @@ What the developer must do, and how the program is held to it:
 | The developer                                   | How it is held                                              |
 | ----------------------------------------------- | ----------------------------------------------------------- |
 | Tells the library what is opened, closed and changed, and opens what a saved state lists | The build fails without it. The library compares what was reopened. |
+| Reads what an older version saved, or says it cannot | It is then given only what was open.                   |
+| Lets the program be ended at any moment         | xOS ends it, after a short fixed time for a last write.     |
+| Provides a way to reopen and remove a draft     | It is a rule for developers.                                |
+| Hands over its changes, in a numbered form, where its documents are too large to write whole | The library keeps them between whole writes. Only that program reads such a draft. |
+| Hands over its own state for an area it draws for itself | The library keeps it with where the person was. |
 | Names every part of the interface a person can act on | The build fails. The library does not draw a part with no name. It is checked at install. |
 | Keeps the words a person sees out of the code   | The build fails. The library draws fixed words only from language files. |
 | Hands Display the names in an area the program draws for itself | An area with no names is announced as unreadable, and that is recorded. |
+| Keeps no settings inside the program, and describes them as data in `Info` | It is a rule for developers. All settings live in Settings. |
 | Answers the system promptly                     | It is recorded, and counts toward being verified.           |
 | Gives back memory it can rebuild when asked     | It is recorded, and counts toward being verified.           |
-| Reads what an older version saved, or says it cannot | It is then given only what was open.                   |
-| Lets the program be ended at any moment         | xOS ends it, after a short fixed time for a last write.     |
-| Lists in `Info` the larger things the program may want, playing sound among them | It can never use one it has not listed. |
-| Signs the program file                          | An update with another signature is refused, unless an administrator overrides it. |
-| Writes the list of what the program offers      | The lists are compared at install, before an update and after a rollback. |
-| Uses only what the library offers               | The kernel refuses a call that does not come through the library. |
-| Keeps no settings inside the program, and describes them as data in `Info` | It is a rule for developers. All settings live in Settings. |
-| Gives a table in `Info` for searching inside a format of its own | A format with no table is not searched inside.    |
-| Declares its file types in `Info`, by xOS's names | Installing the program teaches xOS its types.             |
-| Provides a way to reopen and remove a draft     | It is a rule for developers.                                |
 | Runs only when needed                           | Activity shows what it uses, and the scheduler holds what is not in use to one tenth. |
-| Says in `Info` where its updates come from      | Updates looks there.                                        |
-| Hands over its changes, in a numbered form, where its documents are too large to write whole | The library keeps them between whole writes. Only that program reads such a draft. |
-| Hands over its own state for an area it draws for itself | The library keeps it with where the person was. |
+| Puts work with no window, or work that should hold less, in a background service | It is a separate program with its own capabilities. |
+| Lists in `Info` the larger things the program may want, playing sound among them | It can never use one it has not listed. |
+| Declares its file types in `Info`, by xOS's names | Installing the program teaches xOS its types.             |
+| Declares in `Info` every type it writes         | Anything else it writes is `Data`.                          |
+| Gives a table in `Info` for searching inside a format of its own | A format with no table is not searched inside.    |
+| Lists in `Info` the kinds of link it opens      | Access asks the person before a link is handed over. |
 | Names in `Info` the programs it may start        | An administrator is asked at install. What it starts counts with it. |
 | Says in `Info` which of xOS's features it supports beyond those required | xOS holds it to what it says, and Settings shows it. |
-| Lists in `Info` the kinds of link it opens      | Access asks the person before a link is handed over. |
-| Declares in `Info` every type it writes         | Anything else it writes is `Data`.                          |
 | Lists in `Info` that it keeps things for the whole computer, in `Content` | An administrator is asked at install. |
-| Puts work with no window, or work that should hold less, in a background service | It is a separate program with its own capabilities. |
+| Says in `Info` where its updates come from      | Updates looks there.                                        |
+| Uses only what the library offers               | The kernel refuses a call that does not come through the library. |
+| Writes the list of what the program offers      | The lists are compared at install, before an update and after a rollback. |
+| Signs the program file                          | An update with another signature is refused, unless an administrator overrides it. |
 
 How well a program saves is the developer's own. xOS makes sure that
 saving is provided. It cannot make sure that it is done well. What keeps

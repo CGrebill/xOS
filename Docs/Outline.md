@@ -1126,9 +1126,11 @@ What parking cannot do:
 - When space runs low, Filesystem frees the oldest versions of files
   first, and then old snapshots. It never frees the newest snapshot of
   xOS.
-- A file deleted in Files is kept for 30 days in a place named `Deleted`,
-  and can be brought back from there. Settings can change the time.
-  `Delete` in the Terminal is final. `Deleted` holds only a person's own
+- A person's file that is deleted goes to a place named `Deleted`,
+  whichever program deleted it. It is kept there for 30 days and can be
+  brought back. Settings can change the time.
+- `Deleted` is isolated from the rest of the system.
+- `Delete` in the Terminal is final. `Deleted` holds only a person's own
   files. A program's folder removed through Updates is gone at once.
 - Files, and the window for picking a file, mark a file that has work in
   a draft not yet saved into it.
@@ -1490,10 +1492,10 @@ What parking cannot do:
   well, whatever the limit and wherever snapshots are sent, so that
   Repair has one to start from. Earlier ones are freed there once they
   have been sent.
-- An update has been seen to work once xOS has been through a full power
-  cycle on it: started, shut down properly, and started again. Updates
-  judges that, and tells Backup, which has it sent. A restart counts as
-  the power cycle.
+- An update to xOS has been seen to work once the whole start has
+  finished on it, up to and through the environment, with every one of
+  xOS's own parts started. Updates judges that, and tells Backup, which
+  has the snapshot sent.
 - Older versions of files stay on the system's own drive, since one is
   made at every save.
 
@@ -1559,6 +1561,8 @@ What parking cannot do:
   running, everything loaded from `/System/Data` is checked against xOS's
   signature at each start, by Starter and then by Supervisor. The list of
   administrators is sealed with an administrator's key.
+- Of xOS's services, only Filesystem ever holds a key that is open.
+  Accounts keeps keys only in their locked form.
 
 #### Starter's part of the drive
 
@@ -1634,7 +1638,8 @@ What parking cannot do:
   the same time.
 - A shared item has a key of its own, which the people it is shared with
   hold too. The item stays where it is, in its owner's folder, and can be
-  read while its owner is signed out. Accounts makes that key and keeps it.
+  read while its owner is signed out. Filesystem makes that key, and
+  Accounts keeps the locked copies.
 
 ## Users
 
@@ -1652,8 +1657,8 @@ What parking cannot do:
   `Access`, `Logs` and `Computer`.
 - Accounts does everything about people: adding and removing a person,
   making and unmaking an administrator, setting a new password, and
-  keeping each person's key and the administrators' copies. It asks
-  Filesystem to create or remove a person's folders.
+  keeping each person's locked key and the administrators' copies. It
+  asks Filesystem to create or remove a person's folders.
 - Wherever only an administrator can do something, the service that does
   the work asks Accounts whether the person is one.
 - Accounts keeps what Starter reads in step, on Starter's part of the
@@ -1840,6 +1845,8 @@ What parking cannot do:
   program holds passes to another.
 - A tool ends when the program that started it ends. Several copies of a
   tool can run at once.
+- A program can close a tool or a background service that it started
+  itself, and nothing else.
 - A program by another author cannot name one of xOS's own programs as a
   program to start.
 

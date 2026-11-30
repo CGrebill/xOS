@@ -100,7 +100,8 @@ two items in [KnownIssues.md](KnownIssues.md).
 | 16    | The browser                        | Not begun       |
 
 A finished stage is kept below as it was planned, with a note of what was
-decided and built. The outline holds the decisions themselves.
+decided and built, and of where what was built differs from the plan, with
+the reason. The outline holds the decisions themselves.
 
 ## Milestones
 
@@ -310,40 +311,40 @@ keyboard.
 - Supervisor: starts drivers and services, gives each the capabilities its
   `Info` lists, is told by the kernel of a crash, and restarts with a
   growing wait.
+- Supervisor asking each driver and service for a sign of life, and
+  treating silence as a crash.
+- Supervisor telling the kernel which programs are parts of xOS.
+- A driver's `Info` listing the devices it runs, and Supervisor matching
+  each device to its driver.
+- The library connecting a program again to a driver or a service that
+  crashed and has been restarted.
 - The kernel telling xOS's own services what only it can know, and
   restarting Supervisor when it stops or stays silent, waiting longer each
   time and giving up after ten tries.
 - The kernel keeping the files of the first programs in memory, so that
   the driver for the drive and Filesystem can be restarted when the drive
   cannot be read.
-- The kernel's small buffer for its own records, which Logging empties.
-- The kernel writing its last message to the firmware's small storage,
-  and Starter handing it on at the next start, so that it reaches
-  Logging.
-- A program that waits on a service lending its level to what is in its
-  way there.
-- Logging: the service that collects and saves the records of what xOS
-  does. It is built here, as early as it can be, so that every driver and
-  service written afterwards records what it does from its first day.
-- Supervisor recording that a program started, ended or crashed, without
-  the program asking. Access and Updates record their own part once they
-  are built.
-- The library connecting a program again to a driver or a service that
-  crashed and has been restarted.
-- Routing hardware interrupts from the kernel to a driver.
-- The kernel setting the fence for each device, so that a device can
-  write only to the memory its driver has been given. xOS does not start
-  without the fence. The Workshop starts QEMU with its own virtual fence.
-- A driver's `Info` listing the devices it runs, and Supervisor matching
-  each device to its driver.
-- Supervisor asking each driver and service for a sign of life, and
-  treating silence as a crash.
-- Supervisor telling the kernel which programs are parts of xOS.
 - The fixed, numbered form in which Starter hands the computer to the
   kernel.
 - The date and the time: one universal time, handed over by Starter and
   answered by the kernel.
+- Routing hardware interrupts from the kernel to a driver.
+- The kernel setting the fence for each device, so that a device can
+  write only to the memory its driver has been given. xOS does not start
+  without the fence. The Workshop starts QEMU with its own virtual fence.
+- A program that waits on a service lending its level to what is in its
+  way there.
 - Charging the work a service does to the program it is done for.
+- Logging: the service that collects and saves the records of what xOS
+  does. It is built here, as early as it can be, so that every driver and
+  service written afterwards records what it does from its first day.
+- The kernel's small buffer for its own records, which Logging empties.
+- The kernel writing its last message to the firmware's small storage,
+  and Starter handing it on at the next start, so that it reaches
+  Logging.
+- Supervisor recording that a program started, ended or crashed, without
+  the program asking. Access and Updates record their own part once they
+  are built.
 - The SATA drive driver.
 - The USB driver, with keyboard and mouse, and then USB storage.
 
@@ -504,48 +505,48 @@ kit for drawing interfaces, with text.
 
 - Accounts: people, passwords, administrators. Signing in happens after
   xOS has started for now. It moves in front of startup in stage 12.
+- An administrator setting a new password for someone who has forgotten
+  theirs.
+- Permissions for people on files, private by default, with sharing in
+  place.
+- The locked screen, asking for the person's password, and locking after
+  a set time.
+- The locked screen's offer to sign out the person who locked it, and an
+  administrator confirming inside another person's session.
+- The Meta key and P before any password is typed, a key press no program
+  receives, with the reminder on screen.
 - Access: giving out capabilities, the window for picking a file, asking
   the first time, and the record of what was given.
-- The two environments, Taskbar and Dock, each an xOS service apart from
-  Display, switchable without signing out.
-- The launcher, finding programs by scanning `/Programs`.
-- Notifications that dismiss themselves into the notification pane.
-- Telling when a program has stopped answering, and offering to close it.
-- Closing a program completely, and signing out, which closes all of the
-  person's programs after their unfinished work has been saved.
-- The clipboard and its history, in Display.
+- Supervisor giving every program the six capabilities it starts with, and
+  Access as the one door for having a program started.
+- The places that can never be picked for a program.
 - The privileged controls, which Display draws at Access's word: Paste,
   the list of recent files, a file to be opened in another program, and
   a set of files a document refers to. The box Display shows for a link.
+- Dragging a file from one window to another.
+- The two environments, Taskbar and Dock, each an xOS service apart from
+  Display, switchable without signing out.
+- The launcher, finding programs by scanning `/Programs`.
+- The system tray. Background services show in it from stage 9.
+- Notifications that dismiss themselves into the notification pane.
+- The notification each time a driver or a service is restarted, which
+  has had nowhere to show until now.
+- The power menu, with Lock, Sign Out, Restart and Shut Down. Hibernate
+  comes in stage 10.
+- The first keyboard shortcuts.
+- Dates and times shown the way the outline sets out.
+- The clipboard and its history, in Display.
 - What is kept from a program on the screen: its real name on its frame
   and its notifications, a copy taken only from the program in front, and
   the notice of which program pasted.
-- The places that can never be picked for a program.
-- The locked screen's offer to sign out the person who locked it, and an
-  administrator confirming inside another person's session.
-- The first keyboard shortcuts.
-- Dates and times shown the way the outline sets out.
-- The system tray. Background services show in it from stage 9.
-- The power menu, with Lock, Sign Out, Restart and Shut Down. Hibernate
-  comes in stage 10.
+- Telling when a program has stopped answering, and offering to close it.
+- Closing a program completely, and signing out, which closes all of the
+  person's programs after their unfinished work has been saved.
 - The warning before signing out.
-- The mark a proper shutdown leaves, and Logging recording at the next
-  startup when it is missing.
-- Dragging a file from one window to another.
-- Supervisor giving every program the six capabilities it starts with, and
-  Access as the one door for having a program started.
 - The kernel powering the computer off and restarting it, at Supervisor's
   word.
-- The locked screen, asking for the person's password, and locking after
-  a set time.
-- The Meta key and P before any password is typed, a key press no program
-  receives, with the reminder on screen.
-- An administrator setting a new password for someone who has forgotten
-  theirs.
-- The notification each time a driver or a service is restarted, which
-  has had nowhere to show until now.
-- Permissions for people on files, private by default, with sharing in
-  place.
+- The mark a proper shutdown leaves, and Logging recording at the next
+  startup when it is missing.
 
 **Decide first.**
 
@@ -582,87 +583,89 @@ files.
 **Builds.**
 
 - The format of a program file, with its author's signature.
+- The SDK's tool that packs a program into a program file, and the first
+  of the SDK's documentation.
 - Updates: unpacking a program file into `/Programs`, checking the
   signature, asking Filesystem for a snapshot first, and replacing `Data`
   and `Info` while leaving `Settings` and `Content` alone.
+- The helper that fetches and unpacks for Updates.
+- The version number inside what is signed, and refusing a program file
+  or an update that is not newer.
+- Overriding a signature that does not match.
+- One system prompt at install, with a check box for each thing asked.
+- The checks made when a program is installed, the record of whether a
+  program keeps to the requirements, and the place in a program file for
+  a signed mark.
+- The lists of what a program offers and what it needs, compared at
+  install, before an update and after a rollback.
+- A folder put into `/Programs` by hand, checked and asked about when it
+  is first started.
+- The warning before a program is removed, naming the people who have
+  drafts or saves in it.
+- Installing a driver that does not ship with xOS, with a snapshot taken
+  first.
+- The first built-in programs: Files, Settings, Text Editor, Terminal
+  and Logs. Logs is the window onto the records Logging has been
+  keeping since stage 5.
+- xOS's own programs marked as such in the launcher and in a system prompt.
+- The terminal's commands, each an action followed by a thing.
+- Logs saving a program's records as a file.
+- What is deleted kept for 30 days in `Deleted`, whichever program
+  deleted it.
+- Every program's settings shown in the Settings program, with none
+  inside the program. Settings opened over a program, on that program's
+  page.
+- Settings connected to the program it is open over.
+- Showing, revoking and expiring capabilities in the Settings program.
+- A program saying in `Info` which of xOS's features it supports beyond
+  those required, held to what it says, and shown in Settings.
+- Default programs for each file type, and asking where there is none.
+- A type put on a file only where the program's `Info` declares it, and
+  asking the first time a program is to open a type.
+- The kinds of link a program lists in `Info`, with Access asking before it
+  hands the program the address.
+- One copy of a program running for each person, and a file opened for a
+  program that is already running handed to that copy.
+- What happens when a program crashes.
+- A program reading what an older version of itself saved, or being given
+  only what was open.
+- A capability for a file expiring 30 days after its last use.
+- The 30 days not running for a standing folder, or for a file in a saved
+  state or with a draft.
+- A pick made on behalf of a background service, and a background service
+  given its program's folder.
+- Connecting a program to its background services, or to a program that
+  extends it, with the system prompt shown at install.
+- Background services that start when a person signs in, and showing in
+  the system tray.
+- A background service started at a time it set, and one that starts at
+  sign-in started again after a crash.
+- Counting a program and its background services as one, for the share
+  of the processor and for memory. Several copies of one background
+  service running at once.
+- A program having another started, through Access, and the one started
+  counting with the one that started it.
+- Tools: a program started by another, handed one message and lent files
+  for one run. A program that extends another, run the same way. A
+  program closing a tool or a background service that it started.
+- The limit on how much a program's `Settings` and records can hold, and
+  the drive space xOS reserves for itself.
+- A program's `Content` folder, for what it fetches for the whole
+  computer.
 - Updating xOS itself the same way, the built-in programs with it, with
   Repair, the small repair service that starts from the snapshot when
   xOS has failed to start twice in a row, and the note in the firmware's
   storage that counts failed starts. Repair's check that the person is
   an administrator comes with stage 12, when signing in moves in front
   of startup.
-- The version number inside what is signed, and refusing a program file
-  or an update that is not newer.
-- A number on every form a part of xOS keeps on the drive, and an update
-  converting what is kept only once it has been seen to work.
-- One system prompt at install, with a check box for each thing asked.
-- The limit on how much a program's `Settings` and records can hold, and
-  the drive space xOS reserves for itself.
-- A capability for a file expiring 30 days after its last use.
-- The SDK's tool that packs a program into a program file, and the first
-  of the SDK's documentation.
-- The first built-in programs: Files, Settings, Text Editor, Terminal
-  and Logs. Logs is the window onto the records Logging has been
-  keeping since stage 5.
-- The terminal's commands, each an action followed by a thing.
-- Default programs for each file type, and asking where there is none.
-- What happens when a program crashes.
-- A program reading what an older version of itself saved, or being given
-  only what was open.
-- Connecting a program to its background services, or to a program that
-  extends it, with the system prompt shown at install.
-- A program having another started, through Access, and the one started
-  counting with the one that started it.
-- Counting a program and its background services as one, for the share
-  of the processor and for memory. Several copies of one background
-  service running at once.
-- The lists of what a program offers and what it needs, compared at
-  install, before an update and after a rollback.
-- The checks made when a program is installed, the record of whether a
-  program keeps to the requirements, and the place in a program file for
-  a signed mark.
-- The warning before a program is removed, naming the people who have
-  drafts or saves in it.
-- Showing, revoking and expiring capabilities in the Settings program.
-- Every program's settings shown in the Settings program, with none
-  inside the program. Settings opened over a program, on that program's
-  page.
-- Installing a driver that does not ship with xOS, with a snapshot taken
-  first.
-- Tools: a program started by another, handed one message and lent files
-  for one run. A program that extends another, run the same way.
-- A type put on a file only where the program's `Info` declares it, and
-  asking the first time a program is to open a type.
-- Files keeping what is deleted for 30 days, in `Deleted`.
 - An update to xOS put whole beside the old one and switched to with one
   write, and the next update waiting on the last.
-- The helper that fetches and unpacks for Updates.
-- A background service started at a time it set, and one that starts at
-  sign-in started again after a crash.
-- Settings connected to the program it is open over.
-- A program's `Content` folder, for what it fetches for the whole
-  computer.
-- One copy of a program running for each person, and a file opened for a
-  program that is already running handed to that copy.
-- The kinds of link a program lists in `Info`, with Access asking before it
-  hands the program the address.
-- A program saying in `Info` which of xOS's features it supports beyond
-  those required, held to what it says, and shown in Settings.
-- xOS's own programs marked as such in the launcher and in a system prompt.
+- A number on every form a part of xOS keeps on the drive, and an update
+  converting what is kept only once it has been seen to work.
+- The newest snapshot of xOS always kept on the system's drive.
 - A key held down at Starter starting Repair, Repair saying that it is
   running the earlier xOS, and its offer to start without the drivers
   installed after xOS was.
-- The 30 days not running for a standing folder, or for a file in a saved
-  state or with a draft.
-- A pick made on behalf of a background service, and a background service
-  given its program's folder.
-- Logs saving a program's records as a file.
-- The newest snapshot of xOS always kept on the system's drive.
-- A folder put into `/Programs` by hand, checked and asked about when it
-  is first started.
-- Overriding a signature that does not match.
-- Background services that start when a person signs in, and showing in
-  the system tray.
 
 Updates are taken from a file in this stage. Fetching them comes with the
 network, in stage 13.
@@ -670,24 +673,24 @@ network, in stage 13.
 **Decide first.**
 
 - The format of a program file.
-- The wording of the exception for xOS's library.
+- The form of the version number, and the form of an update to xOS.
 - Where a program says which version of the SDK it was built with, and
   the form of the lists of what a program offers and what it needs.
-- Which parts start with Repair, and where it gets its keys from.
-- How much of the drive xOS reserves, and the limit a program's
-  `Settings` and records start with.
-- What is done with a program rolled back onto saves that its newer
-  version wrote.
-- Where xOS's signing key is kept while the Workshop builds.
-- The form of the version number, and the form of an update to xOS.
-- How a command is typed in the Terminal, and what it prints.
 - Which established, examined code makes and checks signatures. Each
   library is put to the owner by name.
-- Which key held at Starter starts Repair.
+- Where xOS's signing key is kept while the Workshop builds.
+- The wording of the exception for xOS's library.
 - The name and place of the helper of Updates.
-- Where `Deleted` sits, and whose lock it is under.
-- How the running clock is carried across a restart.
+- How much of the drive xOS reserves, and the limit a program's
+  `Settings` and records start with.
 - The limit `Content` starts with.
+- Where `Deleted` sits, and whose lock it is under.
+- What is done with a program rolled back onto saves that its newer
+  version wrote.
+- How a command is typed in the Terminal, and what it prints.
+- How the running clock is carried across a restart.
+- Which parts start with Repair, and where it gets its keys from.
+- Which key held at Starter starts Repair.
 
 **Done when.** A text file is written, saved and reopened. A program is
 installed from a program file, updated, and removed by deleting its
@@ -771,8 +774,8 @@ brings back everything that was open.
   it is copied the first time and after that only what has changed. Its
   background service, which does the sending while its window is not
   open, Backup Sender.
-- Updates telling Backup when an update has been through its power
-  cycle, and the snapshot from before it being sent then.
+- Updates telling Backup when an update has been seen to work, and the
+  snapshot from before it being sent then.
 - Removing a person from the backups.
 - The switch in Settings that lets the Debugger be pointed at one of xOS's
   own services, with every person told at sign-in while it is on.
@@ -813,31 +816,28 @@ encrypted.
   sign-in screen.
 - The kernel keeping the keys to the drive, which Starter hands it, and
   giving them to Filesystem each time Filesystem starts.
+- Accounts keeping what Starter reads in step on Starter's part of the
+  drive.
+- Accounts owning whether the screen is locked, across a restart of
+  Display or of itself.
 - A separate lock for everything that is one person's, with administrators
   holding a key to each. Handing the keys to a new administrator, and
   giving each folder a new key when a person stops being one.
 - Filesystem locking a person's things at signing out, and handing the
   kernel the key of the person signed in.
-- A backup drive's own lock, and the recovery key as a lock that xOS can
-  close and cannot open.
-- Accounts owning whether the screen is locked, across a restart of
-  Display or of itself.
-- xOS's second key, kept offline, which names the key that signs.
-- Replacing Starter safely: the new one written beside the current one,
-  checked, and switched to with one small write.
+- A shared item's key.
+- The `All Users` place in Files, seen only by administrators.
 - The record of an administrator's reach shown to the person reached, in
   Logs, with a notification at their next sign-in.
-- A shared item's key.
-- Accounts keeping what Starter reads in step on Starter's part of the
-  drive.
-- Tying a drive to a new computer's security chip, from Recovery.
+- `/System` closed to anyone who is not an administrator.
 - Everything loaded from `/System/Data` checked against xOS's signature
   at each start, and the list of administrators sealed.
 - Starter refusing an xOS older than the lowest version allowed.
-- A second copy of a recovery drive, made from Settings.
-- The installer's warning where Secure Boot is off.
-- The `All Users` place in Files, seen only by administrators.
-- `/System` closed to anyone who is not an administrator.
+- Replacing Starter safely: the new one written beside the current one,
+  checked, and switched to with one small write.
+- xOS's second key, kept offline, which names the key that signs.
+- A backup drive's own lock, and the recovery key as a lock that xOS can
+  close and cannot open.
 - Recovery: a full copy of xOS with a usable desktop, started from a
   USB drive in the format UEFI reads, and the recovery key beside it,
   which is tied to the installation and not to the computer. From it:
@@ -848,10 +848,13 @@ encrypted.
   refusing to hand the key to any program. The passphrase that locks the
   key file unless the administrator switches it off, and Recovery checked
   against xOS's signature when it starts.
+- A second copy of a recovery drive, made from Settings.
+- Tying a drive to a new computer's security chip, from Recovery.
 - After an update, the reminder that the recovery drive is out of date.
 - The installer: a program on Recovery's desktop, asking for the drive, the
   first person and the keyboard layout, and warning once where the
   computer has no security chip.
+- The installer's warning where Secure Boot is off.
 
 **Decide first.**
 
@@ -1018,5 +1021,4 @@ These are decided, or wanted, but nothing above waits on them:
 - The tools that build xOS brought over to xOS, so that xOS can be
   developed on xOS.
 - The IDE, one of the built-in programs.
-
 - Controllers, which Display holds.

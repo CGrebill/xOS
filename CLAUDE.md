@@ -8,7 +8,7 @@ in the documents.
 ## Read these first
 
 Read all five in full before doing anything else. They are the whole
-design, and they are short enough to read.
+design. The outline is the longest, and is read in full like the rest.
 
 1. [Docs/Outline.md](Docs/Outline.md) records every design decision, area
    by area. It holds decisions and nothing else.
@@ -58,15 +58,34 @@ Logging, tracing and debugging are first class in xOS. The Logging service
 is built in stage 5, so that everything written after it records what it
 does. The Logs program comes in stage 9 and the Debugger in stage 11.
 
-One decision is ahead of the code: the kernel is to refuse a call that
+Two decisions are ahead of the code. The kernel is to refuse a call that
 does not come through the library. As built it answers a call made from
 anywhere in a program's own memory, and some of the tests in Trespass rely
-on that. Stage 4 puts it right. It is the first item in the known issues.
+on that. Stage 4 puts it right. What Starter hands the kernel is to carry
+a number, and as built it carries none. Stage 5 puts that right. They are
+the first two items in the known issues.
 
 Each stage lists what the owner has to decide before it starts; ask those
 questions first. A stage with no such list still has decisions in it: ask
 about every name, every path, every word a person sees and everything
 added to the kernel.
+
+## When a stage is finished
+
+Once the owner has seen the stage work, bring these up to date in the same
+change:
+
+- The build plan: the table under "Where the work stands", and a
+  "Finished" note under the stage. The note says what was decided and
+  built, and where what was built differs from what the stage planned,
+  with the reason.
+- This file: "Where things stand", and the commands if any were added.
+- `README.md`: how far xOS has got.
+- The known issues: take off what the stage put right, and add what it
+  left wrong.
+- The outline and the open decisions: every decision the owner made
+  during the stage moves from the second to the first.
+- The architecture, wherever the outline changed.
 
 ## Building, starting and testing
 

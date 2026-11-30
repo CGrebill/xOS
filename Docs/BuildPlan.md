@@ -418,6 +418,8 @@ set aside for xOS and no other.
 - Which subtypes each of the seven types holds.
 - How close together saves have to be to count as one version.
 - How much the versions of one file may hold.
+- How Filesystem finds what differs when a program writes a whole file
+  out again, so that only the difference is stored.
 - Where test programs live on xOS's own drive, and the layout of Starter's
   part of the system's drive.
 - How the Workshop puts xOS's own filesystem on QEMU's drive and on a USB
@@ -599,7 +601,8 @@ files.
 - The version number inside what is signed, and refusing a program file
   or an update that is not newer.
 - A program's snapshot covering what it keeps for each person, and a
-  rollback taking that back with the program.
+  rollback taking that back with the program, after a snapshot of what
+  it takes back.
 - Overriding a signature that does not match.
 - One system prompt at install, with a check box for each thing asked.
 - The checks made when a program is installed, the record of whether a

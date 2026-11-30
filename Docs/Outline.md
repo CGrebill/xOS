@@ -1136,6 +1136,9 @@ What parking cannot do:
   convenient on a desktop a person relies on every day: - snapshots of the
   system that can be rolled back to; - older versions of a file that can be
   got back; - instant copies of large files.
+- Wherever xOS keeps more than one version of a thing, it stores only
+  what differs between them, and never the whole thing again. This holds
+  for the versions of a file, for snapshots and for backups.
 - Saving a file is all or nothing. If the power goes halfway through, the
   whole of the old file is there and none of the new one.
 - Hardware is not shown as files.
@@ -2061,7 +2064,10 @@ What parking cannot do:
   `Cache`, or the `Access` and `Logs` folders.
 - Rolling a program back takes what it kept for each person back with
   it, to how it was before the update. Rolling back is for when something
-  has broken, and what was done in the program since the update is lost.
+  has broken.
+- A snapshot is taken first of what the rollback is about to take back,
+  so that updating the program again can offer it back. It counts as one
+  of the program's snapshots.
 
 ### The executable file and the library
 

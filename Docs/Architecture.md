@@ -427,7 +427,8 @@ Does:
 
 - Keeps the files and their metadata: type, permissions and the rest.
 - Is copy on write, which is what makes snapshots, file versions and
-  instant copies possible, and makes a save all or nothing.
+  instant copies possible, and makes a save all or nothing. It stores
+  only what differs between the versions of a thing.
 - Checks everything it reads against what it wrote, and reports damage.
 - Lets a program put on a file only a type its `Info` folder declares.
   Anything else a program writes is `Data`.
@@ -711,7 +712,8 @@ Does:
 - Removes a program, for Files and the Terminal: it gives the warning,
   deletes the folder, and has Filesystem delete the program's snapshots.
 - Marks a program whose needs are not met, and sees to rolling one back,
-  with what it kept for each person.
+  with what it kept for each person. It asks for a snapshot first of
+  what the rollback takes back.
 - Records that a program was installed, updated or removed.
 - Fetches updates, and asks Filesystem for a snapshot before each one.
 - Installs drivers, and updates xOS and the built-in programs together.

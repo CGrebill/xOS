@@ -246,10 +246,12 @@ impl Part {
             // Rust comes with its core library ready-made only for the
             // systems it knows. For xOS that library is built afresh, with
             // its own means of copying and clearing memory, which a program
-            // with nothing underneath it has to bring.
+            // with nothing underneath it has to bring. So is `alloc`, the
+            // part of Rust's own library that provides growable lists and
+            // text on top of whatever hands out memory.
             build
                 .arg("-Zjson-target-spec")
-                .arg("-Zbuild-std=core,compiler_builtins")
+                .arg("-Zbuild-std=core,compiler_builtins,alloc")
                 .arg("-Zbuild-std-features=compiler-builtins-mem");
         }
         let status = build
@@ -307,12 +309,26 @@ fn put_programs_on_drive(programs: Option<&[Program]>) -> Result<(), String> {
         fs::read(&built).map_err(|error| format!("{} could not be read: {error}", built.display()))
     };
     LIBRARY.build()?;
-    let mut packed = vec![("Library", packing::THE_LIBRARY, packing::convert(&read(&LIBRARY)?, packing::LIBRARY)?)];
+    let mut packed = vec![packing::Packed {
+        name: "Library",
+        level: packing::THE_LIBRARY,
+        part: packing::NO_PART,
+        starts_at_once: false,
+        file: packing::convert(&read(&LIBRARY)?, packing::LIBRARY)?,
+    }];
     for (name, level, file) in programs {
         let package = if TRESPASS.contains(file) { "trespass" } else { file };
         let part = Part { package, target: XOS, file };
         part.build()?;
-        packed.push((name, *level, packing::convert(&read(&part)?, packing::PROGRAM)?));
+        // Every program so far is none of xOS's named services, and is
+        // started by the kernel as it starts itself.
+        packed.push(packing::Packed {
+            name,
+            level: *level,
+            part: packing::NO_PART,
+            starts_at_once: true,
+            file: packing::convert(&read(&part)?, packing::PROGRAM)?,
+        });
     }
     fs::write(&place, packing::pack(&packed)?).map_err(changed)
 }

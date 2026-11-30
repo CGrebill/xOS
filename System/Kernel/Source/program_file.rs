@@ -10,13 +10,16 @@
 //! laid out as:
 //!
 //! ```text
-//! the header: seven numbers
+//! the header: eight numbers
 //!     the mark         the eight letters "xOS code"
-//!     the form         1; any change to this layout makes it another number
+//!     the form         2; any change to this layout makes it another number
 //!     the kind         1 for a program, 2 for the library
 //!     the size         how much memory the program spans, in bytes; a whole
 //!                      number of pages
 //!     the beginning    where the program begins, counted from its start
+//!     the asking place for the library, the one place in it that asks the
+//!                      kernel for things, counted from its start; 0 where
+//!                      there is none, as in every program
 //!     how many pieces
 //!     how many addresses
 //! the pieces: five numbers each
@@ -41,7 +44,7 @@
 //! `read` checks all of it, and gives nothing back if any part is wrong.
 
 pub const MARK: [u8; 8] = *b"xOS code";
-pub const FORM: u64 = 1;
+pub const FORM: u64 = 2;
 
 /// The kinds of file.
 pub const PROGRAM: u64 = 1;
@@ -52,7 +55,7 @@ pub const MAY_BE_RUN: u64 = 1;
 pub const MAY_BE_CHANGED: u64 = 2;
 
 /// How many bytes the header takes, and each piece's entry.
-pub const HEADER: u64 = 7 * 8;
+pub const HEADER: u64 = 8 * 8;
 pub const PIECE: u64 = 5 * 8;
 
 /// How memory is counted when it is handed out.
@@ -82,6 +85,9 @@ pub struct ProgramFile<'a> {
     pub size: u64,
     /// Where it begins, counted from its start.
     pub beginning: u64,
+    /// The one place in the library that asks the kernel for things,
+    /// counted from its start, or zero where there is none.
+    pub asking_place: u64,
     pieces: u64,
     addresses: u64,
 }
@@ -98,8 +104,9 @@ impl<'a> ProgramFile<'a> {
             kind: number(file, 16)?,
             size: number(file, 24)?,
             beginning: number(file, 32)?,
-            pieces: number(file, 40)?,
-            addresses: number(file, 48)?,
+            asking_place: number(file, 40)?,
+            pieces: number(file, 48)?,
+            addresses: number(file, 56)?,
         };
         if program.kind != PROGRAM && program.kind != LIBRARY {
             return None;
@@ -154,6 +161,20 @@ impl<'a> ProgramFile<'a> {
         });
         if !begins_in_code {
             return None;
+        }
+
+        // Only the library has a place that asks the kernel, and it lies
+        // inside a piece that may be run.
+        if program.asking_place != 0 {
+            let asks_in_code = (0..program.pieces).any(|index| {
+                let piece = program.piece(index);
+                piece.may_be_run
+                    && program.asking_place >= piece.place
+                    && program.asking_place < piece.place + piece.size
+            });
+            if program.kind != LIBRARY || !asks_in_code {
+                return None;
+            }
         }
         Some(program)
     }

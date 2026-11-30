@@ -26,6 +26,22 @@ pub use program_file::{LIBRARY, PROGRAM};
 /// The level that marks the library in the First Programs file.
 pub const THE_LIBRARY: u64 = first_programs::THE_LIBRARY;
 
+/// The mark of a program that is none of xOS's named services.
+pub const NO_PART: u64 = first_programs::NO_PART;
+
+/// One thing to go in the First Programs file: a program, or the library.
+pub struct Packed<'a> {
+    pub name: &'a str,
+    /// Which level it is given processor time at, or `THE_LIBRARY`.
+    pub level: u64,
+    /// Which of xOS's named services it is, or `NO_PART`.
+    pub part: u64,
+    /// Whether the kernel starts it as it starts itself.
+    pub starts_at_once: bool,
+    /// Its file, in xOS's own form.
+    pub file: Vec<u8>,
+}
+
 /// One piece of a program, as it will be written.
 struct Piece {
     place: u64,
@@ -37,6 +53,8 @@ struct Piece {
 /// Converts a program from the form Rust's tools produce into xOS's own.
 /// `kind` says whether it is a program or the library.
 pub fn convert(elf: &[u8], kind: u64) -> Result<Vec<u8>, String> {
+    // The one place that asks the kernel: none, so far.
+    let asking_place = 0u64;
     // The start of the file says what it is: 64-bit, lowest byte first, for
     // x86-64, and built to run wherever it is put.
     let wrong = |what: &str| format!("The file Rust's tools produced {what}.");
@@ -156,7 +174,16 @@ pub fn convert(elf: &[u8], kind: u64) -> Result<Vec<u8>, String> {
     let lists = program_file::HEADER + pieces.len() as u64 * program_file::PIECE + addresses.len() as u64 * 8;
     let mut file = Vec::new();
     file.extend(program_file::MARK);
-    for value in [program_file::FORM, kind, size, beginning - start, pieces.len() as u64, addresses.len() as u64] {
+    let header = [
+        program_file::FORM,
+        kind,
+        size,
+        beginning - start,
+        asking_place,
+        pieces.len() as u64,
+        addresses.len() as u64,
+    ];
+    for value in header {
         file.extend(value.to_le_bytes());
     }
     let mut place_in_file = lists;
@@ -181,29 +208,37 @@ pub fn convert(elf: &[u8], kind: u64) -> Result<Vec<u8>, String> {
     Ok(file)
 }
 
-/// Packs program files together as the First Programs file. Each comes with
-/// its name and its level, or `THE_LIBRARY` in place of a level.
-pub fn pack(programs: &[(&str, u64, Vec<u8>)]) -> Result<Vec<u8>, String> {
+/// Packs program files together as the First Programs file.
+pub fn pack(programs: &[Packed]) -> Result<Vec<u8>, String> {
     let mut file = Vec::new();
     file.extend(first_programs::MARK);
     file.extend(first_programs::FORM.to_le_bytes());
     file.extend((programs.len() as u64).to_le_bytes());
 
     let mut place_in_file = first_programs::HEADER + programs.len() as u64 * first_programs::ENTRY;
-    for (name, level, program) in programs {
+    for program in programs {
+        let name = program.name;
         if name.is_empty() || name.len() > first_programs::NAME as usize {
             return Err(format!("\"{name}\" is not a name the First Programs file has room for."));
         }
         let mut entry = [0; first_programs::NAME as usize];
         entry[..name.len()].copy_from_slice(name.as_bytes());
         file.extend(entry);
-        for value in [name.len() as u64, *level, place_in_file, program.len() as u64] {
+        let numbers = [
+            name.len() as u64,
+            program.level,
+            program.part,
+            program.starts_at_once as u64,
+            place_in_file,
+            program.file.len() as u64,
+        ];
+        for value in numbers {
             file.extend(value.to_le_bytes());
         }
-        place_in_file += program.len() as u64;
+        place_in_file += program.file.len() as u64;
     }
-    for (_, _, program) in programs {
-        file.extend(program);
+    for program in programs {
+        file.extend(&program.file);
     }
 
     if first_programs::FirstPrograms::read(&file).is_none_or(|read| read.entries().count() != programs.len()) {

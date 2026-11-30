@@ -182,7 +182,21 @@ pub fn start_thread(beginning: u64, first: u64, second: u64) -> bool {
     if !started && !stack.is_null() {
         schedule.keep_spare_stack(stack);
     }
+    // The new thread is ready to run. A core that is resting is told now.
+    if started {
+        cores::nudge_a_resting_core();
+    }
     started
+}
+
+/// Where a nudge ends up, on the core that was nudged. A core that is
+/// resting looks for a thread to run. A core that has one goes on with it.
+pub fn nudged(stopped: &mut Stopped) -> *mut Stopped {
+    if has_programs() && cores::this().thread().is_null() {
+        leave(stopped, Leaving::TurnOver)
+    } else {
+        stopped
+    }
 }
 
 /// Takes the thread that was running off the core this code is running on,
@@ -255,6 +269,11 @@ pub fn leave(stopped: &mut Stopped, leaving: Leaving) -> *mut Stopped {
 
     let next = schedule.choose();
     core.note_given(now);
+    // If more is ready than this core can take, a core that is resting is
+    // told now, and does not wait for its next beat.
+    if schedule.work_waits() {
+        cores::nudge_a_resting_core();
+    }
     if next.is_null() {
         // Nothing wants the core. It goes back to resting, on the kernel's
         // own map, so that no program's map is in use by a core that is
@@ -356,6 +375,13 @@ impl Schedule {
                 program
             })
             .min_by_key(|program| unsafe { (**program).used })
+    }
+
+    /// Whether any thread is ready to run and has no core.
+    fn work_waits(&self) -> bool {
+        self.programs()
+            // Safety: the schedule is held, so nothing else has the programs.
+            .any(|program| unsafe { (*program).state == State::Running && !(*program).first_ready.is_null() })
     }
 
     /// Makes ready the waiting threads whose time has come.

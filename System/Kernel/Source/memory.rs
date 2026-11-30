@@ -231,6 +231,7 @@ pub fn use_map(map: u64) {
     unsafe {
         asm!("mov {}, cr3", out(reg) now, options(nomem, nostack));
         if now & ADDRESS != map {
+            crate::cores::this().note_map(map);
             asm!("mov cr3, {}", in(reg) map, options(nostack));
             // What the processor learnt while the last program ran is not
             // to steer it while the next one does.

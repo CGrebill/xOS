@@ -458,6 +458,7 @@ fn test() -> Result<(), String> {
     in_use_with_one_thread()?;
     other_with_one_thread()?;
     waiting()?;
+    nudge()?;
     thread_limit()?;
     the_wall()?;
     vector_registers()?;
@@ -697,6 +698,34 @@ fn waiting() -> Result<(), String> {
                     && after >= Duration::from_secs(2)
                     && after <= Duration::from_millis(4500)
                     && near(*one, one_core)
+            }
+            _ => false,
+        },
+    )
+}
+
+/// Tests that a thread that becomes ready is given a resting core at once:
+/// that one core nudges another. The program starts two thousand threads
+/// one after another, waiting for each to run, and ends. With every new
+/// thread picked up at once that is over in a fraction of a second.
+fn nudge() -> Result<(), String> {
+    // The program's line is first written a second after the kernel starts.
+    // By then the program has usually ended already.
+    let mut first_seen: Option<Instant> = None;
+    let mut ended_after: Option<Duration> = None;
+    programs_test(
+        "a thread that becomes ready is given a resting core at once.",
+        "Relay ended, within two and a half seconds of its line first showing",
+        &[("Relay", 3, "relay")],
+        |lines| match lines {
+            [Line::Running(_, _)] => {
+                first_seen.get_or_insert_with(Instant::now);
+                false
+            }
+            [Line::Ended] => {
+                let after = *ended_after
+                    .get_or_insert_with(|| first_seen.map_or(Duration::ZERO, |seen| seen.elapsed()));
+                after <= Duration::from_millis(2500)
             }
             _ => false,
         },

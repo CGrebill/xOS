@@ -16,7 +16,7 @@ use core::sync::atomic::{AtomicBool, AtomicPtr, AtomicU8, AtomicU64, AtomicUsize
 
 use crate::acpi::{MOST_CORES, Tables};
 use crate::handover::{Handover, PAGE};
-use crate::interrupts::{self, CANNOT_BE_TURNED_AWAY_SIGNAL, RESET, START_AT, Stopped};
+use crate::interrupts::{self, CANNOT_BE_TURNED_AWAY_SIGNAL, NUDGE_SIGNAL, RESET, START_AT, Stopped};
 use crate::programs::Thread;
 use crate::{last_resort, memory, schedule, time};
 
@@ -63,6 +63,16 @@ pub struct Core {
     tables: interrupts::Tables,
     /// Set by the core itself once it is running in the kernel.
     has_arrived: AtomicBool,
+    /// Set by another core that has nudged this one and not yet been
+    /// heeded, so that a core is not nudged twice over for one thing.
+    nudged: AtomicBool,
+    /// The real address of the map of memory this core is on, and whether
+    /// another core has asked this one to forget what it has noted of that
+    /// map. A processor keeps notes of what it has looked up in a map, and
+    /// goes on using them after the map has changed, until it is told to
+    /// read the map afresh.
+    map: AtomicU64,
+    asked_to_forget: AtomicBool,
 }
 
 impl Core {
@@ -82,6 +92,9 @@ impl Core {
             seconds: AtomicU64::new(0),
             tables: interrupts::Tables::new(),
             has_arrived: AtomicBool::new(false),
+            nudged: AtomicBool::new(false),
+            map: AtomicU64::new(0),
+            asked_to_forget: AtomicBool::new(false),
         }
     }
 }
@@ -125,6 +138,76 @@ impl Core {
 
     pub fn given_at(&self) -> u64 {
         self.given_at.load(Ordering::Relaxed)
+    }
+
+    /// Notes the map of memory this core is about to switch to. It is noted
+    /// before the switch, so that a core changing that map never misses a
+    /// core that is on it.
+    pub fn note_map(&self, map: u64) {
+        self.map.store(map, Ordering::SeqCst);
+    }
+}
+
+/// Every core that is running, but for the one this code is running on.
+fn others() -> impl Iterator<Item = &'static Core> {
+    let own = this() as *const Core;
+    CORES[..COUNT.load(Ordering::Acquire)]
+        .iter()
+        .map(|core| core.load(Ordering::Acquire) as *const Core)
+        .filter(move |core| !core.is_null() && *core != own)
+        // Safety: a listed core's own things stay where they are for good.
+        .map(|core| unsafe { &*core })
+}
+
+/// Nudges one core that is resting, if there is one, so that it looks for
+/// work now and not at its next beat. Whoever calls this holds the
+/// schedule, which is what a core's thread is changed under.
+pub fn nudge_a_resting_core() {
+    for core in others() {
+        if core.thread().is_null() && !core.nudged.swap(true, Ordering::AcqRel) {
+            interrupts::signal(core.name, NUDGE_SIGNAL);
+            return;
+        }
+    }
+}
+
+/// Where a nudge arrives. `stopped` is what the core was doing, and what
+/// this gives back is what it is to go on with.
+pub fn nudged(stopped: &mut Stopped) -> *mut Stopped {
+    this().nudged.store(false, Ordering::Release);
+    forget_if_asked();
+    schedule::nudged(stopped)
+}
+
+/// Has every other core that is on a map of memory forget what it has
+/// noted of it, and waits until each has. Whoever calls this has already
+/// changed the map.
+///
+/// A core that is asked may be waiting for a lock with interrupts turned
+/// away, perhaps the very lock the asker holds. So a core heeds the asking
+/// while it waits for a lock, as well as when the nudge arrives.
+///
+/// Nothing asks for this yet. Giving memory back is the first thing to.
+#[allow(dead_code)]
+pub fn have_others_forget(map: u64) {
+    for core in others() {
+        if core.map.load(Ordering::SeqCst) == map {
+            core.asked_to_forget.store(true, Ordering::SeqCst);
+            interrupts::signal(core.name, NUDGE_SIGNAL);
+        }
+    }
+    for core in others() {
+        while core.asked_to_forget.load(Ordering::SeqCst) {
+            core::hint::spin_loop();
+        }
+    }
+}
+
+/// Reads the map afresh on this core, if another core has asked it to.
+pub fn forget_if_asked() {
+    if this().asked_to_forget.load(Ordering::SeqCst) {
+        memory::read_map_afresh();
+        this().asked_to_forget.store(false, Ordering::SeqCst);
     }
 }
 
@@ -469,6 +552,10 @@ impl<T> Lock<T> {
     pub fn hold(&self) -> Held<'_, T> {
         let interrupts_were_let_in = interrupts::turn_away();
         while self.held.compare_exchange_weak(false, true, Ordering::Acquire, Ordering::Relaxed).is_err() {
+            // Interrupts are turned away here, so a nudge cannot arrive. A
+            // core that is asked to forget a map heeds it while it waits,
+            // or the asker, who may hold this lock, would wait for ever.
+            forget_if_asked();
             core::hint::spin_loop();
         }
         Held { lock: self, interrupts_were_let_in }

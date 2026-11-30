@@ -13,7 +13,7 @@
 use core::arch::{asm, global_asm};
 use core::sync::atomic::{AtomicU64, Ordering};
 
-use crate::{calls, failure, last_resort, memory, programs, protections, time};
+use crate::{calls, cores, failure, last_resort, memory, programs, protections, time};
 
 /// The number the kernel gives each core's timer, and the number an
 /// interrupt has when the controller raised it by mistake. The numbers
@@ -24,9 +24,13 @@ pub const TIMER: u64 = 32;
 const BY_MISTAKE: u64 = 255;
 const A_CALL: u64 = 256;
 
+/// The number of the nudge: the signal one core sends another to have it
+/// look at once, where otherwise it would look only at its next beat.
+pub const NUDGE: u64 = 33;
+
 /// The numbers between, which the kernel gives to nothing so far. An
 /// interrupt that arrives with one of them is one nobody asked for.
-pub const FIRST_NOT_ASKED_FOR: u64 = 33;
+pub const FIRST_NOT_ASKED_FOR: u64 = 34;
 pub const LAST_NOT_ASKED_FOR: u64 = 254;
 
 /// The fault the processor raises when memory that was reached for is not
@@ -335,6 +339,10 @@ extern "sysv64" fn arrive(stopped: &mut Stopped) -> *mut Stopped {
             time::tick(stopped)
         }
         A_CALL => calls::answer(stopped),
+        NUDGE => {
+            finished();
+            cores::nudged(stopped)
+        }
         BY_MISTAKE => stopped,
         FIRST_NOT_ASKED_FOR..=LAST_NOT_ASKED_FOR => not_asked_for(stopped),
         // A core that has failed stops the others this way.
@@ -437,6 +445,7 @@ pub const TIMER_DIVIDE: u64 = 0x3E0;
 pub const RESET: u32 = 0x4500;
 pub const START_AT: u32 = 0x4600;
 pub const CANNOT_BE_TURNED_AWAY_SIGNAL: u32 = 0x4400;
+pub const NUDGE_SIGNAL: u32 = 0x4000 | NUDGE as u32;
 
 /// Notes where the interrupt controller is. Done once, by the first core.
 pub fn begin_controller(real_address: u64) {
@@ -613,8 +622,8 @@ arrival_with_detail 30
 arrival_without_detail 31
 arrival_without_detail 32
 
-# The numbers the kernel gives to nothing so far, 33 to 254, each have a
-# piece like the others. They are written out by counting.
+# The nudge, 33, and the numbers the kernel gives to nothing so far, 34 to
+# 254, each have a piece like the others. They are written out by counting.
 .altmacro
 .set number, 33
 .rept 222

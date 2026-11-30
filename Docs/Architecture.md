@@ -344,8 +344,8 @@ Does:
   unlocked, all but a keyboard and a mouse.
 - Puts to an administrator, through Access, a start that finds the clock
   before the time last known, or far after it.
-- Counts the days on which the computer was used, and keeps the time last
-  known.
+- Counts the days on which the computer was used, and the days on which
+  each person was signed in, and keeps the time last known.
 - Starts a separate copy of Filesystem for every drive but the system's,
   and not while the screen is locked. When the copy says a drive is in
   another format, starts the service for that format and gives it the

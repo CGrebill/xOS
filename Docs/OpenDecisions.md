@@ -283,7 +283,6 @@ outline, or to its own area above, once it is answered. One marked
 
 From the seven readers:
 
-2. Days of use counted for each person, for what is theirs (changes).
 3. After a rollback, Updates tells each person and offers back what was
    taken once the program is updated again.
 4. A share of the drive for each person, set by an administrator.

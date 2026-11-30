@@ -1013,6 +1013,10 @@ Programs that work together:
 - Supervisor counts the days on which the computer was used, and keeps the
   time last known. A day counts when the date is new and the computer has
   run for some hours since the last day counted.
+- What is a person's is counted in that person's own days. A day counts for
+  a person when they were signed in on it, so nothing of theirs expires
+  while they are away. The computer's own count is kept for what belongs to
+  the computer: the days after an update, and a program's verified mark.
 
 ## Memory
 

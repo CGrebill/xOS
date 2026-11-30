@@ -758,8 +758,9 @@ in them.
   in days on which the computer was used.
 - The 30 days not running for a standing folder, or for a file in a saved
   state or with a draft.
-- Counting the days on which the computer was used, and on which each
-  program was used, for everything that expires or is kept for a time.
+- Counting the days on which the computer was used, on which each person
+  was signed in, and on which each program was used, for everything that
+  expires or is kept for a time.
 - Filesystem telling Access when a file was last used, and the library
   telling Access which files have a draft.
 - Filesystem telling whoever holds a folder when something in it changes.

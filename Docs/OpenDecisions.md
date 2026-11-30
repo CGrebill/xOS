@@ -225,9 +225,6 @@ Programs:
 - The format of a program file.
 - What an `Info` folder contains and how it is written, for a program,
   for a driver and for a service.
-- A program rolled back onto saves that its newer version wrote. The
-  number on a stored form is decided for xOS's own parts and not for
-  programs.
 - How the IDE works with a compiler from another author, since xOS's own
   programs cannot be extended. It waits until the IDE is built.
 

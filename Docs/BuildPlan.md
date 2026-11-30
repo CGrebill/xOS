@@ -598,6 +598,8 @@ files.
   each file.
 - The version number inside what is signed, and refusing a program file
   or an update that is not newer.
+- A program's snapshot covering what it keeps for each person, and a
+  rollback taking that back with the program.
 - Overriding a signature that does not match.
 - One system prompt at install, with a check box for each thing asked.
 - The checks made when a program is installed, the record of whether a
@@ -714,8 +716,6 @@ network, in stage 13.
 - How much of the drive xOS reserves, and the limit a program's
   `Settings` and records start with.
 - The limit `Content` starts with.
-- What is done with a program rolled back onto saves that its newer
-  version wrote.
 - How a command is typed in the Terminal, and what it prints.
 - How the running clock is carried across a restart.
 - Which parts start with Repair, and where it gets its keys from.

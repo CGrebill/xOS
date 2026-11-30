@@ -2056,7 +2056,12 @@ What parking cannot do:
   saved of where it was survive an update.
 - Before a program is updated, a snapshot of that program is taken. It
   covers the `Data` and `Info` of the program and of its background
-  services, and never their `Settings` or the program's `Content`.
+  services, and what they keep for each person in `Settings`: their
+  settings, saves, saved state and drafts. It never covers `Content`,
+  `Cache`, or the `Access` and `Logs` folders.
+- Rolling a program back takes what it kept for each person back with
+  it, to how it was before the update. Rolling back is for when something
+  has broken, and what was done in the program since the update is lost.
 
 ### The executable file and the library
 

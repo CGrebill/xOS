@@ -710,7 +710,8 @@ Does:
   installed.
 - Removes a program, for Files and the Terminal: it gives the warning,
   deletes the folder, and has Filesystem delete the program's snapshots.
-- Marks a program whose needs are not met, and sees to rolling one back.
+- Marks a program whose needs are not met, and sees to rolling one back,
+  with what it kept for each person.
 - Records that a program was installed, updated or removed.
 - Fetches updates, and asks Filesystem for a snapshot before each one.
 - Installs drivers, and updates xOS and the built-in programs together.

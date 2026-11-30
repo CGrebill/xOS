@@ -316,6 +316,17 @@ pub fn hide_from_program(map: u64, address: u64) {
     }
 }
 
+/// Takes one page out of a program's map without giving the page back, for
+/// memory that is not the program's own. Whoever calls this makes every
+/// core forget afterwards.
+pub fn remove_from_program(map: u64, address: u64) {
+    let _map = MAP.hold();
+    if let Some(entry) = entry_in_program(map, address) {
+        // Safety: as above.
+        unsafe { entry.write(0) };
+    }
+}
+
 /// The second step: see `hide_from_program`.
 pub fn take_hidden(map: u64, address: u64) {
     let page = {

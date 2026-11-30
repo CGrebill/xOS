@@ -7,8 +7,8 @@
 //! see `System/Library/Source/main.rs`. A call from anywhere else stops the
 //! program that made it.
 //!
-//! The set is kept as small as the kernel's jobs. So far there are eight
-//! calls. The first six are for any program:
+//! The set is kept as small as the kernel's jobs. So far there are thirteen
+//! calls. Nine are for any program:
 //!
 //! ```text
 //! 1  Start Thread    starts another thread of the program. It begins at
@@ -27,7 +27,27 @@
 //!                    rdi, as many as rsi says. The answer is 0 if it was
 //!                    taken back and 1 if it was not: some of it is not
 //!                    memory the program was given by Take Memory.
+//! 11 Await News      rests the thread that asks until there is news of
+//!                    one of its program's connections, or for the number
+//!                    of millionths of a second in rdi at most. The answer
+//!                    is the news, or 0 if there was none in that time. Its
+//!                    lowest eight bits say what kind: 1, a connection was
+//!                    made; 2, the other side has signalled; 3, it was
+//!                    removed. The next eight are which of the program's
+//!                    places the connection is in. Sixteen bits up is the
+//!                    number of the program on the other side, and
+//!                    thirty-two bits up is 1 if the asker is the service's
+//!                    side and 0 if it is the program's.
+//! 12 Signal Side     tells whoever is on the other side of the connection
+//!                    in the place in rdi to look. The answer is 0, or 1
+//!                    if the connection has been cut.
+//! 13 Leave Connection
+//!                    finishes with the connection in the place in rdi,
+//!                    which is then free. The answer is 0, or 1 if the
+//!                    connection has not been cut.
 //! ```
+//!
+//! A program that asks about a place that holds no connection is stopped.
 //!
 //! The rest are for xOS's own named services only, each for the services
 //! named beside it. Any other program that makes one is stopped. The First
@@ -43,12 +63,23 @@
 //!                    Supervisor. Ends the program whose number is in
 //!                    rdi. The answer is 0 if it was ended and 1 if it
 //!                    was not: it was not running, or is the one asking.
+//! 9  Make Connection Access, Supervisor. Connects the program whose
+//!                    number is in rdi, as the program's side, to the one
+//!                    whose number is in rsi, as the service's side. A
+//!                    number of 0 stands for the program that asks. The
+//!                    answer is the connection's number, or 0 if it was
+//!                    not made.
+//! 10 Remove Connection
+//!                    Access, Supervisor. Cuts the connection whose
+//!                    number is in rdi. The answer is 0 if it was cut and
+//!                    1 if it was not.
 //! ```
 //!
 //! Nothing a program hands over is trusted. A number that is not one of
 //! these stops the program.
 
-use crate::first_programs::SUPERVISOR;
+use crate::connections::Asked;
+use crate::first_programs::{ACCESS, SUPERVISOR};
 use crate::interrupts::Stopped;
 use crate::programs::{self, State};
 use crate::schedule::{self, Leaving};
@@ -61,6 +92,14 @@ const TAKE_MEMORY: u64 = 5;
 const RETURN_MEMORY: u64 = 6;
 const START_PROGRAM: u64 = 7;
 const END_ANOTHER_PROGRAM: u64 = 8;
+const MAKE_CONNECTION: u64 = 9;
+const REMOVE_CONNECTION: u64 = 10;
+const AWAIT_NEWS: u64 = 11;
+const SIGNAL_SIDE: u64 = 12;
+const LEAVE_CONNECTION: u64 = 13;
+
+const ONLY_A_PART_OF_XOS: &str = "It asked the kernel for something only a part of xOS may ask.";
+const NOT_HELD: &str = "It asked about a connection it does not hold.";
 
 /// The longest a program's name can be, which is as long as the First
 /// Programs file has room for.
@@ -111,7 +150,35 @@ pub fn answer(stopped: &mut Stopped) -> *mut Stopped {
             stopped
         }
         START_PROGRAM | END_ANOTHER_PROGRAM if schedule::part_of_asker() != SUPERVISOR => {
-            stop(stopped, "It asked the kernel for something only a part of xOS may ask.")
+            stop(stopped, ONLY_A_PART_OF_XOS)
+        }
+        MAKE_CONNECTION | REMOVE_CONNECTION if !matches!(schedule::part_of_asker(), SUPERVISOR | ACCESS) => {
+            stop(stopped, ONLY_A_PART_OF_XOS)
+        }
+        MAKE_CONNECTION => {
+            stopped.rax = schedule::make_connection(stopped.rdi, stopped.rsi);
+            stopped
+        }
+        REMOVE_CONNECTION => {
+            let removed = schedule::remove_connection(stopped.rdi);
+            stopped.rax = if removed { 0 } else { 1 };
+            stopped
+        }
+        AWAIT_NEWS => {
+            let microseconds = stopped.rdi.min(LONGEST_WAIT);
+            schedule::leave(stopped, Leaving::AwaitNews(microseconds))
+        }
+        SIGNAL_SIDE | LEAVE_CONNECTION => {
+            let asked = match stopped.rax {
+                SIGNAL_SIDE => schedule::signal_side(stopped.rdi),
+                _ => schedule::leave_connection(stopped.rdi),
+            };
+            match asked {
+                Asked::Done => stopped.rax = 0,
+                Asked::No => stopped.rax = 1,
+                Asked::NotHeld => return stop(stopped, NOT_HELD),
+            }
+            stopped
         }
         START_PROGRAM => {
             let length = stopped.rsi;

@@ -21,3 +21,9 @@ name = "starts_again_at_once"
 path = "Source/starts_again_at_once.rs"
 test = false
 bench = false
+
+[[bin]]
+name = "joins_and_cuts"
+path = "Source/joins_and_cuts.rs"
+test = false
+bench = false

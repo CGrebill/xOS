@@ -105,8 +105,9 @@ pub struct Program {
     /// its copy of the library's changing parts, its threads' stacks, and
     /// what it has been given as it ran.
     pub pages: u64,
-    /// How many connections it holds.
+    /// How many connections it holds, and the connections themselves.
     pub connections: usize,
+    pub held: crate::connections::Held,
     /// How far the addresses for memory given as it runs have been used, in
     /// pages from `MEMORY_AT`, and the stretches before that point that
     /// were given back: where each starts, in pages from `MEMORY_AT`, and
@@ -150,6 +151,9 @@ pub struct Thread {
     pub next: *mut Thread,
     /// When a thread that is waiting is to go on, by the schedule's clock.
     pub wake_at: u64,
+    /// Whether it is waiting for news of its program's connections, and so
+    /// is to go on as soon as there is some.
+    pub awaits_news: bool,
 }
 
 impl Thread {
@@ -320,6 +324,7 @@ pub fn note(entry: &Entry<'static>, line: usize) -> *mut Program {
             stacks_in_use: [0; MOST_THREADS / 64],
             pages: 0,
             connections: 0,
+            held: crate::connections::Held::nothing(),
             memory_used_to: 0,
             free_stretches: [(0, 0); FREE_STRETCHES],
             free_stretch_count: 0,
@@ -375,6 +380,7 @@ pub fn start(program: *mut Program, library: &Library) {
     program_now.map = map;
     program_now.pages = pages;
     program_now.connections = 0;
+    program_now.held = crate::connections::Held::nothing();
     program_now.memory_used_to = 0;
     program_now.free_stretch_count = 0;
     program_now.stacks_in_use = [0; MOST_THREADS / 64];
@@ -454,7 +460,14 @@ pub fn start_thread(
         // set.
         (*stopped).flags = 1 << 9 | 1 << 1;
 
-        thread.write(Thread { program, place_of_stack, stopped, next: core::ptr::null_mut(), wake_at: 0 });
+        thread.write(Thread {
+            program,
+            place_of_stack,
+            stopped,
+            next: core::ptr::null_mut(),
+            wake_at: 0,
+            awaits_news: false,
+        });
     }
     program_now.threads += 1;
     schedule::make_ready(thread);

@@ -48,4 +48,21 @@ pub struct Offers {
     /// For Supervisor only. Ends the program of the given number. Says
     /// whether it was ended.
     pub end_another_program: extern "sysv64" fn(number: u64) -> bool,
+    /// For Access and Supervisor only. Connects two programs, by their
+    /// numbers: the first as the program's side, the second as the
+    /// service's. A number of 0 stands for the program that asks. Gives the
+    /// connection's number, or 0 if it was not made.
+    pub make_connection: extern "sysv64" fn(program: u64, service: u64) -> u64,
+    /// For Access and Supervisor only. Cuts the connection of the given
+    /// number. Says whether it was cut.
+    pub remove_connection: extern "sysv64" fn(connection: u64) -> bool,
+    /// Rests the thread that asks until there is news of one of the
+    /// program's connections, or for a number of millionths of a second at
+    /// most. Gives the news as the kernel does, or 0 for none.
+    pub await_news: extern "sysv64" fn(microseconds: u64) -> u64,
+    /// Tells whoever is on the other side of the connection in one of the
+    /// program's places to look. Says whether the connection is whole.
+    pub signal_side: extern "sysv64" fn(place: u64) -> bool,
+    /// Finishes with a connection that was cut. Says whether it could.
+    pub leave_connection: extern "sysv64" fn(place: u64) -> bool,
 }

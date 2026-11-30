@@ -27,7 +27,7 @@ use crate::cores::{self, Core, Lock};
 use crate::first_programs::{FirstPrograms, THE_LIBRARY};
 use crate::interrupts::Stopped;
 use crate::programs::{self, Library, Line, Program, State, Thread};
-use crate::{last_resort, memory, time};
+use crate::{connections, last_resort, memory, time};
 
 /// The most programs the kernel can run. One page holds the list.
 const MOST_PROGRAMS: usize = 64;
@@ -91,6 +91,9 @@ pub enum Leaving {
     TurnOver,
     /// It asked to wait for a number of millionths of a second.
     Wait(u64),
+    /// It asked to wait for news of its program's connections, for at most
+    /// a number of millionths of a second.
+    AwaitNews(u64),
     /// It has ended.
     EndThread,
     /// Its whole program has ended or been stopped.
@@ -287,6 +290,80 @@ pub fn end_another_program(number: u64) -> bool {
     true
 }
 
+/// Calls `wake` for each program a change to a connection gave news to, and
+/// then gives each its news if a thread of its is resting for it.
+fn with_news(schedule: &mut Schedule, change: impl FnOnce(&mut dyn FnMut(*mut Program)) -> u64) -> u64 {
+    let mut programs = [core::ptr::null_mut(); 2];
+    let mut count = 0;
+    let answer = change(&mut |program| {
+        if count < programs.len() {
+            programs[count] = program;
+            count += 1;
+        }
+    });
+    for program in &programs[..count] {
+        schedule.wake_for_news(*program);
+    }
+    answer
+}
+
+/// The program of a number, or of the thread that asks where the number is
+/// zero.
+fn numbered(schedule: &Schedule, number: u64) -> Option<*mut Program> {
+    match number {
+        0 => asking(),
+        number if number <= schedule.count as u64 => Some(schedule.programs[number as usize - 1]),
+        _ => None,
+    }
+}
+
+/// Makes a connection between two programs, by their numbers, for Access
+/// or Supervisor. Gives the connection's number, or zero.
+pub fn make_connection(program: u64, service: u64) -> u64 {
+    let mut schedule = SCHEDULE.hold();
+    let (Some(program), Some(service)) = (numbered(&schedule, program), numbered(&schedule, service)) else {
+        return 0;
+    };
+    with_news(&mut schedule, |wake| connections::make(program, service, wake).unwrap_or(0))
+}
+
+/// Removes a connection, by its number, for Access or Supervisor. Says
+/// whether it did.
+pub fn remove_connection(number: u64) -> bool {
+    let mut schedule = SCHEDULE.hold();
+    let (program, place) = connections::named(number);
+    if program == 0 {
+        return false;
+    }
+    let Some(program) = numbered(&schedule, program) else {
+        return false;
+    };
+    with_news(&mut schedule, |wake| connections::remove(program, place, wake) as u64) != 0
+}
+
+/// Tells the other side of one of the asking program's connections to look.
+pub fn signal_side(place: u64) -> connections::Asked {
+    let mut schedule = SCHEDULE.hold();
+    let Some(program) = asking() else {
+        return connections::Asked::No;
+    };
+    let mut asked = connections::Asked::No;
+    with_news(&mut schedule, |wake| {
+        asked = connections::signal(program, place, wake);
+        0
+    });
+    asked
+}
+
+/// Finishes with one of the asking program's connections that was cut.
+pub fn leave_connection(place: u64) -> connections::Asked {
+    let _schedule = SCHEDULE.hold();
+    match asking() {
+        Some(program) => connections::leave(program, place),
+        None => connections::Asked::No,
+    }
+}
+
 /// Gives the program whose thread is asking more memory, by the page. Gives
 /// back where it is, or nothing if the program may have no more.
 pub fn take_memory(pages: u64) -> Option<u64> {
@@ -370,15 +447,30 @@ pub fn leave(stopped: &mut Stopped, leaving: Leaving) -> *mut Stopped {
             };
             match leaving {
                 Leaving::TurnOver => make_ready(thread),
-                Leaving::Wait(microseconds) => {
-                    // The whole seconds and the rest are worked out apart,
-                    // so that no wait a program can ask for makes a sum
-                    // too large for a number to hold.
-                    let counts = microseconds / 1_000_000 * time::counts_a_second()
-                        + microseconds % 1_000_000 * time::counts_a_second() / 1_000_000;
-                    (*thread).wake_at = schedule.clock.saturating_add(counts);
-                    (*thread).next = schedule.waiting;
-                    schedule.waiting = thread;
+                Leaving::Wait(microseconds) | Leaving::AwaitNews(microseconds) => {
+                    // A thread that asks for news is given it at once if
+                    // there is some, and goes on. With none, it is told so
+                    // if the wait runs out before any arrives.
+                    let news = match leaving {
+                        Leaving::AwaitNews(_) => connections::take_news(program),
+                        _ => 0,
+                    };
+                    if matches!(leaving, Leaving::AwaitNews(_)) {
+                        (*stopped).rax = news;
+                    }
+                    if news != 0 {
+                        make_ready(thread);
+                    } else {
+                        // The whole seconds and the rest are worked out
+                        // apart, so that no wait a program can ask for makes
+                        // a sum too large for a number to hold.
+                        let counts = microseconds / 1_000_000 * time::counts_a_second()
+                            + microseconds % 1_000_000 * time::counts_a_second() / 1_000_000;
+                        (*thread).wake_at = schedule.clock.saturating_add(counts);
+                        (*thread).awaits_news = matches!(leaving, Leaving::AwaitNews(_));
+                        (*thread).next = schedule.waiting;
+                        schedule.waiting = thread;
+                    }
                 }
                 // The thread is done, but the core is still on its stack.
                 Leaving::EndThread | Leaving::EndProgram(_) => core.keep_ended(thread),
@@ -499,6 +591,33 @@ impl Schedule {
             .min_by_key(|program| unsafe { (**program).used })
     }
 
+    /// Gives news to a thread of a program that is resting until there is
+    /// some, if the program has such a thread and has news. The thread goes
+    /// on with the news as the answer to what it asked.
+    fn wake_for_news(&mut self, program: *mut Program) {
+        let mut before: *mut *mut Thread = &mut self.waiting;
+        // Safety: the schedule is held, and a waiting thread is in no other
+        // line.
+        unsafe {
+            while !(*before).is_null() {
+                let thread = *before;
+                if (*thread).program == program && (*thread).awaits_news {
+                    let news = connections::take_news(program);
+                    if news == 0 {
+                        return;
+                    }
+                    *before = (*thread).next;
+                    (*thread).awaits_news = false;
+                    (*(*thread).stopped).rax = news;
+                    make_ready(thread);
+                    cores::nudge_a_resting_core();
+                    return;
+                }
+                before = &mut (*thread).next;
+            }
+        }
+    }
+
     /// Whether any thread is ready to run and has no core.
     fn work_waits(&self) -> bool {
         self.programs()
@@ -516,6 +635,7 @@ impl Schedule {
             unsafe {
                 let next = (*thread).next;
                 if (*thread).wake_at <= self.clock {
+                    (*thread).awaits_news = false;
                     make_ready(thread);
                 } else {
                     (*thread).next = still_waiting;
@@ -576,6 +696,17 @@ impl Schedule {
                 // else was said of it first.
                 if (*program).state == State::Running {
                     (*program).state = State::Ended;
+                }
+                // Its connections are cut, for the sake of whoever is on
+                // the other side of each, before its memory is taken back.
+                let mut with_news = [core::ptr::null_mut(); 2 * connections::PLACES];
+                let mut count = 0;
+                connections::program_has_gone(program, &mut |other| {
+                    with_news[count] = other;
+                    count += 1;
+                });
+                for other in &with_news[..count] {
+                    self.wake_for_news(*other);
                 }
                 memory::take_back_map((*program).map);
                 (*program).map = 0;

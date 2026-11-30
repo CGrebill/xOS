@@ -3,8 +3,11 @@
 //!
 //! A program that has just been ended can still have a thread on another
 //! core for a moment. Until that thread has gone, the kernel is to answer
-//! no, and after that yes. Late Starter keeps one thread busy on a core, so
-//! at the moment it is ended that thread is there.
+//! no, and after that yes. Late Starter has more busy threads than there
+//! are cores, so at the moment it is ended some of them are on the cores
+//! this program is not on. A program with one thread would not do: this
+//! program can be given that thread's core as it wakes, and then nothing of
+//! Late Starter is on any core, and the kernel rightly says yes at once.
 //!
 //! At the last this program asks for a program by a name that lies in the
 //! kernel's memory. The kernel is to stop it for that: "It handed the
@@ -22,7 +25,7 @@ fn main() {
     if !xos::end_another_program(number) {
         fail();
     }
-    // Its thread has not yet gone.
+    // Its threads on other cores have not yet gone.
     if xos::start_program("Late Starter").is_some() {
         fail();
     }

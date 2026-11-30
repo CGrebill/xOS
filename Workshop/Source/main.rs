@@ -94,12 +94,12 @@ const TRESPASS: &[&str] = &[
 ];
 
 /// The programs that are all built from the one package, `connections`.
-const CONNECTIONS: &[&str] = &["hoarder"];
+const CONNECTIONS: &[&str] = &["hoarder", "listener", "revoked", "outsider"];
 
 /// The programs that are all built from the one package,
 /// `supervisor_stand_in`: one for each test that needs Supervisor's place
 /// taken.
-const SUPERVISOR_STAND_IN: &[&str] = &["starts_and_ends", "starts_again_at_once"];
+const SUPERVISOR_STAND_IN: &[&str] = &["starts_and_ends", "starts_again_at_once", "joins_and_cuts"];
 
 /// A program for the First Programs file, with everything the file says of
 /// it: besides its name, level and file, which of xOS's named services it
@@ -513,6 +513,7 @@ fn test() -> Result<(), String> {
     memory()?;
     starting_and_ending()?;
     starting_again_at_once()?;
+    connecting()?;
     thread_limit()?;
     the_wall()?;
     vector_registers()?;
@@ -865,15 +866,53 @@ fn starting_and_ending() -> Result<(), String> {
 /// stand-in checks for itself, stopping another way if it is wrong. And a
 /// name that is not in the asker's own memory stops the asker.
 fn starting_again_at_once() -> Result<(), String> {
-    let one_core = 100 / CORES as u64;
     listed_test_for(
         Duration::from_millis(1500),
         "a program just ended is not started until it has gone, and a name from outside the asker's memory stops the asker.",
         "Supervisor Stand In stopped for handing over memory that is not its own, and Late Starter running",
-        &[Listed::supervisor_stand_in("starts_again_at_once"), Listed::waiting("Late Starter", 3, "one_thread")],
+        // Late Starter has more threads than there are cores, so that some
+        // are on a core at the moment it is ended.
+        &[Listed::supervisor_stand_in("starts_again_at_once"), Listed::waiting("Late Starter", 3, "few_threads")],
         |lines| {
-            matches!(lines, [Line::Stopped(reason), Line::Running(late, 1, _)]
-                if reason == "It handed the kernel memory that is not its own." && near(*late, one_core))
+            matches!(lines, [Line::Stopped(reason), Line::Running(late, 32, _)]
+                if reason == "It handed the kernel memory that is not its own." && near(*late, 100))
+        },
+    )
+}
+
+/// Tests connections in the kernel alone, before any message goes through
+/// one. A stand-in for Supervisor starts three programs, connects two of
+/// them, and three seconds later cuts the connection.
+///
+/// Both of the two are to show a connection. Revoked writes to the
+/// connection's memory on eight threads without stopping, and is to go on
+/// running after the cut, with no connection. Listener ends only if what
+/// Revoked wrote reached it, and nothing more did once it had been told of
+/// the cut. Outsider, which holds no connection, is to be stopped for using
+/// one.
+fn connecting() -> Result<(), String> {
+    let mut both_were_connected = false;
+    listed_test_for(
+        Duration::from_millis(1500),
+        "two programs are connected, a third is not, and a cut takes the connection at once.",
+        "Listener ended, Revoked still running with no connection, and Outsider stopped for using a connection it does not hold",
+        &[
+            Listed::supervisor_stand_in("joins_and_cuts"),
+            Listed::waiting("Listener", 3, "listener"),
+            Listed::waiting("Revoked", 3, "revoked"),
+            Listed::waiting("Outsider", 3, "outsider"),
+        ],
+        |lines| match lines {
+            [Line::Running(_, 1, _), Line::Running(_, 1, listener), Line::Running(_, _, revoked), _] => {
+                both_were_connected |= listener.connections == 1 && revoked.connections == 1;
+                false
+            }
+            [Line::Running(_, 1, _), Line::Ended, Line::Running(_, 9, revoked), Line::Stopped(reason)] => {
+                both_were_connected
+                    && revoked.connections == 0
+                    && reason == "It asked about a connection it does not hold."
+            }
+            _ => false,
         },
     )
 }

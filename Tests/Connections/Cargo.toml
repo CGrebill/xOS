@@ -14,3 +14,21 @@ name = "hoarder"
 path = "Source/hoarder.rs"
 test = false
 bench = false
+
+[[bin]]
+name = "listener"
+path = "Source/listener.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "revoked"
+path = "Source/revoked.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "outsider"
+path = "Source/outsider.rs"
+test = false
+bench = false

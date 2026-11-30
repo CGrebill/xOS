@@ -35,6 +35,11 @@ static OFFERS: Offers = Offers {
     free,
     start_program,
     end_another_program,
+    make_connection,
+    remove_connection,
+    await_news,
+    signal_side,
+    leave_connection,
 };
 
 /// The program's heap. It is in the part of the library each program has a
@@ -51,6 +56,11 @@ const TAKE_MEMORY: u64 = 5;
 const RETURN_MEMORY: u64 = 6;
 const START_PROGRAM: u64 = 7;
 const END_ANOTHER_PROGRAM: u64 = 8;
+const MAKE_CONNECTION: u64 = 9;
+const REMOVE_CONNECTION: u64 = 10;
+const AWAIT_NEWS: u64 = 11;
+const SIGNAL_SIDE: u64 = 12;
+const LEAVE_CONNECTION: u64 = 13;
 
 /// Where every program's first thread begins. The kernel comes here with
 /// the place the program itself begins. The program is handed the list of
@@ -115,6 +125,26 @@ extern "sysv64" fn start_program(name: *const u8, length: usize) -> u64 {
 extern "sysv64" fn end_another_program(number: u64) -> bool {
     // The kernel answers 0 when it has ended the program.
     call(END_ANOTHER_PROGRAM, number, 0, 0) == 0
+}
+
+extern "sysv64" fn make_connection(program: u64, service: u64) -> u64 {
+    call(MAKE_CONNECTION, program, service, 0)
+}
+
+extern "sysv64" fn remove_connection(connection: u64) -> bool {
+    call(REMOVE_CONNECTION, connection, 0, 0) == 0
+}
+
+extern "sysv64" fn await_news(microseconds: u64) -> u64 {
+    call(AWAIT_NEWS, microseconds, 0, 0)
+}
+
+extern "sysv64" fn signal_side(place: u64) -> bool {
+    call(SIGNAL_SIDE, place, 0, 0) == 0
+}
+
+extern "sysv64" fn leave_connection(place: u64) -> bool {
+    call(LEAVE_CONNECTION, place, 0, 0) == 0
 }
 
 /// Asks the kernel for something, by number, with up to three values, and

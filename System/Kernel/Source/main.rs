@@ -11,6 +11,7 @@
 
 mod acpi;
 mod calls;
+mod connections;
 mod cores;
 mod failure;
 mod first_programs;

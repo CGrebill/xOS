@@ -4,9 +4,10 @@ A modern operating system for a modern computer.
 
 xOS is an operating system designed from nothing, with no backwards
 compatibility. It is written in Rust, for computers with an x86-64-v3
-processor that are started by UEFI. Its kernel is a microkernel: the
-kernel is kept small, and drivers and services run outside it as ordinary
-programs. It is one person's project.
+processor that are started by UEFI. Its kernel is a microkernel: the kernel
+is kept small, and drivers and services run outside it as ordinary
+programs. It is one person's project, and the documents call that person
+the owner.
 
 xOS is early. The kernel starts on a real computer, shares the cores
 among programs that run outside it, and stops a program that faults
@@ -26,6 +27,8 @@ stage by stage, is in
   together. It is the easiest place to start reading.
 - [Docs/BuildPlan.md](Docs/BuildPlan.md) sets out the order in which xOS
   is built.
+- [CLAUDE.md](CLAUDE.md) holds the rules for working on xOS, written for
+  an AI assistant.
 
 ## Building and starting
 
@@ -42,6 +45,9 @@ These need Rust, installed with rustup, and QEMU with its UEFI firmware.
 On Ubuntu those are the packages `qemu-system-x86` and `ovmf`. The
 version of Rust is pinned, and rustup fetches it by itself the first time
 anything is built.
+
+`cargo test-xos` needs QEMU to run on the computer's own processor. Where
+it cannot, see [the known issues](Docs/KnownIssues.md#not-understood).
 
 `cargo prepare-usb` can erase a USB drive, and asks for a word to be
 typed before it does. It has Windows do its work, so it runs only where

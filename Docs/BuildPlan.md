@@ -7,8 +7,9 @@ and each ending in something that can be seen working.
 
 It is a plan, not a set of decisions. Where a stage needs something the
 outline has not settled, the stage says so under "Decide first", and the
-owner decides it before that stage begins. Everything not yet decided is
-gathered in [OpenDecisions.md](OpenDecisions.md), and what is known to be
+owner decides it before that stage begins. What the outline leaves open
+is gathered in [OpenDecisions.md](OpenDecisions.md). Questions that arise
+only in building a stage are listed in that stage. What is known to be
 wrong in what has been built is in [KnownIssues.md](KnownIssues.md).
 
 ## Contents
@@ -74,9 +75,9 @@ Stages 0 to 3 are finished. Each was seen to work in QEMU and, from stage
 1 on, on the owner's desktop started from a USB drive. The work continues
 at stage 4.
 
-One decision made after stage 3 was finished is not yet in the code, and
-stage 4 puts it right. It is the first item in
-[KnownIssues.md](KnownIssues.md).
+Two decisions made after stage 3 was finished are not yet in the code.
+Stage 4 puts the first right and stage 5 the second. They are the first
+two items in [KnownIssues.md](KnownIssues.md).
 
 | Stage | What it is                         | Where it stands |
 | ----- | ---------------------------------- | --------------- |
@@ -235,6 +236,7 @@ under [Kernel](Outline.md#kernel) and
 **Builds.**
 
 - Capabilities in the kernel.
+- A program being given more memory as it runs, and giving it back.
 - The processor's own protections against leaking memory from one
   program to another, switched on by the kernel.
 - The calls that only xOS's own named services may make, refused from
@@ -267,12 +269,26 @@ under [Kernel](Outline.md#kernel) and
   messages. Whether sending and receiving are offered to programs for
   good, or stay xOS's own business beneath the library.
 - The size of a connection, and how many a program may hold.
-- How the kernel is told whose work a service is doing, and who is
+- What a connection sets aside so that, in stage 5, the library can name
+  the connection a service's work came from and the kernel can tell who is
   waiting on whom, without a call for every message.
 - What the screen shows, so that a message arriving or being refused
   can be seen in a test and on the real desktop.
 - What becomes of the three programs in Trespass that call the kernel
   directly, and of the counts recorded for the tests.
+- The names and places of the stage's other test programs under `Tests/`,
+  the tests added to `cargo test-xos`, and the word after `cargo
+  prepare-usb` that puts them on a USB drive.
+- What the kernel does with a call that does not come through the library,
+  and with a named service's call made by another program: stop the program
+  or answer with a refusal, and the words for each.
+- What happens to a program that writes to what it handed over while it is
+  frozen.
+- Whether QEMU's processor in the tests is given the protections, since the
+  plainest model offers none.
+- How something large goes from a service to a program, as a file that is
+  read does: whose memory it is, and who frees it.
+- What happens to a program that never reads its answers.
 
 **Done when.** Two programs exchange messages once given a capability, a
 third without one cannot reach either, and revoking the capability cuts
@@ -295,8 +311,8 @@ keyboard.
   `Info` lists, is told by the kernel of a crash, and restarts with a
   growing wait.
 - The kernel telling xOS's own services what only it can know, and
-  restarting Supervisor when it stops, waiting longer each time and
-  giving up after ten tries.
+  restarting Supervisor when it stops or stays silent, waiting longer each
+  time and giving up after ten tries.
 - The kernel keeping the files of the first programs in memory, so that
   the driver for the drive and Filesystem can be restarted when the drive
   cannot be read.
@@ -348,6 +364,11 @@ desktop has, so these drivers are written once and serve both.
   exists to pick one. It is recorded only in `Local/`.
 - Whether QEMU's virtual fence is of the same kind as the desktop's.
 - How a result is seen before the Logs program exists.
+- Which part finds the computer's devices, for Supervisor to match to their
+  drivers.
+- How many programs the kernel can run, now that drivers and services count
+  among them.
+- What the kernel's lines show for a program that Supervisor starts.
 
 **Done when.** Keys typed reach a test program, a block of the drive can be
 read and written, and a driver stopped on purpose comes back by itself,
@@ -379,6 +400,8 @@ set aside for xOS and no other.
   USB drive that holds xOS's own filesystem.
 - A number on every form a part of xOS keeps on the drive, from the
   first one.
+- An ID on every file and folder, never used again, counting only on the
+  drive it was made on.
 - Logging moving its records onto the drive, in `/System/Info/Logs/`.
 - Filesystem checking everything it reads, laying out a new drive, and
   telling what format a drive is in.
@@ -392,6 +415,13 @@ set aside for xOS and no other.
   on in stage 12.
 - Which subtypes each of the seven types holds.
 - How close together saves have to be to count as one version.
+- How much the versions of one file may hold.
+- Where test programs live on xOS's own drive, and the layout of Starter's
+  part of the system's drive.
+- How the Workshop puts xOS's own filesystem on QEMU's drive and on a USB
+  drive.
+- Whether the code that does the encrypting, and the keys the layout has to
+  leave room for, are chosen here and not in stage 12.
 - Who the person is, for permissions and for `/Users`, before people
   arrive in stage 8.
 
@@ -419,12 +449,14 @@ draws it.
   only receives on.
 - Display drawing every window's frame and its four buttons, and handing
   the library the person's look and the rules it draws by.
-- Saving and picking up, in the library, as the outline sets out: the
-  saved state in two parts, drafts kept apart from both, the three things
-  a developer provides, and the library doing the rest. A program that
-  does not provide them does not build. It is built here, with the
-  interface, so that every program written afterwards has it from its
-  first day. Parking itself comes in stage 10.
+- Saving and picking up, in the library, as the outline sets out: the saved
+  state in two parts, drafts kept apart from both, the three things every
+  developer provides, the fourth from a program whose documents are too
+  large to write whole, the state of an area a program draws for itself,
+  and the library doing the rest. A program that does not provide them does
+  not build. It is built here, with the interface, so that every program
+  written afterwards has it from its first day. Parking itself comes in
+  stage 10.
 - The SDK's checks at building: refusing to build a program that has a
   part a person can act on with no name, or that has words a person sees
   written into its code. The library holding to the same two: not
@@ -435,6 +467,7 @@ draws it.
 - Windows, and passing the mouse and keyboard to the right one.
 - Light and dark, and the accent colour.
 - The blank area for a program that draws for itself.
+- A program filling the screen only when the person acts to let it.
 
 **Decide first.**
 
@@ -450,6 +483,8 @@ draws it.
 - How the tests read the screen once it is no longer the kernel's own
   letters.
 - The list that xOS's keyboard layouts and Starter's are made from.
+- How light is switched to dark, and a test program started and stopped,
+  before Settings and the launcher exist.
 
 **Done when.** A test program describes a window with text, a button and a
 list. The window appears, responds, and changes with everything else when
@@ -497,6 +532,10 @@ kit for drawing interfaces, with text.
 - The mark a proper shutdown leaves, and Logging recording at the next
   startup when it is missing.
 - Dragging a file from one window to another.
+- Supervisor giving every program the six capabilities it starts with, and
+  Access as the one door for having a program started.
+- The kernel powering the computer off and restarting it, at Supervisor's
+  word.
 - The locked screen, asking for the person's password, and locking after
   a set time.
 - The Meta key and P before any password is typed, a key press no program
@@ -522,6 +561,12 @@ kit for drawing interfaces, with text.
   long a program is silent before it has stopped answering, and the
   short fixed time for the last write.
 - Where a person's time zone is kept, before the region is built.
+- How the kernel powers off on a real computer, where the value it needs
+  sits in the firmware's own program code.
+- How a second person, a changed environment and a new password are made
+  before Settings exists.
+- How long a privileged control has to be still, and how long a system
+  prompt takes no input.
 
 **Done when.** A person signs in, starts a program from the launcher,
 switches environment without signing out, and the program can open a file
@@ -539,7 +584,7 @@ files.
 - The format of a program file, with its author's signature.
 - Updates: unpacking a program file into `/Programs`, checking the
   signature, asking Filesystem for a snapshot first, and replacing `Data`
-  and `Info` while leaving `Settings` alone.
+  and `Info` while leaving `Settings` and `Content` alone.
 - Updating xOS itself the same way, the built-in programs with it, with
   Repair, the small repair service that starts from the snapshot when
   xOS has failed to start twice in a row, and the note in the firmware's
@@ -582,7 +627,8 @@ files.
 - Every program's settings shown in the Settings program, with none
   inside the program. Settings opened over a program, on that program's
   page.
-- Installing a driver that does not ship with xOS.
+- Installing a driver that does not ship with xOS, with a snapshot taken
+  first.
 - Tools: a program started by another, handed one message and lent files
   for one run. A program that extends another, run the same way.
 - A type put on a file only where the program's `Info` declares it, and
@@ -596,6 +642,21 @@ files.
 - Settings connected to the program it is open over.
 - A program's `Content` folder, for what it fetches for the whole
   computer.
+- One copy of a program running for each person, and a file opened for a
+  program that is already running handed to that copy.
+- The kinds of link a program lists in `Info`, with Access asking before it
+  hands the program the address.
+- A program saying in `Info` which of xOS's features it supports beyond
+  those required, held to what it says, and shown in Settings.
+- xOS's own programs marked as such in the launcher and in a system prompt.
+- A key held down at Starter starting Repair, Repair saying that it is
+  running the earlier xOS, and its offer to start without the drivers
+  installed after xOS was.
+- The 30 days not running for a standing folder, or for a file in a saved
+  state or with a draft.
+- A pick made on behalf of a background service, and a background service
+  given its program's folder.
+- Logs saving a program's records as a file.
 - The newest snapshot of xOS always kept on the system's drive.
 - A folder put into `/Programs` by hand, checked and asked about when it
   is first started.
@@ -620,6 +681,13 @@ network, in stage 13.
 - Where xOS's signing key is kept while the Workshop builds.
 - The form of the version number, and the form of an update to xOS.
 - How a command is typed in the Terminal, and what it prints.
+- Which established, examined code makes and checks signatures. Each
+  library is put to the owner by name.
+- Which key held at Starter starts Repair.
+- The name and place of the helper of Updates.
+- Where `Deleted` sits, and whose lock it is under.
+- How the running clock is carried across a restart.
+- The limit `Content` starts with.
 
 **Done when.** A text file is written, saved and reopened. A program is
 installed from a program file, updated, and removed by deleting its
@@ -658,7 +726,6 @@ starts and rolls it back.
   from what it saved. It is the same after a restart.
 - Hibernate. Sleep depends on the hardware and waits for the rest of
   power management, under "What comes after".
-
 - Each driver reporting to Resources how much its device is being used,
   and each service counting what it holds for each program.
 - Activity showing how much of the drive is held, and whether a program
@@ -666,6 +733,7 @@ starts and rolls it back.
 - Working out whether a program is verified, and the notification when
   an unverified program is started.
 - Parking for an update, and reopening after it.
+- The Terminal's `Park Program`, `Hibernate` and `Show Activity`.
 
 **Decide first.**
 
@@ -706,6 +774,8 @@ brings back everything that was open.
 - Updates telling Backup when an update has been through its power
   cycle, and the snapshot from before it being sent then.
 - Removing a person from the backups.
+- The switch in Settings that lets the Debugger be pointed at one of xOS's
+  own services, with every person told at sign-in while it is on.
 - Debugger: recording every step of one program, and pausing a program to
   look inside it. Only administrators can use it.
 
@@ -717,6 +787,8 @@ brings back everything that was open.
   by name.
 - That exFAT can be read and written without a licence from its maker.
 - Which types of file are searched inside.
+- The name of the Debugger's switch.
+- The name and place of the helper of Search.
 
 **Done when.** A file is found by a word inside it. A picture is brought
 in from a drive in another system's format and arrives with the right
@@ -763,6 +835,7 @@ encrypted.
   at each start, and the list of administrators sealed.
 - Starter refusing an xOS older than the lowest version allowed.
 - A second copy of a recovery drive, made from Settings.
+- The installer's warning where Secure Boot is off.
 - The `All Users` place in Files, seen only by administrators.
 - `/System` closed to anyone who is not an administrator.
 - Recovery: a full copy of xOS with a usable desktop, started from a
@@ -770,10 +843,11 @@ encrypted.
   which is tied to the installation and not to the computer. From it:
   setting new passwords, rolling back to a snapshot, installing xOS
   again while keeping files, and restoring from a backup.
-- The installer writing the recovery key to the USB drive it was started
-  from, a new recovery drive made from the settings, and Access refusing
-  to hand the key to any program. The passphrase that can lock the key
-  file, and Recovery checked against xOS's signature when it starts.
+- Filesystem writing the first recovery key to the USB drive the installer
+  was started from, a new recovery drive made from Settings, and Access
+  refusing to hand the key to any program. The passphrase that locks the
+  key file unless the administrator switches it off, and Recovery checked
+  against xOS's signature when it starts.
 - After an update, the reminder that the recovery drive is out of date.
 - The installer: a program on Recovery's desktop, asking for the drive, the
   first person and the keyboard layout, and warning once where the
@@ -789,11 +863,10 @@ encrypted.
   signing key.
 - How Repair knows that a person is an administrator.
 - The name of the second Starter on Starter's part of the drive.
+- The look of Starter's sign-in screen.
 
 QEMU can stand in for the security chip, so all of this is built and
 tested there first.
-- What Recovery runs as with nobody signed in.
-- The look of Starter's sign-in screen.
 
 **Done when.** xOS is installed from a USB drive onto an empty drive in
 QEMU. The drive cannot be read without signing in. Moving the drive to a
@@ -821,6 +894,8 @@ computer's other drives are found exactly as they were.
   published.
 - Setting the clock from the network, and the driver for the
   computer's clock.
+- Network refusing a connection from one program to another on the same
+  computer.
 
 **Decide first.**
 
@@ -833,6 +908,7 @@ computer's other drives are found exactly as they were.
 - Where xOS is published, how often it looks for updates, and where the
   time is fetched from.
 - That the file the wireless card needs from its maker can be shipped.
+- How large a jump in the time is put to an administrator.
 
 **Done when.** In QEMU, a program with the capability fetches a page and a
 program without it cannot. On the real desktop, xOS joins the owner's
@@ -855,6 +931,7 @@ huge part, and it is the first driver that cannot be tried in QEMU.
 - A notification's sound, played by Sound when Display asks.
 - Sound telling Display which programs are playing, so that a program
   that can be heard counts as in use.
+- Not locking by itself while a program is playing sound.
 
 **Decide first.**
 
@@ -910,6 +987,7 @@ the card works, which makes this possible. It does not make it small.
 - The engine's walled-off parts, as background services of the Browser.
 - Blocking advertisements.
 - Downloading videos.
+- The Browser updated on its own, still signed with xOS's key.
 
 **Decide first.**
 
@@ -940,3 +1018,5 @@ These are decided, or wanted, but nothing above waits on them:
 - The tools that build xOS brought over to xOS, so that xOS can be
   developed on xOS.
 - The IDE, one of the built-in programs.
+
+- Controllers, which Display holds.

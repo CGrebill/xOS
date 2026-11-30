@@ -98,13 +98,14 @@ connects them only when a capability says it may.
   Resources and Filesystem. Logging is on the list for one thing only, to
   empty the kernel's buffer of its own records. Any other program that
   asks is refused.
-- Two programs are never connected to each other of their own accord.
-  xOS itself connects two programs in two cases. The Debugger can be
-  pointed at a program by an administrator, to watch it. And two programs
-  that are meant to work together can be connected by Access: a program
-  and one of its own background services, or a program that extends what
-  another does. Access makes that connection as it makes any other, and
-  then steps out.
+- Two programs are never connected to each other of their own accord. xOS
+  itself connects two programs in three cases. While Settings is open over
+  a program, Access connects the two, until Settings closes. The Debugger
+  can be pointed at a program by an administrator, to watch it. And two
+  programs that are meant to work together can be connected by Access: a
+  program and one of its own background services, or a program that extends
+  what another does. Access makes that connection as it makes any other,
+  and then steps out.
 
 A program begins with six capabilities and no others:
 
@@ -151,9 +152,9 @@ Does:
 - Hands all of that over in a fixed, numbered form, so that any Starter
   can start a kernel from before it or after it.
 - Treats everything it reads from its own part of the drive as untrusted.
-- Loads Repair, from the snapshot taken before the last update, where
-  two starts in a row have failed. Where there is no snapshot at all, it
-  loads Repair from the current `/System`.
+- Loads Repair, from the snapshot taken before the last update, where two
+  starts in a row have failed, or a key is held down. Where there is no
+  snapshot at all, it loads Repair from the current `/System`.
 - On a recovery drive, checks Recovery against xOS's signature and
   starts it.
 
@@ -252,6 +253,7 @@ Does:
 - Keeps drafts apart from the saved state, and tells the person how old
   the copy on the drive is where a draft is too large to write often.
 - Tells the person when a program is refused more room on the drive.
+- Tells a program the ending other systems use for a type.
 - Sends Logging what the program chooses to record, and whether the
   program came back from being parked as it was.
 - Is told when the program is about to be ended, and writes once more
@@ -332,8 +334,8 @@ Does:
 Does not:
 
 - Take a request to start a program from anything but Access.
-- Restart a program a person was using, or a background service that
-  crashed. A notification offers to reopen the program.
+- Restart a program a person was using, or a background service that its
+  own program started. A notification offers to reopen the program.
 - Restart itself. The kernel does that.
 
 ### Access
@@ -344,12 +346,11 @@ Does:
   for.
 - Decides what a person is asked, and remembers the answer. Display draws
   the system prompt.
-- Is the one door for having a program started. The launcher, Files,
-  search and a notification's offer to reopen ask Access, and Access asks
-  Supervisor. A program can ask too, for a program its `Info` folder
-  names and an administrator agreed to at install. So do Accounts at
-  signing in, Resources after Hibernate, Updates after an update, the
-  Terminal and Settings.
+- Is the one door for having a program started. The launcher, Files, search
+  and a notification's offer to reopen ask Access, and Access asks
+  Supervisor. A program can ask too, for a program its `Info` folder names
+  and an administrator agreed to at install. So do Accounts at signing in,
+  Resources after Hibernate and after an update, the Terminal and Settings.
 - Works out which program opens a file, asks where there is no default,
   and has a link or a file opened in another program.
 - Keeps the record of who has been given what, inside each program's
@@ -361,8 +362,6 @@ Does:
 - Owns the window for picking a file, which Display draws, and gives the
   capability for a file that is picked there, opened from Files, dragged
   onto a window, or reopened from a program's list of recent files.
-- Shows the whole address before a link is opened for a program that has
-  not been given the network.
 - Has Display draw a privileged control when a program asks for one, so
   that the click on it is known to be the person's.
 - Asks everything Updates needs asked at install in one system prompt,
@@ -395,7 +394,7 @@ Does:
 - Refuses to start the Terminal or the Debugger for anyone who is not an
   administrator.
 - Refuses to have a program started whose needs are not met, says what is
-  missing, and offers the roll back, which Updates carries out.
+  missing, and offers the rollback, which Updates carries out.
 - Can tell a folder put into `/Programs` by hand, since nothing was
   agreed for it, and has it checked and asked about before it first
   starts. Its record names the folder it was made for, so a copy of a
@@ -442,8 +441,10 @@ Does:
 - Frees the oldest versions first when space runs low, then old
   snapshots, and never the newest snapshot of xOS.
 - Does the work of a backup on what is locked: reads it, sends it as it
-  sits, keeps the backup drive to its limit, and brings things back.
+  sits, checks it once it is sent, keeps the backup drive to its limit,
+  brings a backup drive over to a new key, and brings things back.
 - Makes the first recovery key, when the installer asks.
+- Holds a program's `Content` folder to a limit of its own.
 - Makes every snapshot, keeps to the limit, deletes them and rolls back.
   It always keeps the newest snapshot of xOS on the system's drive.
 - Keeps `/System` closed to anyone who is not an administrator, and
@@ -469,8 +470,9 @@ Does:
   key and P bring up, the history of the clipboard, and the offer to
   close a program that has stopped answering.
 - Draws the privileged controls inside a program's window, at Access's
-  word, and takes their clicks itself: Paste, the list of recent files,
-  and a link or a file to be opened in another program.
+  word, and takes their clicks itself: Paste, the list of recent files, a
+  file to be opened in another program, and a set of files a document
+  refers to.
 - Draws nothing after a restart until Accounts has told it whether the
   screen is locked.
 - Has Sound play a notification's sound.
@@ -543,9 +545,9 @@ Does:
   background services and its tools as one, and has it ended. That is
   parking.
 - Leaves out drivers, services and any program listed as an exception.
-- Does the parking for Hibernate, for a window's Park button, for
-  Activity and the Terminal, and for Updates before a restart. After
-  Hibernate it asks Access to have what it parked started again.
+- Does the parking for Hibernate, for a window's Park button, for Activity
+  and the Terminal, and for Updates before a restart. After Hibernate, and
+  after an update, it asks Access to have what it parked started again.
 - Counts memory a service holds for a program as that program's, as each
   service reports it.
 - Is told by each driver how much its device is being used, and by
@@ -598,8 +600,11 @@ Does:
 - Collects the records of what xOS and its programs do, and saves them.
   It runs the whole time xOS is on.
 - Is the only thing that writes to a `Logs` folder.
-- Keeps each program's records in that person's folder inside the
-  program's `Settings`, and the system's in `/System/Info/Logs/`.
+- Keeps a person's records for a program in that person's folder inside the
+  program's `Settings`, the program's record for the whole computer in the
+  program's `Settings/Logs`, the system's records about a person in that
+  person's folder inside `/System/Settings`, and the rest of the system's
+  in `/System/Info/Logs`.
 - Records, at startup, when xOS did not shut down properly the time
   before, and what the kernel last said.
 - Empties the kernel's buffer of its own records. It is on the kernel's
@@ -635,7 +640,7 @@ Does:
 - Owns the session: signing in and out, Lock, and locking after the set
   time. It decides the sign-in screen shown after a person signs out,
   and Display draws it.
-- Tells Access which programs start when a person signs in.
+- Tells Access who signed in. Access works out what starts.
 - Holds each person's choice of environment.
 - Answers whether a person is an administrator, for any service that has
   work only an administrator can ask for.
@@ -669,8 +674,8 @@ Does:
   offline, names it.
 - Judges when an update has been through its full power cycle, and tells
   Backup.
-- Asks Resources to park what is open before a restart for an update, and
-  Access to reopen it afterwards.
+- Asks Resources to park what is open before a restart for an update.
+  Resources has it reopened afterwards.
 - Records that a program was installed, updated or removed.
 - Puts a new xOS whole beside the old one, and switches with one write
   at the restart. It holds a new update until the last has been seen to
@@ -685,7 +690,7 @@ Does:
 
 Does not:
 
-- Touch `Settings` when it updates a program.
+- Touch `Settings` or `Content` when it updates a program.
 - Install anything until an administrator says so.
 
 ### FAT Filesystem, exFAT Filesystem and NTFS Filesystem
@@ -752,9 +757,9 @@ Does not:
 
 ### The built-in programs
 
-Each is an ordinary program in `/Programs`, signed with xOS's own key,
-and ships with the capabilities its job needs. They are updated together
-with the rest of xOS.
+Each is an ordinary program in `/Programs`, signed with xOS's own key, and
+ships with the capabilities its job needs. They are updated together with
+the rest of xOS, all but the Browser, which is updated on its own.
 
 - **Files** shows a person their files, and only what they may see. Opening
   a file there counts as the person picking it. It shows what others have
@@ -790,8 +795,8 @@ with the rest of xOS.
   connected. Backup sends the notification for each step of a snapshot
   going to another drive.
 - **Logs** shows a person the records of their own programs and of any
-  administrator's reach into what is theirs, and shows an administrator
-  all of them.
+  administrator's reach into what is theirs, and shows an administrator all
+  of them. It can save a program's records as a file.
 - **Debugger** records every step of one program, or pauses it to look
   inside. Only administrators can use it. It is pointed at one of xOS's
   own services only while an administrator's switch allows it.
@@ -913,6 +918,8 @@ What the developer must do, and how the program is held to it:
 | Provides a way to reopen and remove a draft     | It is a rule for developers.                                |
 | Runs only when needed                           | Activity shows what it uses, and the scheduler holds what is not in use to one tenth. |
 | Says in `Info` where its updates come from      | Updates looks there.                                        |
+| Hands over its changes, in a numbered form, where its documents are too large to write whole | The library keeps them between whole writes. Only that program reads such a draft. |
+| Hands over its own state for an area it draws for itself | The library keeps it with where the person was. |
 | Names in `Info` the programs it may start        | An administrator is asked at install. What it starts counts with it. |
 | Says in `Info` which of xOS's features it supports beyond those required | xOS holds it to what it says, and Settings shows it. |
 | Lists in `Info` the kinds of link it opens      | Access asks the person before a link is handed over. |

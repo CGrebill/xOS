@@ -2,7 +2,7 @@
 
 This is everything about xOS that the owner has not yet decided. The
 decisions themselves are in [Outline.md](Outline.md), and each area here
-has the same name as the area of the outline it belongs to.
+that the outline also has carries the same name.
 
 An item moves out of this document and into the outline when the owner
 decides it. Nothing here is to be filled in with whatever is usual.
@@ -66,6 +66,99 @@ has been decided and is in the outline. What follows is what is left.
 - **Numbers not yet chosen.** How long a privileged control has to be
   still, how much the versions of one file may hold, and how large a
   jump in the time is put to an administrator.
+
+### Found in the last review before publishing
+
+Keys and starting:
+
+- Which part ever holds an open key. The outline says Filesystem alone
+  holds the keys, and also that Accounts keeps each person's key.
+- What is checked at each start besides `/System/Data`: a driver signed
+  by its own author, the built-in programs in `/Programs`, and Access's
+  record of what an administrator agreed.
+- Which part writes which snapshot to start from and the lowest version
+  allowed, and where an administrator rolls xOS back from while it runs.
+- Whether a new password, or removing a person, makes new keys. As
+  written, an old locked key and its old password still open the drive.
+- What limits and records wrong guesses at a password, at Starter and
+  once xOS is running, and at the passphrase of a recovery key.
+- What stops an older Starter that xOS once signed from being put back,
+  and what tells a person that the sign-in screen is Starter's own.
+- What a rollback meets after an update's forms have been converted. A
+  restart counts as the power cycle, so a restart made in the hope of
+  curing a bad update is what converts them.
+- Whether the passphrase of a recovery key is ever tested before the day
+  it is needed, and whether the last administrator can be removed.
+- What happens when the firmware forgets its list of what to start, and
+  whether xOS's key is added beside the firmware's own keys or in their
+  place.
+- In Recovery, which part opens the drive and asks for the passphrase,
+  and which programs set passwords, roll back and restore.
+
+Files:
+
+- Whether a file that a program deletes goes to `Deleted` as one deleted
+  in Files does, and where `Deleted` sits.
+- The whole order in which space is freed, with `Deleted` and the last
+  snapshot sent in it, and whether drafts have a limit.
+- Whether what a program can fetch again, such as a cache, is kept apart
+  from what it cannot, with a limit of its own and left out of backups.
+- How many backups are kept when one is made every day. Three is three
+  days.
+- What the 30 days are counted on while the computer is switched off.
+- Whether a removable drive in xOS's own format is read by Filesystem
+  itself, which holds every key, and whether a drive connected while the
+  screen is locked is read at all.
+- Who may write a program's `Content`, whether it can be picked, and who
+  changes its limit.
+
+Programs:
+
+- Whether a program can have ended a tool or a background service that
+  it started.
+- What a background service keeps of what a person gave it, from one run
+  to the next, and whether a folder picked in Settings reaches it.
+- Whether a program that extends another is a tool in everything, or
+  keeps its connection while it runs.
+- Whether a program has to say in its own `Info` that it may be started
+  as a tool, and by whom, and whether a tool is listed in the launcher.
+- How a tool or an extension is asked about a larger thing it reaches
+  for, having no window.
+- Whether the answer about a kind of link is remembered, whether there
+  is a default program for a kind, and whether xOS's own kinds can be
+  listed.
+- Which files the control for a set of files can name.
+- Which part draws a setting that needs the program's own code.
+- What a click on a background service in the system tray does.
+- Whether two programs that add a subtype of the same name share it, and
+  whether a program can open a picked file of a type it does not
+  declare.
+- What each helper holds, and for how long.
+- Which part tells which: Supervisor telling Access that a program
+  ended, Accounts telling the services who signed in and out, Display
+  telling Accounts that the person is idle, Filesystem telling Access
+  when a file was last used and telling Search what changed, the library
+  telling Access which files have a draft, and which part answers
+  whether a program is verified.
+- Whether Settings writes a service's folder in `/System/Settings` or
+  asks the service.
+- Whether a file opened from search, or from the desktop, counts as the
+  person picking it.
+- Whether a program can bring its own window to the front or move it,
+  and what the act is that lets it fill the screen.
+- How a signer's name and a program's own words are shown inside xOS's
+  prompts, and whether a program can take the name of one of xOS's
+  parts.
+- Whether sound from a program that is not in front keeps the screen
+  from locking.
+- Whether signing a person out from the locked screen needs another
+  person's password, is recorded, and parks their programs or closes
+  them.
+- Whether Updates asks Supervisor to end a program, or only ever asks
+  Resources to park one.
+- Whether xOS backs a program's saves up before removing it, or leaves
+  that to the person.
+- What Activity's tabs are: one for all the devices, or one for each.
 
 ## License
 

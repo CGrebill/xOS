@@ -183,6 +183,8 @@ today, which the owner has not yet confirmed or changed.
 
 - How the filesystem is laid out on the drive.
 - How much the versions of one file may hold.
+- What is done with a backup that is restored in an older form than
+  xOS now reads.
 - What type xOS's other files have: a service's settings, Access's
   records, Logging's records, the Recovery file and the recovery key.
 - The name of the file of settings that Settings writes in a service's
@@ -281,8 +283,6 @@ outline, or to its own area above, once it is answered. One marked
 
 From the seven readers:
 
-1. Converting under a closed lock: each part writes the new form from
-   then on, and converts older things when they are next opened.
 2. Days of use counted for each person, for what is theirs (changes).
 3. After a rollback, Updates tells each person and offers back what was
    taken once the program is updated again.

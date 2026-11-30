@@ -3099,6 +3099,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
   its own.
 - Logging counts the days an update has run with no failure, Updates gives
   the word, and each part converts its own forms.
+- What is under a person's lock is converted with the rest. An
+  administrator's key opens it for that, the next time an administrator is
+  signed in once the days are up. It is recorded as a reach, and each
+  person is told.
 - Rolling back further than the last update is done only from Recovery,
   which warns that what has been kept since may be in a newer form.
 - xOS has a second key, kept offline, whose only job is to name the key

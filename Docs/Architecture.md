@@ -536,6 +536,8 @@ Does:
 - Makes the key of a shared item. Accounts keeps the locked copies.
 - Checks the seal on the list of administrators and on the record of what
   was agreed at install, each time it hands one over.
+- Opens each person's things with an administrator's key when stored forms
+  are converted, and records that as a reach.
 - Gives a person's folder a new key at a new password, and at that person's
   next sign-in after someone has stopped being an administrator, and the
   drive a new key when a person is removed. Closes a copy of each person's

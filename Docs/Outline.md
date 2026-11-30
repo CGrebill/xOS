@@ -2258,8 +2258,9 @@ What parking cannot do:
 - A snapshot is taken first of what the rollback is about to take back. It
   is kept until the program has been updated again and each person has been
   offered it back.
-- Only an administrator rolls a program back. Each person is told at their
-  next sign-in what was taken back. Drafts are never taken back.
+- Only an administrator rolls a program back. Updates tells each person at
+  their next sign-in what was taken back, and offers it back once the
+  program has been updated again. Drafts are never taken back.
 
 ### The executable file and the library
 

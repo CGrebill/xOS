@@ -801,8 +801,9 @@ Does:
 - Removes a program, for Files and the Terminal: it gives the warning,
   deletes the folder, and has Filesystem delete the program's snapshots.
 - Marks a program whose needs are not met, and sees to rolling one back,
-  with what it kept for each person. It asks for a snapshot first of
-  what the rollback takes back.
+  with what it kept for each person. It asks for a snapshot first of what
+  the rollback takes back, tells each person at their next sign-in, and
+  offers it back once the program is updated again.
 - Records that a program was installed, updated or removed.
 - Fetches updates, and asks Filesystem for a snapshot before each one.
 - Rolls xOS back when an administrator asks in Settings: it has Filesystem

@@ -283,8 +283,6 @@ outline, or to its own area above, once it is answered. One marked
 
 From the seven readers:
 
-3. After a rollback, Updates tells each person and offers back what was
-   taken once the program is updated again.
 4. A share of the drive for each person, set by an administrator.
 5. The reserve only for xOS's own writing and the next update, with room
    held for each saved state.

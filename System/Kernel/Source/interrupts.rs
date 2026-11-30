@@ -340,9 +340,11 @@ extern "sysv64" fn arrive(stopped: &mut Stopped) -> *mut Stopped {
         // A core that has failed stops the others this way.
         CANNOT_BE_TURNED_AWAY if failure::under_way() => failure::rest_forever(),
         // The hardware reporting trouble is the kernel's to deal with,
-        // whatever was running. Any other fault in a program stops that
-        // program and nothing else.
-        CANNOT_BE_TURNED_AWAY | HARDWARE_FAULT => failure::fault(stopped),
+        // whatever was running. So is a second fault during a first: the
+        // first was on its way to the kernel, and it is the kernel's
+        // handling of it that failed. Any other fault in a program stops
+        // that program and nothing else.
+        CANNOT_BE_TURNED_AWAY | HARDWARE_FAULT | SECOND_FAULT => failure::fault(stopped),
         _ if stopped.was_a_program() => programs::fault(stopped),
         _ => failure::fault(stopped),
     }

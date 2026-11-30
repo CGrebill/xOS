@@ -148,7 +148,12 @@ pub struct BootServices {
     // Image services
     pub load_image: Unused,
     pub start_image: Unused,
-    pub exit: Unused,
+    pub exit: unsafe extern "efiapi" fn(
+        image: Handle,
+        status: Status,
+        exit_data_size: usize,
+        exit_data: *const u16,
+    ) -> Status,
     pub unload_image: Unused,
     pub exit_boot_services: unsafe extern "efiapi" fn(image: Handle, map_key: usize) -> Status,
 

@@ -16,11 +16,13 @@ mod handover;
 mod uefi;
 
 use core::arch::asm;
+use core::arch::x86_64::{__cpuid, __cpuid_count};
 use core::convert::Infallible;
 use core::ffi::c_void;
 use core::panic::PanicInfo;
 use core::ptr;
 use core::slice;
+use core::sync::atomic::{AtomicBool, AtomicPtr, Ordering};
 
 use first_map::{FirstMap, for_kernel};
 use handover::{Handover, KERNEL, PAGE, Screen, Stretch};
@@ -54,6 +56,13 @@ const FOUR_GIGABYTES: u64 = 4 << 30;
 
 type Reason = &'static str;
 
+/// What UEFI handed this program as it started, kept for the one case in
+/// which nothing else is at hand: this program's own code failing. Once
+/// UEFI has been left, its services are gone, and that is noted too.
+static SYSTEM_TABLE: AtomicPtr<SystemTable> = AtomicPtr::new(ptr::null_mut());
+static IMAGE: AtomicPtr<c_void> = AtomicPtr::new(ptr::null_mut());
+static UEFI_HAS_BEEN_LEFT: AtomicBool = AtomicBool::new(false);
+
 const DAMAGED: Reason = "The kernel's file is damaged.";
 const TOO_MUCH_ASKED: Reason = "The kernel's file needs something the starting piece cannot do.";
 const NO_MEMORY: Reason = "There is not enough memory.";
@@ -63,6 +72,8 @@ const NO_MEMORY: Reason = "There is not enough memory.";
 pub extern "efiapi" fn efi_main(image: Handle, system_table: *const SystemTable) -> Status {
     // Safety: UEFI hands every program a true system table, and its
     // services stay in place until `leave_uefi` succeeds.
+    IMAGE.store(image, Ordering::Release);
+    SYSTEM_TABLE.store(system_table as *mut SystemTable, Ordering::Release);
     let system_table = unsafe { &*system_table };
     let services = unsafe { &*system_table.boot_services };
 
@@ -84,6 +95,13 @@ unsafe fn start(
     services: &BootServices,
 ) -> Result<Infallible, Reason> {
     unsafe {
+        // xOS is built for one kind of processor, and uses what that kind
+        // has from its first instruction. On any other, it is better to say
+        // so than to stop without a word a moment later.
+        if !processor_is_new_enough() {
+            return Err("This computer's processor is too old for xOS.");
+        }
+
         let screen = find_screen(services)?;
 
         let drive = open_drive(image, services)?;
@@ -194,6 +212,27 @@ unsafe fn start(
             options(noreturn),
         )
     }
+}
+
+/// Whether the processor is an x86-64-v3 one: whether it has everything that
+/// level adds to the plainest x86-64 processor. The processor says what it
+/// has when asked with the instruction `cpuid`, a bit for each thing.
+fn processor_is_new_enough() -> bool {
+    let has = |value: u32, bits: &[u32]| bits.iter().all(|bit| value & 1 << bit != 0);
+
+    // What level 2 adds, and most of level 3: SSE3, SSSE3, FMA, CMPXCHG16B,
+    // SSE4.1, SSE4.2, MOVBE, POPCNT, XSAVE, AVX and F16C.
+    let first = __cpuid(1);
+    if !has(first.ecx, &[0, 9, 12, 13, 19, 20, 22, 23, 26, 28, 29]) {
+        return false;
+    }
+    // BMI1, AVX2 and BMI2 are listed further on, where the processor has
+    // that much to list.
+    if __cpuid(0).eax < 7 || !has(__cpuid_count(7, 0).ebx, &[3, 5, 8]) {
+        return false;
+    }
+    // LAHF in 64-bit code, and LZCNT, are in a list of their own.
+    __cpuid(0x8000_0000).eax >= 0x8000_0001 && has(__cpuid(0x8000_0001).ecx, &[0, 5])
 }
 
 /// Asks UEFI for the basic picture.
@@ -632,6 +671,7 @@ unsafe fn leave_uefi(
             let entries = list.read(services)?;
             let status = (services.exit_boot_services)(image, entries.key);
             if status.worked() {
+                UEFI_HAS_BEEN_LEFT.store(true, Ordering::Release);
                 return Ok(entries);
             }
             if status != Status::INVALID_PARAMETER {
@@ -749,9 +789,25 @@ const fn for_uefi<const SIZE: usize>(text: &str) -> [u16; SIZE] {
     result
 }
 
-/// Rust requires every program to say what happens when it fails.
+/// Rust requires every program to say what happens when it fails. If this
+/// program's own code fails while UEFI's services are still there, it says
+/// so, leaves that up for as long as any other message, and gives the
+/// computer back to the firmware. Once UEFI has been left there is no means
+/// left to say anything, and it can only stop.
 #[panic_handler]
 fn panic(_: &PanicInfo) -> ! {
+    let system_table = SYSTEM_TABLE.load(Ordering::Acquire);
+    if !system_table.is_null() && !UEFI_HAS_BEEN_LEFT.load(Ordering::Acquire) {
+        // Safety: UEFI handed over a true system table, and its services
+        // stay in place until UEFI has been left.
+        unsafe {
+            let system_table = &*system_table;
+            say(system_table, "xOS cannot start. The starting piece failed.\r\n");
+            let services = &*system_table.boot_services;
+            (services.stall)(TIME_TO_READ);
+            (services.exit)(IMAGE.load(Ordering::Acquire), Status::LOAD_ERROR, 0, ptr::null());
+        }
+    }
     loop {
         core::hint::spin_loop();
     }

@@ -79,12 +79,13 @@ Keys and starting:
 
 Files:
 
-- Whether drafts have a limit.
+- Whether drafts have a limit of their own. They do not count toward the
+  limit on a program's `Settings`.
 
 Programs:
 
-- Whether Settings writes a service's folder in `/System/Settings` or
-  asks the service.
+- The name of the file of settings that Settings writes in a service's
+  folder.
 
 ## License
 

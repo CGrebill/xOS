@@ -523,7 +523,9 @@ kit for drawing interfaces, with text.
   the first time, and the record of what was given.
 - Supervisor giving every program the six capabilities it starts with, and
   Access as the one door for having a program started.
-- The places that can never be picked for a program.
+- The places that can never be picked for a program, left out of a
+  picked folder that holds one. An administrator's pick inside another
+  person's folder lasting until the program closes.
 - The privileged controls, which Display draws at Access's word: Paste,
   the list of recent files, a file to be opened in another program, and
   a set of files a document refers to. The box Display shows for a link.
@@ -646,8 +648,14 @@ files.
   extends it, with the system prompt shown at install.
 - Background services that start when a person signs in, and showing in
   the system tray.
-- A background service started at a time it set, and one that starts at
-  sign-in started again after a crash.
+- A background service started at a time it set, where that was agreed
+  at install, and one that starts at sign-in started again after a
+  crash. A background service closing with the program that opened it,
+  unless it was allowed at install to stay open.
+- Settings writing a service's settings in one file in the service's
+  folder, and the service checking what it reads.
+- Only an administrator putting a folder into `/Programs`, and a folder
+  never approved left out of the launcher and search.
 - Counting a program and its background services as one, for the share
   of the processor and for memory. Several copies of one background
   service running at once.
@@ -802,7 +810,8 @@ brings back everything that was open.
 - A removable drive in xOS's own format read by a separate copy of
   Filesystem, and not while the screen is locked.
 - The switch in Settings that lets the Debugger be pointed at one of xOS's
-  own services, with every person told at sign-in while it is on.
+  own services or drivers, with every person told at their next sign-in
+  that it has been on.
 - Debugger: recording every step of one program, and pausing a program to
   look inside it. Only administrators can use it.
 
@@ -854,7 +863,11 @@ encrypted.
 - A shared item's key.
 - The `All Users` place in Files, seen only by administrators.
 - The record of an administrator's reach shown to the person reached, in
-  Logs, with a notification at their next sign-in.
+  Logs, with a notification at their next sign-in. A reach recorded
+  wherever the thing sits, and Backup bringing a person's things back
+  only to their own place.
+- xOS's signature over one list of everything in a version.
+- The computer's clock at a start held to the rule for a large jump.
 - `/System` closed to anyone who is not an administrator.
 - Everything loaded from `/System/Data` checked against xOS's signature
   at each start, and the list of administrators sealed. A built-in

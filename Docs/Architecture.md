@@ -367,8 +367,9 @@ Does:
   background service, saying which one will receive what is picked.
 - Never gives a program a pick of anything in `/System` or in
   `Deleted`, or of the `Data`, `Content`, `Info`, `Access` or `Logs` of
-  any program.
-  A pick inside another person's folder holds for that once.
+  any program. A pick of a folder that holds one of these is given
+  without it. An administrator's pick inside another person's folder
+  lasts until the program closes.
 - Has Display draw a privileged control when a program asks for one, so
   that the click on it is known to be the person's.
 - Keeps the record of who has been given what, inside each program's
@@ -441,7 +442,8 @@ Does:
   that Access has given the program that file, and that the person signed
   in is allowed it by the file's permissions.
 - Keeps `/System` closed to anyone who is not an administrator, and
-  records an administrator's reach into what is another person's. It
+  records an administrator's reach into what is another person's,
+  wherever it sits and whichever program asked. It
   sends that person a notification at their next sign-in.
 - Creates and removes a person's folders, when Accounts asks.
 - Keeps a reserve of the drive's space for xOS, and holds each program to
@@ -709,6 +711,8 @@ Does:
 - Records that a program was installed, updated or removed.
 - Fetches updates, and asks Filesystem for a snapshot before each one.
 - Installs drivers, and updates xOS and the built-in programs together.
+- Is the only part that changes the `Data` or `Info` of a program in
+  `/Programs`.
 - Puts a new xOS whole beside the old one, and switches with one write
   at the restart. It holds a new update until the last has been seen to
   work.
@@ -783,6 +787,8 @@ Does:
 - Answers when Supervisor asks for a sign of life.
 - Limits how much it will hold for any one program.
 - Carries a number on every form it keeps on the drive.
+- Checks each setting it reads from the file Settings writes, and falls
+  back to its default for one that makes no sense.
 - Records its own actions with Logging.
 
 ### Drivers
@@ -812,7 +818,10 @@ the rest of xOS, all but the Browser, which is updated on its own.
   a file there counts as the person picking it. It shows what others have
   shared, the older versions of a file, and, to an administrator, the
   place named `All Users`. It shows `Deleted`, and brings a file back.
-- **Settings** shows and changes settings. It shows each capability a
+- **Settings** shows and changes settings. It writes a service's
+  settings itself, in one file in that service's folder, and the service
+  checks what it reads. An action, such as a new password, goes through
+  the service that owns it. It shows each capability a
   program has been given, where the person can keep it, revoke it or set
   it to expire. An administrator makes a new recovery drive from it, or
   a second copy of one. It can be opened over any program, on that
@@ -849,7 +858,8 @@ the rest of xOS, all but the Browser, which is updated on its own.
   of them. It can save a program's records as a file.
 - **Debugger** records every step of one program, or pauses it to look
   inside. Only administrators can use it. It is pointed at one of xOS's
-  own services only while an administrator's switch allows it.
+  own services or drivers only while an administrator's switch allows
+  it. Every person is told at their next sign-in that it has been on.
 - **IDE** comes after the stages of the build plan: one program for
   writing, building and trying programs for xOS.
 
@@ -866,7 +876,10 @@ Does:
   at install that it need not. It always shows in Activity.
 - Starts when its program asks Access for it, or when the person signs
   in, where that was allowed, or at a time it set itself before closing,
-  and in no other way. It closes itself when it has finished.
+  where that was allowed, and in no other way. It closes itself when it
+  has finished.
+- Closes when the program that opened it is closed, unless an
+  administrator agreed at install that it may stay open.
 - Is closed by its own program, where that program started it and asks.
 - Keeps what a person gave it from one run to the next.
 - Opens its program when it is clicked in the system tray.

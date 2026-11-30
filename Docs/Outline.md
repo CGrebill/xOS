@@ -397,9 +397,12 @@ Once xOS has its own filesystem:
   use, and silence does not count as sound. Sound tells Display which
   programs are playing, and Display alone tells the kernel.
 - Work a service does for a program is charged to that program. It counts
-  against that program's share and runs at that program's level, not at
-  the service's. A program that floods a service with work slows only
-  itself.
+  against that program's share and runs at that program's level, not at the
+  service's. A program that floods a service with work slows only itself.
+- The drive and the network are shared out as the processor is. Every queue
+  in xOS is served by the same levels and shares, by whose work each
+  request is, so that the program in use stays quick whatever runs behind
+  it.
 - A program that is waiting on a service lends its level. While the
   program in use waits, whatever is in its way in that service runs at
   the level of the program in use, until it is out of the way.
@@ -809,6 +812,12 @@ How a program is given more:
 - Access to the network can be narrower than all or nothing. A program can
   list in its `Info` folder the sites it talks to, and is then able to
   reach those and no others.
+- Nothing comes in from the network unless a program has been given a
+  capability to accept it, which is asked about the first time. Network
+  refuses everything else, so the capability is the firewall and there is
+  no other.
+- A person can remove sites from the list a program may reach, in Settings.
+  Activity shows each program's connections.
 - Settings shows each capability a program has been given. There the
   person can keep it or revoke it, and choose whether it expires on its own
   and when.
@@ -868,7 +877,10 @@ What is given without a person acting:
   windows. Display also keeps the history of what was copied. See
   [Clipboard](#clipboard).
 - Network refuses a connection from one program to another on the same
-  computer.
+  computer, unless the person has allowed the program that receives it to
+  serve other programs on this computer. A program lists that in its `Info`
+  folder, and the person is asked the first time. The program that connects
+  needs the network.
 - No two programs can talk to each other of their own accord. A connection
   between two programs is only ever made by xOS itself, in the three
   cases that follow.
@@ -1046,7 +1058,12 @@ Programs that work together:
 - A driver or an xOS service states a limit on its memory in its `Info`
   folder. Resources notices one that goes over and asks Supervisor, which
   restarts it as it does after a crash.
-- Each program has a limit on memory too.
+- Each program has a limit on memory too. A program that asks for more than
+  its limit is refused, and is told, so that one that leaks stops at its
+  own ceiling. A new installation sets each limit to a generous share of
+  the computer's memory. When a program meets its limit, the person is
+  asked once whether to raise it. Only when memory still runs out is the
+  program holding the most parked.
 - Memory a service holds for a program counts as that program's. Each
   service counts what it holds for each program and tells Resources. The
   library does the counting for a service.
@@ -1212,6 +1229,15 @@ What parking cannot do:
   reported, and the file is brought back from an older version or a backup
   where there is one. Filesystem checks a backup after it has been sent, at
   Backup's asking.
+- From time to time, while the computer is idle, Filesystem checks the
+  whole drive, so that damage to what is seldom read is found while a
+  backup still holds a good copy.
+- Filesystem keeps two copies of its own records, so that one damaged place
+  cannot lose the whole tree. A drive's own warning that it is failing is
+  shown as a notification.
+- An older version protects against a mistake. Only a backup protects
+  against damage, because the versions of a file share every part that did
+  not change.
 - The separate copy of Filesystem that is started for a drive tells what
   format the drive is in, and hands a drive in another format to the
   service for it. The Filesystem that holds the keys never reads a drive it
@@ -1346,7 +1372,7 @@ What parking cannot do:
   program changes it.
 - The library tells a program the ending other systems use for a type,
   for when it sends a file out.
-- The first time a program is to open a type of file, xOS asks, even
+- The first time a program is to open a type of file, xOS asks, but not
   where it is the only program that understands the type. The types a
   program declares are listed in the system prompt at install.
 - When several programs understand a type, the person chooses which one
@@ -1379,7 +1405,13 @@ What parking cannot do:
 - Converter takes a whole folder at once, as the contents of
   an archive need.
 - A setting has files converted as they arrive, without the person being
-  asked each time. It is off on a new installation.
+  asked each time. It is on in a new installation. Converting still goes
+  through Converter.
+- A person can make an exception of a file or a folder, so that it is not
+  converted and keeps its names as they came. That is done from the menu
+  the other mouse button brings up on it, and the exceptions show in
+  Settings. It is for files that refer to each other by name, such as a
+  website's source.
 - The first formats of other systems are FAT32 and exFAT, which USB
   drives, cameras and phones use. NTFS comes second, for reading only.
   Writing to NTFS is left out.
@@ -1934,6 +1966,9 @@ What parking cannot do:
   completely, after each has had its last write: see
   [How a program is parked](#how-a-program-is-parked). xOS warns of this
   first, and the person confirms.
+- Nothing runs for a person who is signed out, since their lock is closed.
+  xOS's own services go on. A person who wants a long job to finish locks
+  the screen and stays signed in.
 - The locked screen offers to sign out the person who locked it, so that
   another person can use the computer. It needs the password of the
   person asking, and is recorded. The person signed out is told at their
@@ -2715,7 +2750,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - The history is always cleared when the person signs out.
 - Display takes a copy only from the program in front, just after the
   person acted there.
-- Display shows briefly which program pasted, at every paste.
+- Display shows briefly which program pasted, at every paste. Settings can
+  switch that off.
 - A program can mark something it copies as not for the history, as a
   program that holds passwords would.
 
@@ -2850,6 +2886,10 @@ xOS ships with these programs. They live in `/Programs` like any other:
   the power menu.
 - Text pasted into the Terminal is shown, and waits for Enter before it
   runs.
+- A script is a text file of the Terminal's commands, and the Terminal runs
+  it. It is shown and confirmed before it runs.
+- An administrator can set a script or a tool to run at a set time, in
+  Settings.
 - The Terminal cannot write in a folder that only Access or Logging
   writes, and cannot be given the recovery key.
 - The Terminal can start an installed tool as a command. It is a named

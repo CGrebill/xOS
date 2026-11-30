@@ -456,6 +456,9 @@ in Logging's records after a restart.
 - The kernel and the library each as one file in `/System/Data`.
 - Filesystem's half of `Deleted`: a deleted file kept in its owner's folder
   there, and brought back to where it came from.
+- Filesystem's queue served by the same levels and shares as the processor.
+- Two copies of Filesystem's own records, and a check of the whole drive
+  from time to time while the computer is idle.
 
 **Decide first.**
 
@@ -775,6 +778,12 @@ in them.
   freed, refused.
 - One file cleared from `Deleted`, and the time in `Deleted` and the limits
   on versions and on records kept for each person.
+- A script of the Terminal's commands, shown and confirmed before it runs,
+  and a script or a tool run at a set time from Settings.
+- A file or a folder made an exception, so that it is not converted, from
+  the menu on the file.
+- No question about which program opens a type where only one can, and the
+  switch for the notice at each paste.
 
 **Decide first.**
 
@@ -1027,12 +1036,15 @@ starts and rolls it back.
 - Stop refused for the services xOS cannot run without.
 - The locked screen's offer to sign out the person who locked it, with the
   password of the person asking, their programs parked.
+- A limit on memory for each program: a program refused at its limit, and
+  the person asked once whether to raise it.
 
 **Decide first.**
 
 - How much memory xOS keeps reserved. It is measured as the stage is
   built.
 - How Resources tells the kernel which programs are exceptions.
+- What a new installation sets a program's limit on memory to.
 
 **Done when.** With QEMU given little memory, opening one program too many
 parks the one holding the most memory, and it reopens where it was. A
@@ -1088,6 +1100,8 @@ brings back everything that was open.
   carrying no people.
 - The last snapshot sent to a backup drive kept on the system's drive, and
   freed last of all, with a notification.
+- Files converted as they arrive, in a new installation, through Converter.
+- A drive's own warning that it is failing, shown as a notification.
 
 **Decide first.**
 
@@ -1284,6 +1298,12 @@ the computer's other drives are found exactly as they were.
   computer.
 - A file that arrives over the network going through Converter, and the
   setting that converts files as they arrive.
+- A program allowed to serve other programs on the same computer, through
+  Network.
+- Nothing let in from the network without the capability to accept it, a
+  person removing sites a program may reach, and Activity showing each
+  program's connections.
+- Network's queue served by the same levels and shares as the processor.
 
 **Decide first.**
 

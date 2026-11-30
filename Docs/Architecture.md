@@ -180,6 +180,8 @@ Does:
   with.
 - Hands out memory, and fences each device to the memory its driver has
   been given.
+- Holds each program to its limit on memory, and refuses a program that
+  asks for more.
 - Is told the exceptions by Resources.
 - Ends the program holding the most memory itself, as a last line of
   defence, when memory has run out completely and Resources has not
@@ -468,6 +470,9 @@ Does:
   instant copies possible, and makes a save all or nothing. It stores
   only what differs between the versions of a thing.
 - Checks everything it reads against what it wrote, and reports damage.
+- Checks the whole drive from time to time while the computer is idle,
+  keeps two copies of its own records, and serves its queue by the same
+  levels and shares as the processor.
 - Lets a program put on a file only a type its `Info` folder declares.
   Anything else a program writes is `Data`. It lets nothing but xOS write
   a file of type `System`.
@@ -646,6 +651,8 @@ Does:
 - Counts memory a service holds for a program as that program's, as each
   service reports it.
 - Keeps the memory xOS reserves for itself.
+- Sets each program's limit on memory, and has the person asked once
+  whether to raise it when a program meets it.
 - Asks programs to give back memory they can rebuild, and records whether
   each did.
 - Tells each program, on the connection it only receives on, that memory
@@ -681,7 +688,12 @@ Does:
   them.
 - Fetches the time from the network, by which the clock is set. A large
   jump is put to an administrator first.
-- Refuses a connection from one program to another on the same computer.
+- Refuses a connection from one program to another on the same computer,
+  unless the person has allowed the program that receives it to serve other
+  programs here.
+- Lets nothing in from the network unless a program holds the capability to
+  accept it, and serves its queue by the same levels and shares as the
+  processor.
 
 ### Sound
 
@@ -920,8 +932,8 @@ the rest of xOS, all but the Browser, which is updated on its own.
 - **Terminal** reaches everything but the folders only Access or Logging
   writes and the recovery key, and only administrators can use it. Its
   `Delete Item` sends a file to `Deleted`. It can start an installed tool
-  as a command, and is the one program that can move or delete a person's
-  folder.
+  as a command, runs a script of its own commands after showing it, and is
+  the one program that can move or delete a person's folder.
 - **Converter** turns an ending into a type and back, for files the person
   chooses and for files that arrive over the network. It is the only
   program that reaches a drive in another system's format, through the

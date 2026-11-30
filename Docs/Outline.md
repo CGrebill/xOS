@@ -3390,8 +3390,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - Building and testing need Rust, installed with rustup, and QEMU with its
   UEFI firmware, which on Ubuntu are the packages `qemu-system-x86` and
   `ovmf`.
-- xOS itself is developed on another system until the tools that build
-  it have been brought over to xOS.
+- xOS itself is developed on another system until xOS has tools of its own
+  that build it. Those tools work with xOS's file types, and names carry no
+  endings there either.
+- A program for xOS is written in xOS's formats. xOS makes no exception to
+  its file types for the tools of other systems.
 
 ### The Workshop
 

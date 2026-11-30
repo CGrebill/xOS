@@ -232,6 +232,11 @@ pub fn use_map(map: u64) {
         asm!("mov {}, cr3", out(reg) now, options(nomem, nostack));
         if now & ADDRESS != map {
             asm!("mov cr3, {}", in(reg) map, options(nostack));
+            // What the processor learnt while the last program ran is not
+            // to steer it while the next one does.
+            if map != kernels_map() {
+                crate::protections::forget_guesses();
+            }
         }
     }
 }

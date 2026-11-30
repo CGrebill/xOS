@@ -21,6 +21,7 @@ mod letters;
 mod memory;
 mod program_file;
 mod programs;
+mod protections;
 mod schedule;
 mod time;
 
@@ -43,6 +44,9 @@ pub unsafe extern "sysv64" fn _start(handover: *const Handover) -> ! {
         last_resort::begin(&handover.screen);
     }
     last_resort::write(format_args!("The xOS kernel has started."));
+    // From here a failure can be said on the screen, so this is where the
+    // first core switches on the processor's protections.
+    protections::switch_on();
 
     // Safety: this is the one time memory is taken charge of.
     unsafe { memory::begin(handover) };

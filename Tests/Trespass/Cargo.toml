@@ -99,3 +99,15 @@ name = "starts_after_stop"
 path = "Source/starts_after_stop.rs"
 test = false
 bench = false
+
+[[bin]]
+name = "asks_where_tables_are"
+path = "Source/asks_where_tables_are.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "sets_access_flag"
+path = "Source/sets_access_flag.rs"
+test = false
+bench = false

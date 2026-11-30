@@ -13,7 +13,7 @@
 use core::arch::{asm, global_asm};
 use core::sync::atomic::{AtomicU64, Ordering};
 
-use crate::{calls, failure, last_resort, memory, programs, time};
+use crate::{calls, failure, last_resort, memory, programs, protections, time};
 
 /// The number the kernel gives each core's timer, and the number an
 /// interrupt has when the controller raised it by mistake. The numbers
@@ -297,10 +297,10 @@ pub unsafe fn set_stack_for_arrivals(tables: *mut Tables, stack: u64) {
 }
 
 /// Reads one of the processor's own numbered registers.
-fn register(number: u32) -> u64 {
+pub fn register(number: u32) -> u64 {
     let (low, high): (u32, u32);
     // Safety: the registers the kernel reads are ones every x86-64-v3
-    // processor has.
+    // processor has, or ones the processor has said it has.
     unsafe { asm!("rdmsr", in("ecx") number, out("eax") low, out("edx") high, options(nomem, nostack)) };
     (high as u64) << 32 | low as u64
 }
@@ -310,7 +310,7 @@ fn register(number: u32) -> u64 {
 /// # Safety
 ///
 /// What these registers hold decides how the processor behaves.
-unsafe fn set_register(number: u32, value: u64) {
+pub unsafe fn set_register(number: u32, value: u64) {
     unsafe {
         asm!(
             "wrmsr",
@@ -632,6 +632,14 @@ interrupt_arrival:
     jz interrupt_arrival_from_kernels_side
     swapgs
 interrupt_arrival_from_kernels_side:
+    # A program can set, for itself, the flag that lifts the protection
+    # which holds the kernel back from a program's memory. Where the
+    # processor has that protection, the flag is cleared before anything
+    # else is done. The flags of whatever was stopped are already kept.
+    cmp byte ptr [rip + {holds_kernel_back}], 0
+    je 3f
+    clac
+3:
     push rax
     push rbx
     push rcx
@@ -690,9 +698,16 @@ interrupt_arrival_from_kernels_side:
     pop rcx
     pop rbx
     pop rax
-    # Going back to a program, the core's two addresses are exchanged again.
+    # Going back to a program, the processor's small buffers are emptied
+    # first, where it offers that, so that nothing of the kernel's or of
+    # another program's is left in them. Then the core's two addresses are
+    # exchanged again.
     test byte ptr [rsp + 24], 3
     jz 2f
+    cmp byte ptr [rip + {empties_buffers}], 0
+    je 4f
+    verw word ptr [rip + {segment_for_emptying}]
+4:
     swapgs
 2:
     add rsp, 16
@@ -714,4 +729,7 @@ interrupt_arrivals:
 .text
 "#,
     arrive = sym arrive,
+    holds_kernel_back = sym protections::HOLDS_KERNEL_BACK,
+    empties_buffers = sym protections::EMPTIES_BUFFERS,
+    segment_for_emptying = sym protections::SEGMENT_FOR_EMPTYING,
 );

@@ -353,6 +353,7 @@ extern "sysv64" fn begin_other(core: *mut Core) -> ! {
     // Safety: the first core made these for this core and no other.
     unsafe {
         become_core(core, memory::make_stack(STACK_PAGES_FOR_FAULTS));
+        crate::protections::switch_on();
         interrupts::switch_on_controller();
         (*core).has_arrived.store(true, Ordering::Release);
     }

@@ -87,6 +87,8 @@ const TRESPASS: &[&str] = &[
     "stack_beyond",
     "waits_for_ever",
     "starts_after_stop",
+    "asks_where_tables_are",
+    "sets_access_flag",
 ];
 
 /// The programs that show what stage 3 has to: two programs that both want
@@ -134,6 +136,54 @@ const PICTURE: &str = "Build/QEMU/Screen.ppm";
 const PROCESSOR: &str = "qemu64,\
     +cx16,+lahf-lm,+popcnt,+pni,+ssse3,+sse4.1,+sse4.2,\
     +avx,+avx2,+bmi1,+bmi2,+f16c,+fma,+abm,+movbe,+xsave";
+
+/// The processor's own protections, which the kernel switches on wherever
+/// a processor offers them: by the name this computer's processor has for
+/// each, and the names QEMU has for the same thing. QEMU can offer only
+/// what this computer's own processor has.
+///
+/// In order: the kernel never runs a program's memory, never touches it,
+/// and a program cannot ask where the kernel's tables are; the processor
+/// can be told to forget its guesses; its guesses are kept apart, kept from
+/// a core's twin, and not made past a write that has not finished; and its
+/// small buffers can be emptied. Intel's processors and AMD's list the
+/// middle four differently.
+const PROTECTIONS: &[(&str, &[&str], &[&str])] = &[
+    ("smep", &["smep"], &["smep"]),
+    ("smap", &["smap"], &["smap"]),
+    ("umip", &["umip"], &["umip"]),
+    ("ibpb", &["spec-ctrl"], &["ibpb"]),
+    ("ibrs", &["spec-ctrl"], &["ibrs"]),
+    ("stibp", &["stibp"], &["amd-stibp"]),
+    ("ssbd", &["ssbd"], &["amd-ssbd", "virt-ssbd"]),
+    ("md_clear", &["md-clear"], &[]),
+];
+
+/// The processor QEMU is to be: the plain one, or the plain one with every
+/// protection this computer's own processor has.
+fn processor(with_protections: bool) -> String {
+    let mut processor = PROCESSOR.to_string();
+    if with_protections {
+        let about = fs::read_to_string("/proc/cpuinfo").unwrap_or_default();
+        let line = |name: &str| {
+            about.lines().find(|line| line.starts_with(name)).unwrap_or_default().to_string()
+        };
+        let is_amds = line("vendor_id").contains("AMD");
+        let flags = line("flags");
+        let has: Vec<&str> = flags.split_whitespace().collect();
+        for (own_name, intels, amds) in PROTECTIONS {
+            if has.contains(own_name) {
+                for name in if is_amds { *amds } else { *intels } {
+                    let feature = format!(",+{name}");
+                    if !processor.contains(&feature) {
+                        processor.push_str(&feature);
+                    }
+                }
+            }
+        }
+    }
+    processor
+}
 
 /// How much memory the computer in QEMU has, and how many cores.
 const MEMORY: &str = "2G";
@@ -387,7 +437,7 @@ fn prepare_usb(showing: Showing) -> Result<(), String> {
 
 /// Starts xOS in QEMU, in a window, and waits until the window is closed.
 fn start() -> Result<(), String> {
-    let status = qemu(CORES)?.status().map_err(qemu_did_not_run)?;
+    let status = qemu(CORES, true)?.status().map_err(qemu_did_not_run)?;
     if !status.success() {
         return Err("QEMU stopped with an error.".to_string());
     }
@@ -398,6 +448,7 @@ fn start() -> Result<(), String> {
 fn test() -> Result<(), String> {
     counting(CORES)?;
     counting(1)?;
+    counting_on_the_plain_processor()?;
     counting_with_the_library_alone()?;
     fault(CORES)?;
     interrupt(CORES)?;
@@ -677,7 +728,15 @@ fn thread_limit() -> Result<(), String> {
 fn counting(cores: usize) -> Result<(), String> {
     println!("\nTest: the kernel starts and counts seconds on {}.", how_many(cores));
     put_test_on_drive(None)?;
-    watch_counting(cores)
+    watch_counting(Running::start(cores)?, cores)
+}
+
+/// The same, on the plain processor, which offers none of the protections
+/// the kernel switches on. The kernel is to start all the same.
+fn counting_on_the_plain_processor() -> Result<(), String> {
+    println!("\nTest: the kernel starts and counts seconds on a processor that offers no protections.");
+    put_test_on_drive(None)?;
+    watch_counting(Running::start_plain(CORES)?, CORES)
 }
 
 /// Tests that a First Programs file holding the library and no programs is
@@ -688,13 +747,12 @@ fn counting_with_the_library_alone() -> Result<(), String> {
     // QEMU reads the drive's folder a moment after it starts, so the file
     // stays there until the test is over.
     put_programs_on_drive(Some(&[]))?;
-    let result = watch_counting(CORES);
+    let result = Running::start(CORES).and_then(|qemu| watch_counting(qemu, CORES));
     put_programs_on_drive(None)?;
     result
 }
 
-fn watch_counting(cores: usize) -> Result<(), String> {
-    let mut qemu = Running::start(cores)?;
+fn watch_counting(mut qemu: Running, cores: usize) -> Result<(), String> {
     let failed = |seen: &[String]| {
         format!(
             "Test failed. The screen in QEMU should show \"{FIRST_LINE}\", then a line for each \
@@ -943,8 +1001,17 @@ struct Running {
 
 impl Running {
     fn start(cores: usize) -> Result<Self, String> {
+        Self::start_on(cores, true)
+    }
+
+    /// Starts xOS on the plain processor, which offers no protections.
+    fn start_plain(cores: usize) -> Result<Self, String> {
+        Self::start_on(cores, false)
+    }
+
+    fn start_on(cores: usize, with_protections: bool) -> Result<Self, String> {
         let _ = fs::remove_file(MONITOR);
-        let qemu = qemu(cores)?
+        let qemu = qemu(cores, with_protections)?
             .args(["-display", "none"])
             .args(["-monitor", &format!("unix:{},server=on,wait=off", in_option(MONITOR))])
             .spawn()
@@ -1024,8 +1091,9 @@ impl Drop for Running {
 }
 
 /// QEMU, set up as a UEFI computer with an x86-64-v3 processor of the given
-/// number of cores and the drive that xOS starts from.
-fn qemu(cores: usize) -> Result<Command, String> {
+/// number of cores and the drive that xOS starts from. The processor has
+/// the protections the kernel switches on, or is the plain one without.
+fn qemu(cores: usize, with_protections: bool) -> Result<Command, String> {
     for file in [FIRMWARE, FIRMWARE_SETTINGS] {
         if !Path::new(file).exists() {
             return Err(format!(
@@ -1050,7 +1118,7 @@ fn qemu(cores: usize) -> Result<Command, String> {
         // Run on this computer's own processor where that is allowed, which
         // is far faster, and otherwise imitate a processor in software.
         .args(["-accel", "kvm", "-accel", "tcg"])
-        .args(["-cpu", PROCESSOR])
+        .args(["-cpu", &processor(with_protections)])
         .args(["-m", MEMORY])
         .args(["-smp", &cores.to_string()])
         // A computer that resets itself has failed too badly to say so.
@@ -1111,17 +1179,22 @@ fn the_wall() -> Result<(), String> {
         ("Stack Nowhere", "stack_nowhere", REACHED_FOR_NOTHING),
         ("Crowd Crashes", "crowd_crashes", REACHED_FOR_NOTHING),
         ("Starts After Stop", "starts_after_stop", REACHED_FOR_NOTHING),
+        // Stopped only where the processor keeps this from programs, which
+        // the kernel has it do wherever it can.
+        ("Asks Where Tables Are", "asks_where_tables_are", NOT_FOR_PROGRAMS),
     ];
     let mut programs: Vec<Program> = stopped.iter().map(|(name, package, _)| (*name, 3, *package)).collect();
     // These go on running: two that would stop themselves if either could
-    // reach the other's memory, two that have meddled with something the
-    // kernel relies on and then wait, one whose stack points where no
-    // address can be, and one that only wants processor time.
+    // reach the other's memory, three that have meddled with something the
+    // kernel relies on and then wait, one that waits for ever, one whose
+    // stack points where no address can be, and one that only wants
+    // processor time.
     programs.extend([
         ("Keeper 1", 3, "keeper"),
         ("Keeper 2", 3, "keeper"),
         ("Changes Gs", 3, "changes_gs"),
         ("Sets Flag", 3, "sets_flag"),
+        ("Sets Access Flag", 3, "sets_access_flag"),
         ("Waits For Ever", 3, "waits_for_ever"),
         ("Stack Beyond", 3, "stack_beyond"),
         ("Few Threads", 3, "few_threads"),
@@ -1130,8 +1203,8 @@ fn the_wall() -> Result<(), String> {
     let one_core = 100 / CORES as u64;
     programs_test_for(
         Duration::from_secs(4),
-        "ten programs each try something forbidden, and seven others are left unharmed.",
-        "each of the first ten programs stopped for the right reason, and the last seven still running",
+        "eleven programs each try something forbidden, and eight others are left unharmed.",
+        "each of the first eleven programs stopped for the right reason, and the last eight still running",
         &programs,
         |lines| {
             let (stopped_lines, running) = lines.split_at(stopped.len());
@@ -1140,10 +1213,10 @@ fn the_wall() -> Result<(), String> {
                 .zip(stopped)
                 .all(|(line, (_, _, reason))| *line == Line::Stopped(reason.to_string()))
                 // The two Keepers and Stack Beyond have one busy thread
-                // each, so a core each. Changes Gs, Sets Flag and Waits
-                // For Ever wait, using nothing. Few Threads has what is
-                // left.
-                && matches!(running, [Line::Running(first, 1), Line::Running(second, 1), Line::Running(0, 1), Line::Running(0, 1), Line::Running(0, 1), Line::Running(beyond, 1), Line::Running(few, 32)]
+                // each, so a core each. Changes Gs, Sets Flag, Sets Access
+                // Flag and Waits For Ever wait, using nothing. Few Threads
+                // has what is left.
+                && matches!(running, [Line::Running(first, 1), Line::Running(second, 1), Line::Running(0, 1), Line::Running(0, 1), Line::Running(0, 1), Line::Running(0, 1), Line::Running(beyond, 1), Line::Running(few, 32)]
                     if near(*first, one_core)
                         && near(*second, one_core)
                         && near(*beyond, one_core)

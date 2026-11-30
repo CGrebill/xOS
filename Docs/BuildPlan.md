@@ -431,7 +431,7 @@ by the kernel. A service's work for a program shows on that program's line.
   first one.
 - An ID on every file and folder, never used again, counting only on the
   drive it was made on.
-- Logging moving its records onto the drive, in `/System/Info/Logs/`.
+- Logging moving its records onto the drive, in `/System/State/Computer/Logs/`.
 - Filesystem checking everything it reads, laying out a new drive, and
   telling what format a drive is in.
 - Writing by adding to a file, and freeing the oldest versions when space
@@ -467,7 +467,7 @@ by the kernel. A service's work for a program shows on that program's line.
 - What the executable file inside a part's `Data` is named.
 - What type the files in an `Info`, a `Logs` and an `Access` folder have,
   since `System` has no subtype for them.
-- The names of the files inside `/System/Info/Logs/`.
+- The names of the files inside `/System/State/Computer/Logs/`.
 - What a test program may reach in the filesystem before Access exists.
 - How Starter knows which driver runs the drive it was started from.
 - Whether the kernel's own file stays in the form Rust's tools produce.

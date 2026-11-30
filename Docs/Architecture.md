@@ -664,7 +664,7 @@ Does:
   program's `State`, the program's record for the whole computer in the
   program's `State/Logs`, the system's records about a person in that
   person's folder inside `/System/State`, and the rest of the system's
-  in `/System/Info/Logs`.
+  in `/System/State/Computer/Logs`.
 - Records, at startup, when xOS did not shut down properly the time
   before, and what the kernel last said.
 - Empties the kernel's buffer of its own records. It is on the kernel's

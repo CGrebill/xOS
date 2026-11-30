@@ -27,7 +27,7 @@ today, which the owner has not yet confirmed or changed.
 - [Interface](#interface)
 - [Network](#network)
 - [Logging, tracing and debugging](#logging-tracing-and-debugging)
-- [Updating xOS](#updating-xos)
+- [Repair](#repair)
 - [Building xOS](#building-xos)
 
 ## License
@@ -261,7 +261,7 @@ today, which the owner has not yet confirmed or changed.
 - The name of the switch in Settings that lets the Debugger be pointed
   at one of xOS's own services or drivers.
 
-## Updating xOS
+## Repair
 
 - What Repair runs on. Repair draws for itself and does not use Display.
   Nothing says which parts start with it, where its keys come from, which

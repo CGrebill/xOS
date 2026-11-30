@@ -34,6 +34,7 @@ it:
 - [Logging, tracing and debugging](#logging-tracing-and-debugging)
 - [Installing xOS](#installing-xos)
 - [Updating xOS](#updating-xos)
+- [Repair](#repair)
 - [Recovery](#recovery)
 - [Building xOS](#building-xos)
 
@@ -120,7 +121,7 @@ here because many of them are used before that section is reached.
   each person and for the whole computer. See
   [A program's folder](#a-programs-folder).
 - **`Deleted`.** The place at the top of each drive where a deleted file
-  is kept for a time. See [Filesystem](#filesystem).
+  is kept for a time. See [Deleted files](#deleted-files).
 - **Pick.** A person choosing a file or a folder in a window that xOS
   itself shows, which is what gives a program that file. See
   [Capabilities](#capabilities).
@@ -1191,6 +1192,25 @@ What parking cannot do:
 - Saving a file is all or nothing. If the power goes halfway through, the
   whole of the old file is there and none of the new one.
 - Hardware is not shown as files.
+- Files, and the window for picking a file, mark a file that has work in
+  a draft not yet saved into it.
+- A program can also write by adding to a file. What has been added is
+  kept if the power goes. This is for a recording, a download and other
+  files written over a long time.
+- Filesystem checks everything it reads against what it wrote. Damage is
+  reported, and the file is brought back from an older version or a backup
+  where there is one. Filesystem checks a backup after it has been sent, at
+  Backup's asking.
+- The separate copy of Filesystem that is started for a drive tells what
+  format the drive is in, and hands a drive in another format to the
+  service for it. The Filesystem that holds the keys never reads a drive it
+  has not been told is xOS's own. Filesystem lays out a new drive in xOS's
+  format.
+- xOS has no hidden files. Nothing is hidden. Everything has its own place
+  instead.
+
+### Space and limits
+
 - xOS keeps some of the drive's space reserved for itself, so that saving,
   recording and an update to xOS still work when the drive is full.
   Filesystem keeps the reserve.
@@ -1207,15 +1227,6 @@ What parking cannot do:
 - Drafts have a generous limit of their own. The library tells the
   person when it is reached, and a draft past it is not kept. Settings
   shows the limit and can change it.
-- Files, and the window for picking a file, mark a file that has work in
-  a draft not yet saved into it.
-- A program can also write by adding to a file. What has been added is
-  kept if the power goes. This is for a recording, a download and other
-  files written over a long time.
-- Filesystem checks everything it reads against what it wrote. Damage is
-  reported, and the file is brought back from an older version or a backup
-  where there is one. Filesystem checks a backup after it has been sent, at
-  Backup's asking.
 - When space runs low, Filesystem frees in this order: what programs keep
   in `Cache`, what is in `Deleted`, oldest first, the oldest versions of
   files, and then old snapshots, those already sent to another drive first.
@@ -1225,6 +1236,11 @@ What parking cannot do:
   that would need it is refused.
 - The last snapshot sent to a backup drive is freed last of all, and a
   notification says so, since the next backup then has to be sent whole.
+- Activity shows how much of the drive programs, file versions and
+  snapshots hold.
+
+### Deleted files
+
 - A person's file that is deleted goes to `Deleted`, at the top of its
   drive, whichever program deleted it. `Delete Item` in the Terminal sends
   a file there too. It is kept there for 30 days and can be brought back.
@@ -1247,15 +1263,6 @@ What parking cannot do:
 - `Deleted` holds only a person's own files. What a program deletes
   inside its own folder does not go there, and a program's folder removed
   through Updates is gone at once.
-- The separate copy of Filesystem that is started for a drive tells what
-  format the drive is in, and hands a drive in another format to the
-  service for it. The Filesystem that holds the keys never reads a drive it
-  has not been told is xOS's own. Filesystem lays out a new drive in xOS's
-  format.
-- Activity shows how much of the drive programs, file versions and
-  snapshots hold.
-- xOS has no hidden files. Nothing is hidden. Everything has its own place
-  instead.
 
 ### File names
 
@@ -2416,6 +2423,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   /Programs/IDE/
   ```
 
+### Activity
+
 - Activity has one tab that shows what is running, and marks which are
   background services and which programs are parked.
 - Activity has a tab for the drivers and xOS services, as the Task
@@ -2646,6 +2655,9 @@ xOS ships with these programs. They live in `/Programs` like any other:
   P before the password.
 - Resources does the parking for Hibernate, and for a window's Park
   button.
+
+### Locking
+
 - Lock covers the screen and asks for the person's password before
   showing it again. xOS locks by itself after a time the person sets in
   Settings.
@@ -3061,7 +3073,7 @@ xOS ships with these programs. They live in `/Programs` like any other:
   EFI/BOOT/BOOTX64.EFI
   ```
 
-### Repair
+## Repair
 
 - When xOS fails to start twice in a row after a person has signed in at
   Starter, a small repair service, Repair, starts in its place. One

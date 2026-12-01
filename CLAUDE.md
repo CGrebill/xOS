@@ -107,9 +107,12 @@ types a word to confirm. Leave that word for the owner to type. `cargo
 prepare-usb fault` puts a test file on the drive as well, which has the
 kernel count for five seconds and then cause a fault on purpose. `cargo
 prepare-usb programs` puts three programs on the drive: two that share the
-processor and one that crashes. `cargo prepare-usb connections` puts the
-programs of stage 4 on the drive: Talker and Listener exchange messages,
-an Outsider cannot reach them, and then the connection is removed.
+processor and one that crashes. Three more words put programs of stage 4
+on the drive. With `connections`, Talker and Listener exchange messages,
+an Outsider cannot reach them, and then the connection is removed. With
+`revoking`, a program is sending on nine threads as its connection is cut.
+With `lending`, a program lends memory to a service, and another is
+stopped for changing what it lent.
 
 In QEMU run with no window, the firmware only gets as far as starting xOS
 while something is looking at the screen. `cargo test-xos` looks ten times

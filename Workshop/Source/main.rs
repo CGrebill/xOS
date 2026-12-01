@@ -171,6 +171,28 @@ const TALKING: [Listed; 5] = {
     ]
 };
 
+/// The programs that show a cut coming while a program is sending: the two
+/// stand-ins, the service, and a program that sends on nine threads.
+/// Access's stand-in connects the two, and three seconds later removes the
+/// connection.
+const REVOKING: [Listed; 4] = {
+    let [supervisor, access] = Listed::stand_ins("revokes");
+    [supervisor, access, Listed::waiting("Listener", 3, "listener"), Listed::waiting("Revoked", 3, "revoked")]
+};
+
+/// The programs that show memory being lent: the two stand-ins, the
+/// service, a program that lends and one that changes what it lent.
+const LENDING: [Listed; 5] = {
+    let [supervisor, access] = Listed::stand_ins("lends");
+    [
+        supervisor,
+        access,
+        Listed::waiting("Listener", 3, "listener"),
+        Listed::waiting("Lender", 3, "lender"),
+        Listed::waiting("Meddler", 3, "meddler"),
+    ]
+};
+
 /// What the kernel says of a program it stopped for reaching for memory
 /// that is not there.
 const REACHED_FOR_NOTHING: &str = "It reached for memory that is not there (page fault).";
@@ -316,7 +338,13 @@ To have the USB drive show something more, name it:
                                   share the processor, and one that crashes
     cargo prepare-usb connections Talker and Listener exchange messages, an
                                   Outsider cannot reach them, and then the
-                                  connection is removed";
+                                  connection is removed
+    cargo prepare-usb revoking    Revoked is sending on nine threads as its
+                                  connection is cut, and goes on running;
+                                  Listener reads what it had
+    cargo prepare-usb lending     Lender lends memory to Listener and cannot
+                                  change it until Listener has finished;
+                                  Meddler tries, and is stopped";
 
 fn main() -> ExitCode {
     let mut words = env::args().skip(1);
@@ -335,6 +363,12 @@ fn main() -> ExitCode {
         }
         (Some("prepare-usb"), Some(what)) if what.eq_ignore_ascii_case("connections") => {
             build().and_then(|()| prepare_usb(Showing::Connections))
+        }
+        (Some("prepare-usb"), Some(what)) if what.eq_ignore_ascii_case("revoking") => {
+            build().and_then(|()| prepare_usb(Showing::Revoking))
+        }
+        (Some("prepare-usb"), Some(what)) if what.eq_ignore_ascii_case("lending") => {
+            build().and_then(|()| prepare_usb(Showing::Lending))
         }
         _ => Err(USAGE.to_string()),
     });
@@ -495,6 +529,10 @@ enum Showing {
     Programs,
     /// The programs that show what stage 4 has to first.
     Connections,
+    /// The programs that show a cut coming while a program is sending.
+    Revoking,
+    /// The programs that show memory being lent.
+    Lending,
 }
 
 /// Puts xOS on the USB drive that is plugged in, set up to show one thing.
@@ -515,8 +553,13 @@ fn prepare_usb(showing: Showing) -> Result<(), String> {
             wanted.push(FIRST_PROGRAMS_ON_DRIVE);
             not_wanted.push(TEST_ON_DRIVE);
         }
-        Showing::Connections => {
-            put_listed_on_drive(Some(&TALKING))?;
+        Showing::Connections | Showing::Revoking | Showing::Lending => {
+            let programs: &[Listed] = match showing {
+                Showing::Connections => &TALKING,
+                Showing::Revoking => &REVOKING,
+                _ => &LENDING,
+            };
+            put_listed_on_drive(Some(programs))?;
             wanted.push(FIRST_PROGRAMS_ON_DRIVE);
             not_wanted.push(TEST_ON_DRIVE);
         }
@@ -530,6 +573,8 @@ fn prepare_usb(showing: Showing) -> Result<(), String> {
         Showing::Fault => println!("Started from the drive, the cores count for five seconds, and then the kernel causes a fault on purpose."),
         Showing::Programs => println!("Started from the drive, the kernel runs three programs: two that share the processor, and one that crashes."),
         Showing::Connections => println!("Started from the drive, Talker and Listener exchange messages, an Outsider cannot reach them, and four seconds later the connection is removed."),
+        Showing::Revoking => println!("Started from the drive, Revoked is sending on nine threads as its connection is cut, three seconds in, and goes on running; Listener reads what it had."),
+        Showing::Lending => println!("Started from the drive, Lender lends memory to Listener and cannot change it until Listener has finished; Meddler tries, and is stopped."),
     }
     Ok(())
 }
@@ -1014,12 +1059,11 @@ fn talking() -> Result<(), String> {
 /// reached it was in order, nothing reached it after it had been told of
 /// the cut, and it could still read what was in the queue.
 fn revoking() -> Result<(), String> {
-    let [supervisor, access] = Listed::stand_ins("revokes");
     listed_test_for(
         Duration::from_secs(3),
         "a program sending as its connection is cut is refused and goes on, and the service reads what it had.",
         "Listener ended, and Revoked still running with nine threads and no connection",
-        &[supervisor, access, Listed::waiting("Listener", 3, "listener"), Listed::waiting("Revoked", 3, "revoked")],
+        &REVOKING,
         |lines| {
             stand_ins_are_well(&lines[..2])
                 && matches!(&lines[2..], [Line::Ended, Line::Running(_, 9, revoked)] if revoked.connections == 0)
@@ -1078,18 +1122,11 @@ fn not_reading() -> Result<(), String> {
 /// time after its connection was cut. Listener ends only if every piece it
 /// was lent read the same twice, the last of them after Lender had ended.
 fn lending() -> Result<(), String> {
-    let [supervisor, access] = Listed::stand_ins("lends");
     listed_test_for(
         Duration::from_millis(1500),
         "what a program lent cannot be changed until the service has finished, even if the program ends first.",
         "Listener and Lender ended, and Meddler stopped for changing memory that may only be read",
-        &[
-            supervisor,
-            access,
-            Listed::waiting("Listener", 3, "listener"),
-            Listed::waiting("Lender", 3, "lender"),
-            Listed::waiting("Meddler", 3, "meddler"),
-        ],
+        &LENDING,
         |lines| {
             stand_ins_are_well(&lines[..2])
                 && matches!(&lines[2..], [Line::Ended, Line::Ended, Line::Stopped(reason)]

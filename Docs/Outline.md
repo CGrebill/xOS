@@ -3645,8 +3645,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - `cargo build-xos` builds the kernel and Starter, and lays out
   `Build/Drive` with no test and no programs. The library and the test
   programs are built only when programs are wanted, which is by `cargo
-  test-xos`, `cargo prepare-usb programs` and `cargo prepare-usb
-  connections`.
+  test-xos` and by `cargo prepare-usb` followed by `programs`,
+  `connections`, `revoking` or `lending`.
 - `cargo start-xos` starts xOS with no programs and no test, so what shows
   is the cores counting.
 - QEMU is started as a UEFI computer with four cores, two gigabytes of
@@ -3680,15 +3680,18 @@ xOS ships with these programs. They live in `/Programs` like any other:
   empty.
 - `cargo prepare-usb` has Windows do its work, so it runs only where the
   Workshop is inside WSL on Windows.
-- `cargo prepare-usb` can be followed by `fault`, `programs` or
-  `connections`. With `fault`, the USB drive holds the test file, and the
-  kernel started from it counts and then causes a fault on purpose. With
-  `programs`, it holds the First Programs file, with two programs that
-  share the processor and one that crashes. With `connections`, it holds
-  the First Programs file with the programs of stage 4: Talker and
-  Listener exchange messages, an Outsider cannot reach them, and then the
-  connection is removed. With none of them, both files are taken off the
-  drive.
+- `cargo prepare-usb` can be followed by `fault`, `programs`,
+  `connections`, `revoking` or `lending`. With `fault`, the USB drive
+  holds the test file, and the kernel started from it counts and then
+  causes a fault on purpose. With any of the others it holds the First
+  Programs file. With none of them, both files are taken off the drive.
+- With `programs`, two programs share the processor and one crashes.
+- With `connections`, Talker and Listener exchange messages, an Outsider
+  cannot reach them, and then the connection is removed.
+- With `revoking`, Revoked is sending on nine threads as its connection is
+  cut, and goes on running, and Listener reads what it had.
+- With `lending`, Lender lends memory to Listener and cannot change it
+  until Listener has finished, and Meddler tries to and is stopped.
 
 #### The tests
 

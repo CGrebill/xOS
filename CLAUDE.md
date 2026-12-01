@@ -51,7 +51,7 @@ started from a USB drive:
   by level, and stops a program that faults without harm to the rest.
 - Stage 4, connections. Two programs exchange messages where the kernel
   has connected them and nowhere else, a revoke cuts the connection at
-  once, a program lends a service memory that it cannot then change, and
+  once, a program lends a system service memory that it cannot then change, and
   a program is given more memory as it runs.
 
 The work continues at stage 5. A stage is not finished until the owner has
@@ -115,7 +115,7 @@ processor and one that crashes. Three more words put programs of stage 4
 on the drive. With `connections`, Talker and Listener exchange messages,
 an Outsider cannot reach them, and then the connection is removed. With
 `revoking`, a program is sending on nine threads as its connection is cut.
-With `lending`, a program lends memory to a service, and another is
+With `lending`, a program lends memory to a system service, and another is
 stopped for changing what it lent.
 
 In QEMU run with no window, the firmware only gets as far as starting xOS

@@ -17,7 +17,7 @@ today, which the owner has not yet confirmed or changed.
 - [Hardware](#hardware)
 - [Starter](#starter)
 - [Kernel](#kernel)
-- [Drivers and services](#drivers-and-services)
+- [Drivers and system services](#drivers-and-system-services)
 - [Access control and message passing](#access-control-and-message-passing)
 - [Date and time](#date-and-time)
 - [Memory](#memory)
@@ -87,8 +87,8 @@ settled before that stage begins.
   program's file. How many programs is asked in stage 5.
 - What a program's number is. As first built it is the program's place in
   the First Programs file, counted from 1, which is also its line on the
-  screen. In a named service's call, a number of 0 stands for the program
-  that asks.
+  screen. In a named system service's call, a number of 0 stands for the
+  program that asks.
 - How soon a program ended at Supervisor's word is gone. As first built
   its threads that are on no core end at once, and each that is on a core
   ends when that core next comes to the kernel, a hundredth of a second
@@ -128,7 +128,7 @@ settled before that stage begins.
   on a protection it offers. As first built it is "The processor would not
   switch on a protection it offers."
 
-## Drivers and services
+## Drivers and system services
 
 - Whether one USB driver serves both the keyboard and storage.
 - The names and places of the helpers of Updates and of Search.
@@ -147,15 +147,15 @@ settled before that stage begins.
 - How many pieces can be lent through one connection at a time, and how
   large a piece can be. As first built they are 16 pieces, of 16 megabytes
   each at most.
-- How a piece is numbered, and how the service finds it. As first built a
-  piece's number is from 1 to 16, and is not used again until the program
-  has been told the piece was released. The service's library notes each
-  piece as the kernel tells of it, and the service asks its library where
-  the piece a message names is. How long a piece is comes from the kernel
-  and never from the message. Only the thread that takes a program's news
-  may ask.
+- How a piece is numbered, and how the system service finds it. As first
+  built a piece's number is from 1 to 16, and is not used again until the
+  program has been told the piece was released. The system service's
+  library notes each piece as the kernel tells of it, and the system
+  service asks its library where the piece a message names is. How long a
+  piece is comes from the kernel and never from the message. Only the
+  thread that takes a program's news may ask.
 - What becomes of what is lent when a connection is cut or a side goes. As
-  first built a cut releases nothing. A service that leaves a connection
+  first built a cut releases nothing. A system service that leaves a connection
   that was cut, or ends, releases every piece of it. A program's side that
   has pieces lent keeps its place in a connection that was cut until it
   has been told every piece was released.
@@ -166,9 +166,9 @@ settled before that stage begins.
 - What is done with a connection whose bookkeeping makes no sense. As
   first built the library treats it as broken, and nothing more is sent
   on it or taken from it.
-- What the library offers for messages beyond the four things the owner
-  was shown. As first built there are four more: a service's side can
-  leave a connection that was cut, a program can lend memory, and a
+- What the library offers for messages beyond the four things the owner was
+  shown. As first built there are four more: a system service's side can
+  leave a connection that was cut, a program can lend memory, and a system
   service's side can find a piece it was lent and release it. In the code
   they are `leave`, `lend`, `lent` and `release`, and the news of a piece
   released is `Released`.
@@ -194,9 +194,9 @@ settled before that stage begins.
 - How much the versions of one file may hold.
 - What is done with a backup that is restored in an older form than
   xOS now reads.
-- What type xOS's other files have: a service's settings, Access's
+- What type xOS's other files have: a system service's settings, Access's
   records, Logging's records, the Recovery file and the recovery key.
-- The name of the file of settings that Settings writes in a service's
+- The name of the file of settings that Settings writes in a system service's
   folder.
 - Which subtypes each of the seven ordinary types holds.
 - How much of the drive xOS reserves for itself, and what limit a
@@ -218,7 +218,7 @@ settled before that stage begins.
 - Showing the screen to a program. It has no way yet.
 - The format of a program file.
 - What an `Info` folder contains and how it is written, for a program,
-  for a driver and for a service.
+  for a driver and for a system service.
 
 ### The executable file and the library
 
@@ -282,7 +282,7 @@ settled before that stage begins.
 - How the Debugger pauses a program and looks inside it, and what small
   addition to the kernel that needs.
 - The name of the switch in Settings that lets the Debugger be pointed
-  at one of xOS's own services or drivers.
+  at a system service or a driver.
 
 ## Repair
 

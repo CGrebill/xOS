@@ -38,7 +38,7 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
  ------------------------------------------------------------------
   Kernel      processor time, memory, connections between programs,
               interrupts, timers and the time, starting and ending
-              programs, telling xOS's own services what only it can
+              programs, telling the system services what only it can
               know, the keys to the drive, the last-resort screen
  ------------------------------------------------------------------
   Hardware    an x86-64-v3 processor with a fence for its devices,
@@ -46,17 +46,16 @@ much has been built is recorded in [BuildPlan.md](BuildPlan.md).
 ```
 
 Only the kernel runs with the full power of the processor. Everything
-above it, drivers and services included, is an ordinary program. One of
+above it, drivers and system services included, is an ordinary program. One of
 them failing does not take the others down.
 
 One part is not in the picture because it is gone by the time the rest
 runs. Starter is what UEFI starts. It puts the kernel in memory and hands
 the computer to it.
 
-In this document, as in the outline, "service" on its own means an xOS
-service, one of xOS's own in `/System`. A background service is a
-different thing: a program with no window that belongs to another
-program, in `/Programs`.
+In this document, as in the outline, a system service is one of xOS's
+own, in `/System`. A background service is a different thing: a program
+with no window that belongs to another program, in `/Programs`.
 
 ## How a program reaches the kernel
 
@@ -69,7 +68,7 @@ own of the parts that do.
 
 That list is the only thing a program may rely on. Everything beneath it
 is xOS's own business and can change with any update: the kernel's calls,
-and the messages that pass between programs and services. This holds
+and the messages that pass between programs and system services. This holds
 because every program is one of xOS's own, or built with xOS's SDK, or
 running inside the compatibility program.
 
@@ -77,8 +76,8 @@ A program asks the kernel, through the library, for very little: to start
 and end threads, to end itself, to rest for a length of time, to be given
 more memory and to give it back, to rest until there is news of a
 connection, to have the other side of a connection look, and to lend a
-service memory. The rest of what a program does, it does by talking to a
-service.
+system service memory. The rest of what a program does, it does by talking to a
+system service.
 
 The library has exactly one instruction that asks the kernel, and the
 kernel answers only a call made from that exact place. A program that
@@ -91,25 +90,25 @@ connects them only when a capability says it may.
 
 - A connection is a piece of memory that both sides share. One side writes
   a message into it and carries on. The kernel wakes the other side.
-- One side of a connection is the program's and the other the service's,
+- One side of a connection is the program's and the other the system service's,
   fixed when the connection is made.
 - Nothing waits. An answer is another message, coming back the same way.
 - The kernel does not look at the messages. Its part is to make the
   connection when a capability is given and to remove it when the
   capability is revoked.
-- A revoke takes the shared memory from the program at once, on every
-  core, and puts memory that leads nowhere in its place. The service keeps
+- A revoke takes the shared memory from the program at once, on every core,
+  and puts memory that leads nowhere in its place. The system service keeps
   its view until it lets go.
-- Something large is not copied. The program lends the service whole
-  pages of its memory, which the kernel freezes until the service has
+- Something large is not copied. The program lends the system service whole
+  pages of its memory, which the kernel freezes until the system service has
   finished with them.
 - So capabilities are enforced in two layers. The kernel decides who may
-  talk to whom. The service at the other end checks the detail, against
+  talk to whom. The system service at the other end checks the detail, against
   the list Access gave it: Filesystem checks which file, Network which
   site, Sound whether a program may play or record.
 - The kernel makes and removes connections, starts and ends programs, and
   is told which program is in use, only at the word of a short named set
-  of xOS's own services in `/System`: Supervisor, Access, Display,
+  of system services: Supervisor, Access, Display,
   Resources and Filesystem. Logging is on the list for one thing only, to
   empty the kernel's buffer of its own records. Any other program that
   asks is refused.
@@ -143,7 +142,7 @@ in `/System` or ships with xOS, not by anything a program can ask for:
   Converter can read drives in other formats, and Terminal can reach
   everything. The same goes for Activity, Backup, Logs and the Debugger.
   What marks a program as one of xOS's own is its signature.
-- A driver or a service is given what its `Info` folder lists, by
+- A driver or a system service is given what its `Info` folder lists, by
   Supervisor, when it is started.
 
 ## What each part does and does not do
@@ -189,7 +188,7 @@ Does not:
 Does:
 
 - Hands out processor time, by three levels and a share for each program,
-  and keeps track of whose work each service is doing.
+  and keeps track of whose work each system service is doing.
 - Is told by Supervisor which programs are parts of xOS, and which
   program a background service, or a program started by another, counts
   with.
@@ -200,12 +199,12 @@ Does:
 - Is told the exceptions by Resources.
 - Ends the program holding the most memory itself, as a last line of
   defence, when memory has run out completely and Resources has not
-  acted. It never ends a driver or an xOS service, and ends an exception
+  acted. It never ends a driver or a system service, and ends an exception
   only when nothing else is left.
 - Makes and removes connections, wakes whoever a message is for, and
-  freezes what a program hands over until the service has finished with
+  freezes what a program hands over until the system service has finished with
   it.
-- Freezes only what a service checks, and not the picture of a window.
+- Freezes only what a system service checks, and not the picture of a window.
 - Starts the first programs, starts and ends programs at Supervisor's word,
   and checks a program's file before using any of it.
 - Keeps the files of the first programs in memory, so that the driver for
@@ -215,7 +214,7 @@ Does:
   silent as well as when it stops.
 - Refuses a call that does not come through the library, and stops the
   program that made it. Stops a program that asks for what it does not
-  offer, or makes a named service's call and is not that service.
+  offer, or makes a named system service's call and is not that system service.
 - Gives a program more memory by the page, and takes it back.
 - Keeps news for each program of its connections, and rests a thread
   until there is some.
@@ -226,7 +225,7 @@ Does:
 - Powers the computer off and restarts it, at Supervisor's word, and
   writes to the firmware's small storage for Updates when Supervisor
   asks.
-- Tells xOS's own services what only it can know: when a program stops or
+- Tells the system services what only it can know: when a program stops or
   crashes, how much of the processor and of memory each has used, and
   when memory is running short.
 - Keeps its own records in a small buffer, which Logging empties.
@@ -245,14 +244,14 @@ Does not:
 - Look at messages, or copy them from one side to the other.
 - Freeze a program or copy its memory. It takes no part in parking.
 - Show notifications.
-- Obey a powerful request from anything but the named set of xOS's own
+- Obey a powerful request from anything but the named set of system
   services.
 
 ### Library
 
 Does:
 
-- Is the one way a program reaches the kernel and the services.
+- Is the one way a program reaches the kernel and the system services.
 - Lets a program describe its interface, ask for capabilities and
   exchange messages.
 - Draws the program's whole interface from that description, in the
@@ -281,11 +280,11 @@ Does:
 - Gives a program memory in pieces of any size, from a heap.
 - Lets a program wait for an answer without stopping, with a small
   scheduler inside each program.
-- Connects the program again to a driver or a service that crashed and
+- Connects the program again to a driver or a system service that crashed and
   has been restarted.
-- For a service, copies each small message out of the shared memory
-  before the service checks it, names the connection each piece of work
-  came from, and counts what the service holds for each program.
+- For a system service, copies each small message out of the shared memory
+  before the system service checks it, names the connection each piece of work
+  came from, and counts what the system service holds for each program.
 - Sends Logging what the program chooses to record, and whether the
   program came back from being parked as it was.
 
@@ -311,14 +310,14 @@ Does:
 
 Does:
 
-- Starts every driver, every service and every program after the first
+- Starts every driver, every system service and every program after the first
   few that the kernel starts, and has programs ended.
 - Checks what it loads from `/System/Data` against xOS's signature, as
   Starter does for the first parts. It checks a built-in program the same
   way each time it starts one, and a driver that did not ship with xOS
   against its author's signature, recorded at install.
 - Gives every program the six capabilities it starts with, a built-in
-  program the ones it ships with, and a driver or a service exactly the
+  program the ones it ships with, and a driver or a system service exactly the
   capabilities its `Info` folder lists.
 - Makes the connections the first parts need, before Access is running.
 - Matches each device to its driver, by the list of devices in the
@@ -339,18 +338,18 @@ Does:
 - Tells each program, on the connection it only receives on, how it last
   ended and that it is about to be ended.
 - Is told by the kernel when anything stops or crashes.
-- Asks each driver and service for a sign of life, and treats one that
+- Asks each driver and system service for a sign of life, and treats one that
   stays silent as one that crashed.
-- Restarts a driver or a service that crashes, an environment included,
+- Restarts a driver or a system service that crashes, an environment included,
   waiting a little longer each time.
-- Restarts a driver or a service that Resources finds over the limit on
+- Restarts a driver or a system service that Resources finds over the limit on
   memory its `Info` folder states.
 - Restarts Display when the one key combination that comes straight from
   the keyboard's driver is pressed.
 - Starts again a background service that starts at sign-in, when it has
   crashed.
-- Starts, stops or restarts a driver or a service when an administrator
-  asks in Activity or in the Terminal. It refuses to stop the services
+- Starts, stops or restarts a driver or a system service when an administrator
+  asks in Activity or in the Terminal. It refuses to stop the system services
   xOS cannot run without.
 - Is told when the kernel has ended a program itself, notifies the
   person, and remembers the program as parked.
@@ -370,11 +369,11 @@ Does:
   each person was signed in, and keeps the time last known.
 - Starts a separate copy of Filesystem for every drive but the system's,
   and not while the screen is locked. When the copy says a drive is in
-  another format, starts the service for that format and gives it the
+  another format, starts the system service for that format and gives it the
   drive.
-- Starts a helper when the service it belongs to asks, for one job.
-- Sends the notification when a driver or a service was restarted, itself
-  included, and when a program crashed.
+- Starts a helper when the system service it belongs to asks, for one job.
+- Sends the notification when a driver or a system service was restarted,
+  itself included, and when a program crashed.
 - Records that a program started, ended or crashed.
 - Carries out Restart, Shut Down and Sleep, and powers off after Hibernate,
   asking Resources to park and Accounts to lock in order: it stops
@@ -420,7 +419,7 @@ Does:
 - Has Display draw a privileged control when a program asks for one, so
   that the click on it is known to be the person's.
 - Keeps the record of who has been given what, inside each program's
-  folder, in folders closed to the program, and tells the service
+  folder, in folders closed to the program, and tells the system service
   concerned. What an administrator agreed to at install is sealed.
 - Records each capability given or refused, and keeps what each copy of
   a background service was given apart from the others.
@@ -461,12 +460,12 @@ Does:
   starts. Its record names the folder it was made for, so a copy of a
   program's folder counts as never approved.
 - Sends the notification when a person starts an unverified program.
-- Has connections made: between a program and a service, between a program
-  and its background services, between a tool and its starter for the run,
-  and between a program and one that extends it.
+- Has connections made: between a program and a system service, between a
+  program and its background services, between a tool and its starter for
+  the run, and between a program and one that extends it.
 - Connects Settings to the program it is open over, and tells a running
   program when one of its settings is changed.
-- Tells a service when Settings has changed its file of settings.
+- Tells a system service when Settings has changed its file of settings.
 - Tells every person at their next sign-in that the Debugger's switch has
   been on.
 - Keeps in its own sealed record a tool that an administrator adds to a
@@ -480,7 +479,7 @@ Does not:
   program already running. A tool's job and its answer pass on the tool's
   own connection.
 - Keep its list where a program could change it.
-- Check the detail within a connection. The service at the other end
+- Check the detail within a connection. The system service at the other end
   does.
 
 ### Filesystem
@@ -533,7 +532,7 @@ Does:
 - Reads every drive in xOS's format but the system's in a separate copy of
   itself, which Supervisor starts and which holds none of the system
   drive's keys. The copy tells what format a drive is in, and hands a drive
-  in another format to the service for it. A removable drive carries no
+  in another format to the system service for it. A removable drive carries no
   people. A drive that stays in the computer has a key of its own, which
   the first Filesystem keeps and hands to that drive's copy.
 - Writes which snapshot Starter starts from, and the lowest version of
@@ -547,7 +546,7 @@ Does:
   each program and of each background service, their folder in `Deleted`,
   and their folder inside `/System/State`.
 - Is given the keys to the drive by the kernel each time it starts, and is
-  the only service that holds them.
+  the only system service that holds them.
 - Locks everything that is a person's when they sign out, opens the next
   person's lock once Accounts has checked the password, and hands the
   kernel the key of the person signed in.
@@ -661,7 +660,7 @@ Does not:
 
 Each person chooses one of the two, and only the one chosen runs.
 Accounts holds the choice, and Supervisor starts it at sign-in and swaps
-it when the choice changes. Each is an xOS service, so Supervisor
+it when the choice changes. Each is a system service, so Supervisor
 restarts one that crashes, and the windows stay up meanwhile.
 
 ### Resources
@@ -672,8 +671,8 @@ Does:
   part uses and when memory is running short.
 - Is told by each driver how much its device is being used, and by
   Supervisor what is running.
-- Counts memory a service holds for a program as that program's, as each
-  service reports it.
+- Counts memory a system service holds for a program as that program's, as each
+  system service reports it.
 - Keeps the memory xOS reserves for itself.
 - Sets each program's limit on memory, and has the person asked once
   whether to raise it when a program meets it.
@@ -684,13 +683,13 @@ Does:
 - Chooses the program holding the most memory, counting a program, its
   background services and its tools as one, and has it ended. That is
   parking.
-- Leaves out drivers, services and any program listed as an exception.
+- Leaves out drivers, system services and any program listed as an exception.
 - Tells the kernel the exceptions.
 - Does the parking for Hibernate, for a window's Park button, for Activity
   and the Terminal, and for Updates before a restart. After Hibernate, and
   after an update, it asks Access to have what it parked started again.
 - Keeps the list of what to reopen after an update, as after Hibernate.
-- Notices a driver or a service that goes over its limit on memory, and
+- Notices a driver or a system service that goes over its limit on memory, and
   asks Supervisor to restart it.
 - Sends the notification when a program was parked, or memory is full.
 - Gives Activity its figures. Activity is the window onto Resources, as
@@ -771,7 +770,7 @@ Does:
   to create or remove a person's folders.
 - Refuses a name that xOS uses for a folder of its own, and a character
   in a password that the firmware may not pass on to Starter.
-- Answers whether a person is an administrator, for any service that has
+- Answers whether a person is an administrator, for any system service that has
   work only an administrator can ask for.
 - Holds each person's choice of environment, and tells Supervisor which to
   start at sign-in and when the choice changes.
@@ -799,7 +798,7 @@ Does:
   new key for the backup drive, when a person stops being an administrator
   and after a new password.
 - Refuses to remove the last administrator.
-- Tells the services who has signed in and out, and is told by Display
+- Tells the system services who has signed in and out, and is told by Display
   when the person is idle.
 - Locks before Sleep.
 - Does not lock by itself while a controller is in use, or while the
@@ -902,7 +901,7 @@ Does not:
 
 - Show a person anything they are not allowed to see.
 
-### Every driver and service
+### Every driver and system service
 
 Does:
 
@@ -943,17 +942,17 @@ the rest of xOS, all but the Browser, which is updated on its own.
   a file there counts as the person picking it. It shows what others have
   shared, the older versions of a file, and, to an administrator, the
   place named `All Users`. It shows `Deleted`, and brings a file back.
-- **Settings** shows and changes settings. It writes a service's settings
-  itself, in one file in that service's folder, and the service checks what
-  it reads. An action, such as a new password, goes through the service
-  that owns it. It shows each capability a program has been given, where
-  the person can keep it, revoke it or set it to expire. An administrator
-  makes a new recovery drive from it, or a second copy of one. It can be
-  opened over any program, on that program's page, and a program can show a
-  control that opens it at one named setting. A person clears their
-  `Deleted` from it, which is the only way to delete for good. An
-  administrator rolls xOS back from it, and tests the passphrase of a
-  recovery key.
+- **Settings** shows and changes settings. It writes a system service's
+  settings itself, in one file in that system service's folder, and the
+  system service checks what it reads. An action, such as a new password,
+  goes through the system service that owns it. It shows each capability a
+  program has been given, where the person can keep it, revoke it or set it
+  to expire. An administrator makes a new recovery drive from it, or a
+  second copy of one. It can be opened over any program, on that program's
+  page, and a program can show a control that opens it at one named
+  setting. A person clears their `Deleted` from it, which is the only way
+  to delete for good. An administrator rolls xOS back from it, and tests
+  the passphrase of a recovery key.
 - **Terminal** reaches everything but the folders only Access or Logging
   writes and the recovery key, and only administrators can use it. Its
   `Delete Item` sends a file to `Deleted`. It can start an installed tool
@@ -962,7 +961,7 @@ the rest of xOS, all but the Browser, which is updated on its own.
 - **Converter** turns an ending into a type and back, for files the person
   chooses and for files that arrive over the network. It is the only
   program that reaches a drive in another system's format, through the
-  service for that format.
+  system service for that format.
 - **Text Editor** edits plain text.
 - **Browser** is built on Blink. It blocks advertisements, and keeps each
   web page in a background service that holds almost nothing. It
@@ -973,7 +972,7 @@ the rest of xOS, all but the Browser, which is updated on its own.
   costs, how much each device is being used, and whether a program is
   verified. One tab lists every device and draws how much of each is in
   use as graphs over time, each drive included. It lists the drivers and
-  services, where an administrator can ask for one to be started, stopped
+  system services, where an administrator can ask for one to be started, stopped
   or restarted. It asks Resources to park a program and Supervisor to
   close one.
 - **Backup** asks Filesystem for a snapshot when a backup is made, and
@@ -988,8 +987,8 @@ the rest of xOS, all but the Browser, which is updated on its own.
   administrator's reach into what is theirs, and shows an administrator all
   of them. It can save a program's records as a file.
 - **Debugger** records every step of one program, or pauses it to look
-  inside. Only administrators can use it. It is pointed at one of xOS's
-  own services or drivers only while an administrator's switch allows
+  inside. Only administrators can use it. It is pointed at a system
+  service or a driver only while an administrator's switch allows
   it. Every person is told at their next sign-in that it has been on.
 - **IDE** comes after the stages of the build plan: one program for
   writing, building and trying programs for xOS.
@@ -1057,9 +1056,9 @@ Does not:
 
 Does:
 
-- Reads what a stranger made, for one of xOS's services: a fetched
+- Reads what a stranger made, for one of xOS's system services: a fetched
   program file for Updates, or the inside of a file for Search.
-- Is started by Supervisor when that service asks, for one job, and ends
+- Is started by Supervisor when that system service asks, for one job, and ends
   when the job is done.
 
 Does not:
@@ -1074,7 +1073,7 @@ Does not:
 | Program | Something a person uses, with a window | The person | While it is open | Its own capabilities |
 | Background service | Work that goes on with no window | Its program, sign-in, or a time it set | As long as the work lasts, and no longer than the program that opened it unless allowed at install | Its own, kept between runs |
 | Tool | One job done for another program | That program | One job | Its own capabilities, and what it is lent for the run |
-| Helper | Reading what a stranger made, for xOS | One of xOS's services | One job | Nothing |
+| Helper | Reading what a stranger made, for xOS | One of xOS's system services | One job | Nothing |
 
 A program that extends another runs as a background service of the
 program it extends. That program has it started, it ends with that
@@ -1092,7 +1091,7 @@ folder.
   checked against xOS's signature when it is started. The work is done
   in the same programs as on an installed xOS: Settings, Backup and the
   installer.
-- Repair is a small repair service built into xOS, and much smaller than
+- Repair is a small system service built into xOS, and much smaller than
   Recovery. It starts, from the snapshot taken before the last update or,
   once its forms are converted, from the current `/System`, when xOS has
   failed to start twice in a row, or when a key is held at Starter. It is
@@ -1103,7 +1102,7 @@ folder.
   USB drive. Recovery runs from memory and keeps nothing. The installer
   asks which drive to install on, for the first person's name and
   password, for the keyboard layout, and for a passphrase to lock the
-  recovery key with. Recovery's own services do the work: Filesystem
+  recovery key with. Recovery's own system services do the work: Filesystem
   lays out the drive and makes the key, Accounts makes the first person,
   and Updates puts xOS on the drive. Only the drive that is picked is
   written to, and the key goes on the USB drive the installer was started
@@ -1120,7 +1119,7 @@ What xOS does for every program, with nothing asked of the developer:
   draws the interface.
 - Does the mechanics of saving: when to write, writing safely, where the
   windows were, and handing the saved state back.
-- Connects a program again after a driver or a service has crashed.
+- Connects a program again after a driver or a system service has crashed.
 - Records that a program started, ended or crashed, each capability it
   was given or refused, and that it was installed, updated or removed.
 - Shows the window for picking a file, asks the first time a program
@@ -1239,7 +1238,7 @@ capabilities, which hold however the program was built.
    drive.
 5. The kernel starts those first programs and gives Filesystem the keys.
    xOS can now reach its own drive. From there on, starting things is
-   Supervisor's work: it starts every other service and driver from
+   Supervisor's work: it starts every other system service and driver from
    `/System/Data`. Drivers installed later it starts from `/Programs`.
    Everything else that runs at this point came from `/System`.
 6. That person's folder in `/Users` is unlocked.
@@ -1277,21 +1276,24 @@ capabilities, which hold however the program was built.
 
 ### Running out of memory
 
-1. Resources learns that memory has run out. 2. It chooses the program
-holding the most memory, even where that is the program in use. A program,
-its background services and any program it has started count as one. It
-leaves out drivers, services and any program the person has listed as an
-exception. 3. That program's saved state is already on the drive. The
-library wrote it five seconds after each change, and at once when the
-person switched away. It is in `/Programs/Example Program/State/User1/Saved
-State`, inside the one folder a program can always write to. 4. The program
-is ended, and its background services with it. Its memory is freed. The
-kernel does nothing it would not do for any program that ends. 5. The
-program's window closes. Display shows a notification that says what
-happened and offers to reopen it. 6. Reopening starts the program, and it
-picks up from what it saved. 7. If every program left is an exception,
-nothing is parked. The program asking for more memory is refused, and a
-notification says that memory is full and names the exceptions holding it.
+1. Resources learns that memory has run out.
+2. It chooses the program holding the most memory, even where that is the
+   program in use. A program, its background services and any program it
+   has started count as one. It leaves out drivers, system services and any
+   program the person has listed as an exception.
+3. That program's saved state is already on the drive. The library wrote it
+   five seconds after each change, and at once when the person switched
+   away. It is in `/Programs/Example Program/State/User1/Saved State`,
+   inside the one folder a program can always write to.
+4. The program is ended, and its background services with it. Its memory is
+   freed. The kernel does nothing it would not do for any program that
+   ends.
+5. The program's window closes. Display shows a notification that says what
+   happened and offers to reopen it.
+6. Reopening starts the program, and it picks up from what it saved.
+7. If every program left is an exception, nothing is parked. The program
+   asking for more memory is refused, and a notification says that memory
+   is full and names the exceptions holding it.
 
 ### A driver crashing
 

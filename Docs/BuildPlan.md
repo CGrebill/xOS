@@ -241,19 +241,19 @@ under [Kernel](Outline.md#kernel) and
 - A program being given more memory as it runs, and giving it back.
 - The processor's own protections against leaking memory from one
   program to another, switched on by the kernel.
-- The calls that only xOS's own named services may make, refused from
+- The calls that only xOS's own named system services may make, refused from
   any other program.
 - The kernel refusing a call that does not come through the library, with
   the tests in Trespass changed to match.
 - Connections: memory shared by two sides, made when a capability is given
   and removed when it is revoked. A revoke takes it from the program at
-  once, and the service keeps its view until it lets go.
-- The kernel freezing what a program hands over, until the service has
+  once, and the system service keeps its view until it lets go.
+- The kernel freezing what a program hands over, until the system service has
   finished with it.
 - Waking whoever a message is for.
 - A program that is sending as its capability is revoked given an
   ordinary error, and not stopped.
-- A service copying a small message before it checks it.
+- A system service copying a small message before it checks it.
 - The library's part in it: sending, receiving, and waiting for an answer
   without stopping. Holding a message when a connection is full, and
   sending it once there is room.
@@ -270,8 +270,8 @@ under [Kernel](Outline.md#kernel) and
 - The names of the new calls, and of what the library offers for messages.
 - The size of a connection, and how many a program may hold.
 - What a connection sets aside so that, in stage 5, the library can name
-  the connection a service's work came from and the kernel can tell who is
-  waiting on whom, without a call for every message.
+  the connection a system service's work came from and the kernel can tell
+  who is waiting on whom, without a call for every message.
 - What the screen shows, so that a message arriving or being refused
   can be seen in a test and on the real desktop.
 - What becomes of the three programs in Trespass that call the kernel
@@ -280,59 +280,60 @@ under [Kernel](Outline.md#kernel) and
   the tests added to `cargo test-xos`, and the word after `cargo
   prepare-usb` that puts them on a USB drive.
 - What the kernel does with a call that does not come through the library,
-  and with a named service's call made by another program: stop the program
-  or answer with a refusal, and the words for each.
+  and with a named system service's call made by another program: stop the
+  program or answer with a refusal, and the words for each.
 - What happens to a program that writes to what it handed over while it is
   frozen.
 - Whether QEMU's processor in the tests is given the protections, since the
   plainest model offers none.
-- How something large goes from a service to a program, as a file that is
-  read does: whose memory it is, and who frees it.
+- How something large goes from a system service to a program, as a file
+  that is read does: whose memory it is, and who frees it.
 - What happens to a program that never reads its answers.
 - What the kernel keeps for a capability beyond the connection it makes, if
   anything.
 - What counts as coming through the library: that the instruction that asks
   sits in the library's own memory, or more than that.
-- Which of the named services' calls are built here, and which wait for the
-  stage that builds their service.
+- Which of the named system services' calls are built here, and which wait
+  for the stage that builds their system service.
 - How a program hands over something large: which of its memory it may hand
-  over, and how the service says it has finished with it.
+  over, and how the system service says it has finished with it.
 - Whether a program is told when a thread it asked for was not started.
-- Whether the two ends of a connection differ: which end is the service's,
-  what only that end may do, and how the kernel knows it while the service
-  is a test program.
+- Whether the two ends of a connection differ: which end is the system
+  service's, what only that end may do, and how the kernel knows it while
+  the system service is a test program.
 - How a program names a connection it holds, and how it learns that one was
   made or removed.
 - Whether the library offers a program a heap here or only whole pages, and
   how much memory one program may be given.
-- Which named service may make each of the new calls.
+- Which named system service may make each of the new calls.
 
 **Done when.** Two programs exchange messages once given a capability, a
 third without one cannot reach either, and revoking the capability cuts the
 connection at once. A call that does not come through the library is
-refused. A program that is not one of the named services is refused their
-calls. What a program handed over cannot be changed until the service has
-finished with it. A message sent to a full connection is held and arrives
-later. A program is given more memory and gives it back. A program sending
-as its capability is revoked is given an error and goes on running, and the
-service still reads what it was reading.
+refused. A program that is not one of the named system services is refused
+their calls. What a program handed over cannot be changed until the system
+service has finished with it. A message sent to a full connection is held
+and arrives later. A program is given more memory and gives it back. A
+program sending as its capability is revoked is given an error and goes on
+running, and the system service still reads what it was reading.
 
 **Size.** Large.
 
-**Finished.** A connection is 64 kilobytes that a program and a service
-both see, made and removed by the kernel at the word of Access or of
-Supervisor. A revoke puts memory that leads nowhere in the program's place
-at once, on every core, and the service keeps its view until it leaves. A
-program lends a service whole pages of its memory, frozen until the
-service has finished with them. A program is given more memory by the
-page, and the library has a heap. The kernel answers only a call made from
-the library's one asking place, stops any other program that makes a named
-service's call, and switches on every protection the processor offers. A
-program can make eleven calls to the kernel, and the named services four
-more. The library sends, holds and receives messages, and a program waits
-for an answer in Rust's own way of waiting. Twenty-six tests run. The
-decisions are in the outline, under [Kernel](Outline.md#kernel),
-[Message passing](Outline.md#message-passing) and
+**Finished.** A connection is 64 kilobytes that a program and a system
+service both see, made and removed by the kernel at the word of Access or
+of Supervisor. A revoke puts memory that leads nowhere in the program's
+place at once, on every core, and the system service keeps its view until
+it leaves. A program lends a system service whole pages of its memory,
+frozen until the system service has finished with them. A program is given
+more memory by the page, and the library has a heap. The kernel answers
+only a call made from the library's one asking place, stops any other
+program that makes a named system service's call, and switches on every
+protection the processor offers. A program can make eleven calls to the
+kernel, and the named system services four more. The library sends, holds
+and receives messages, and a program waits for an answer in Rust's own way
+of waiting. Twenty-six tests run. The decisions are in the outline, under
+[Kernel](Outline.md#kernel), [Message passing](Outline.md#message-passing)
+and
 [The executable file and the library](Outline.md#the-executable-file-and-the-library).
 
 What was built differs from the plan in these ways:
@@ -351,7 +352,7 @@ What was built differs from the plan in these ways:
 - Starter gained two messages, and a second fault during a first now
   stops the kernel. Both came out of the sitting that confirmed what was
   marked "as first built".
-- A service giving something large to a program was decided here and is
+- A system service giving something large to a program was decided here and is
   built in stage 6. Handing over what is not frozen, as the picture of a
   window is not, is left to stage 7.
 - What was built without asking is in the open decisions, marked "as
@@ -364,17 +365,17 @@ keyboard.
 
 **Builds.**
 
-- Supervisor: starts drivers and services, gives each the capabilities its
-  `Info` lists, is told by the kernel of a crash, and restarts with a
-  growing wait.
-- Supervisor asking each driver and service for a sign of life, and
+- Supervisor: starts drivers and system services, gives each the
+  capabilities its `Info` lists, is told by the kernel of a crash, and
+  restarts with a growing wait.
+- Supervisor asking each driver and system service for a sign of life, and
   treating silence as a crash.
 - Supervisor telling the kernel which programs are parts of xOS.
 - A driver's `Info` listing the devices it runs, and Supervisor matching
   each device to its driver.
-- The library connecting a program again to a driver or a service that
+- The library connecting a program again to a driver or a system service that
   crashed and has been restarted.
-- The kernel telling xOS's own services what only it can know, and
+- The kernel telling the system services what only it can know, and
   restarting Supervisor when it stops or stays silent, waiting longer each
   time and giving up after ten tries.
 - The kernel keeping the files of the first programs in memory, so that
@@ -388,12 +389,12 @@ keyboard.
 - The kernel setting the fence for each device, so that a device can
   write only to the memory its driver has been given. xOS does not start
   without the fence. The Workshop starts QEMU with its own virtual fence.
-- A program that waits on a service lending its level to what is in its
+- A program that waits on a system service lending its level to what is in its
   way there.
-- Charging the work a service does to the program it is done for.
-- Logging: the service that collects and saves the records of what xOS
+- Charging the work a system service does to the program it is done for.
+- Logging: the system service that collects and saves the records of what xOS
   does. It is built here, as early as it can be, so that every driver and
-  service written afterwards records what it does from its first day.
+  system service written afterwards records what it does from its first day.
 - The kernel's small buffer for its own records, which Logging empties.
 - The kernel writing its last message to the firmware's small storage,
   and Starter handing it on at the next start, so that it reaches
@@ -409,7 +410,7 @@ desktop has, so these drivers are written once and serve both.
 
 **Decide first.**
 
-- What a driver's or a service's `Info` contains and how it is written,
+- What a driver's or a system service's `Info` contains and how it is written,
   and where an `Info` comes from before there is a filesystem.
 - Which of the first programs the kernel starts, and which Supervisor
   starts.
@@ -423,11 +424,11 @@ desktop has, so these drivers are written once and serve both.
 - How a result is seen before the Logs program exists.
 - Which part finds the computer's devices, for Supervisor to match to their
   drivers.
-- How many programs the kernel can run, now that drivers and services count
-  among them.
+- How many programs the kernel can run, now that drivers and system
+  services count among them.
 - What the kernel's lines show for a program that Supervisor starts.
-- The names of the calls added to the kernel here, and which named service
-  may make each.
+- The names of the calls added to the kernel here, and which named system
+  service may make each.
 - What the numbered form Starter hands over holds, and its first number.
 - What a record holds, how large the kernel's buffer is, and how many
   records Logging holds in memory.
@@ -452,10 +453,10 @@ read and written, and a driver stopped on purpose comes back by itself,
 with its stopping and its restart found in Logging's records. All of it is
 repeated on the real desktop, where the drive written to is the SATA SSD
 set aside for xOS and no other. Supervisor stopped on purpose is restarted
-by the kernel. A service's work for a program shows on that program's line.
-A driver that points its device at memory it was not given is blocked and
-restarted. A silent driver is restarted. The kernel's last message is found
-in Logging's records after a restart.
+by the kernel. A system service's work for a program shows on that
+program's line. A driver that points its device at memory it was not given
+is blocked and restarted. A silent driver is restarted. The kernel's last
+message is found in Logging's records after a restart.
 
 **Size.** Huge. USB alone is larger than everything built before it.
 
@@ -474,8 +475,8 @@ in Logging's records after a restart.
 - Snapshots, file versions kept to a limit, and instant copies.
 - Display Stand In, the small test program that tells the kernel which
   program is in use until there is a Display.
-- A service giving something large to a program, as decided in stage 4:
-  pages of the service's own become the program's.
+- A system service giving something large to a program, as decided in stage 4:
+  pages of the system service's own become the program's.
 - Starting xOS from its own drive, in place of the First Programs file
   from stage 3. Starter reads xOS's own filesystem and loads the kernel
   and the first programs from `/System` itself. The code that reads the
@@ -614,7 +615,7 @@ draws it.
 - The list that xOS's keyboard layouts and Starter's are made from.
 - How light is switched to dark, and a test program started and stopped,
   before Settings and the launcher exist.
-- The name of the file of settings in a service's folder.
+- The name of the file of settings in a system service's folder.
 - The short time for the last write, as a new installation has it.
 - The names and places of the stage's test programs under `Tests/`, the
   tests added to `cargo test-xos`, and the word after `cargo prepare-usb`.
@@ -681,8 +682,8 @@ for it.
   the notice of which program pasted.
 - Dragging a file from one window to another.
 - Supervisor telling Access when a program has ended, Accounts telling the
-  services who has signed in and out, and Display telling Accounts when the
-  person is idle.
+  system services who has signed in and out, and Display telling Accounts
+  when the person is idle.
 - Closing a program completely, and signing out, which closes all of the
   person's programs after their unfinished work has been saved.
 - The warning before signing out.
@@ -726,7 +727,7 @@ it has been picked. A second person cannot see the first one's files.
 
 **Builds.**
 
-- The two environments, Taskbar and Dock, each an xOS service apart from
+- The two environments, Taskbar and Dock, each a system service apart from
   Display, switchable without signing out.
 - The first person starting with Taskbar, and a later one with the
   environment of the administrator who added them.
@@ -734,7 +735,7 @@ it has been picked. A second person cannot see the first one's files.
   person's favourites.
 - The system tray. Background services show in it from stage 9c.
 - Notifications that dismiss themselves into the notification pane.
-- The notification each time a driver or a service is restarted, which
+- The notification each time a driver or a system service is restarted, which
   has had nowhere to show until now.
 - A notification on the locked screen showing only that it arrived.
 - The power menu, with Lock, Sign Out, Restart and Shut Down. Hibernate
@@ -808,8 +809,8 @@ in them.
 - Showing, revoking and expiring capabilities in the Settings program.
 - Every number and switch the outline says Settings can change, shown in
   Settings.
-- Settings writing a service's settings in one file in the service's
-  folder, and the service checking what it reads.
+- Settings writing a system service's settings in one file in the system
+  service's folder, and the system service checking what it reads.
 - Default programs for each file type, and asking where there is none.
 - A type put on a file only where the program's `Info` declares it, and
   asking the first time a program is to open a type.
@@ -966,7 +967,7 @@ network, in stage 13.
 - Where an administrator rolls a program back, and how the snapshot taken
   before a rollback is offered back.
 - What a driver installed later may list: only its devices and the one
-  service its kind serves, or more.
+  system service its kind serves, or more.
 - Whether a driver installed later is a driver in every way, never parked
   and at the first level, with its own `State`.
 - What the snapshot taken before a driver is installed is of.
@@ -1051,7 +1052,7 @@ nothing after the run.
 **Builds.**
 
 - Updating xOS itself the same way as a program, the built-in programs with
-  it, with Repair, the small repair service that starts from the snapshot
+  it, with Repair, the small system service that starts from the snapshot
   when xOS has failed to start twice in a row, and the note in the
   firmware's storage that counts failed starts. Repair's check that the
   person is an administrator comes with stage 12b, when signing in moves in
@@ -1105,13 +1106,13 @@ starts and rolls it back.
   memory has run out completely and Resources has not acted.
 - Resources asking programs to give back memory they can rebuild, and
   keeping the memory xOS reserves for itself.
-- Never parking a driver or an xOS service. Resources noticing one that
+- Never parking a driver or a system service. Resources noticing one that
   goes over the limit on memory its `Info` folder states, and Supervisor
   restarting it.
 - A window's Park button, which closes a program and keeps the person's
   place.
 - Activity, the window onto Resources, with its tabs for what is running,
-  for resources drawn as graphs, and for drivers and services. The
+  for resources drawn as graphs, and for drivers and system services. The
   resources tab lists every device, each drive with graphs of its own.
 - The notification, which says a program was parked and offers to reopen
   it.
@@ -1120,14 +1121,14 @@ starts and rolls it back.
 - Hibernate. Sleep depends on the hardware and comes with the rest of power
   management, in stage 17.
 - Each driver reporting to Resources how much its device is being used,
-  and each service counting what it holds for each program.
+  and each system service counting what it holds for each program.
 - Activity showing how much of the drive is held, and whether a program
   is verified.
 - Working out whether a program is verified, and the notification when
   an unverified program is started.
 - Parking for an update, and reopening after it.
 - The Terminal's `Park Program`, `Hibernate` and `Show Activity`.
-- Stop refused for the services xOS cannot run without.
+- Stop refused for the system services xOS cannot run without.
 - The locked screen's offer to sign out the person who locked it, with the
   password of the person asking, their programs parked.
 - A limit on memory for each program: a program refused at its limit, and
@@ -1163,17 +1164,18 @@ brings back everything that was open.
 
 **Builds.**
 
-- Search, an xOS service: opened with the Meta key and Space, drawn over
+- Search, a system service: opened with the Meta key and Space, drawn over
   the screen, covering programs, settings, and files by name, metadata
   and content. Reading inside a program's own format by the table the
   program gives in its `Info` folder.
 - The helper that reads inside files for Search.
 - Backups made once a day while the drive is connected, and a send that
   picks up where it stopped.
-- FAT Filesystem and exFAT Filesystem, the services that read and write
+- FAT Filesystem and exFAT Filesystem, the system services that read and write
   those formats, and NTFS Filesystem second, for reading only.
-- Converter: reaching drives in those formats through their services, and
-  giving files their type on the way in and an ending on the way out.
+- Converter: reaching drives in those formats through their system
+  services, and giving files their type on the way in and an ending on the
+  way out.
 - Backup: making a backup, which is a snapshot, of everything or of what
   is picked, and bringing things back from one. To another drive, all of
   it is copied the first time and after that only what has changed. Its
@@ -1184,8 +1186,8 @@ brings back everything that was open.
 - Removing a person from the backups.
 - A removable drive in xOS's own format read by a separate copy of
   Filesystem, and not while the screen is locked.
-- The switch in Settings that lets the Debugger be pointed at one of xOS's
-  own services or drivers, with every person told at their next sign-in
+- The switch in Settings that lets the Debugger be pointed at a system
+  service or a driver, with every person told at their next sign-in
   that it has been on.
 - Debugger: recording every step of one program, and pausing a program to
   look inside it. Only administrators can use it.
@@ -1462,7 +1464,7 @@ the computer's other drives are found exactly as they were.
 program without it cannot. On the real desktop, xOS joins the owner's
 wireless network and does the same.
 
-**Size.** Huge. The network service is large. The Wi-Fi driver is the
+**Size.** Huge. The network system service is large. The Wi-Fi driver is the
 huge part, and it is the first driver that cannot be tried in QEMU.
 
 ### Stage 14: sound
@@ -1492,7 +1494,7 @@ huge part, and it is the first driver that cannot be tried in QEMU.
 **Done when.** A program plays a sound in QEMU and on the real desktop,
 and a program without the capability cannot record.
 
-**Size.** Large. It is a service, a driver and two capabilities.
+**Size.** Large. It is a system service, a driver and two capabilities.
 
 ### Stage 15: the graphics card
 

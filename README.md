@@ -5,7 +5,7 @@ A modern operating system for a modern computer.
 xOS is an operating system designed from nothing, with no backwards
 compatibility. It is written in Rust, for computers with an x86-64-v3
 processor that are started by UEFI. Its kernel is a microkernel: the kernel
-is kept small, and drivers and services run outside it as ordinary
+is kept small, and drivers and system services run outside it as ordinary
 programs. It is one person's project, and the documents call that person
 the owner.
 
@@ -61,4 +61,4 @@ xOS is licensed under the GNU General Public License, version 3 only. See
 
 ## The design so far
 
-The owner has answered about 495 design questions, over about 27 hours.
+The owner has answered about 500 design questions, over about 27 hours.

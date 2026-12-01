@@ -6,6 +6,7 @@ members = [
     "Starter",
     "System/Kernel",
     "System/Library",
+    "Tests/Access Stand In",
     "Tests/Coming And Going",
     "Tests/Connections",
     "Tests/Crash",

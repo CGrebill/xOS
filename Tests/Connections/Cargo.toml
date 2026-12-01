@@ -32,3 +32,21 @@ name = "outsider"
 path = "Source/outsider.rs"
 test = false
 bench = false
+
+[[bin]]
+name = "talker"
+path = "Source/talker.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "flooder"
+path = "Source/flooder.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "slow_reader"
+path = "Source/slow_reader.rs"
+test = false
+bench = false

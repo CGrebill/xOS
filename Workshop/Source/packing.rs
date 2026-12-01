@@ -30,6 +30,7 @@ pub const THE_LIBRARY: u64 = first_programs::THE_LIBRARY;
 /// marks of the two that have stand-ins so far.
 pub const NO_PART: u64 = first_programs::NO_PART;
 pub const SUPERVISOR: u64 = first_programs::SUPERVISOR;
+pub const ACCESS: u64 = first_programs::ACCESS;
 
 /// One thing to go in the First Programs file: a program, or the library.
 pub struct Packed<'a> {

@@ -27,3 +27,9 @@ name = "joins_and_cuts"
 path = "Source/joins_and_cuts.rs"
 test = false
 bench = false
+
+[[bin]]
+name = "serves_access"
+path = "Source/serves_access.rs"
+test = false
+bench = false

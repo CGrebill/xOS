@@ -1,0 +1,36 @@
+[package]
+name = "access_stand_in"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+
+# What stands in for Access until there is one: one small program for each
+# test, each of which has programs started and connections made and removed
+# in an order of its own.
+
+[dependencies]
+xos = { path = "../../System/Library" }
+
+[[bin]]
+name = "joins"
+path = "Source/joins.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "revokes"
+path = "Source/revokes.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "floods"
+path = "Source/floods.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "joins_slow"
+path = "Source/joins_slow.rs"
+test = false
+bench = false

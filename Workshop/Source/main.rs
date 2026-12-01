@@ -94,12 +94,18 @@ const TRESPASS: &[&str] = &[
 ];
 
 /// The programs that are all built from the one package, `connections`.
-const CONNECTIONS: &[&str] = &["hoarder", "listener", "revoked", "outsider"];
+const CONNECTIONS: &[&str] =
+    &["hoarder", "listener", "revoked", "outsider", "talker", "flooder", "slow_reader"];
 
 /// The programs that are all built from the one package,
 /// `supervisor_stand_in`: one for each test that needs Supervisor's place
 /// taken.
-const SUPERVISOR_STAND_IN: &[&str] = &["starts_and_ends", "starts_again_at_once", "joins_and_cuts"];
+const SUPERVISOR_STAND_IN: &[&str] =
+    &["starts_and_ends", "starts_again_at_once", "joins_and_cuts", "serves_access"];
+
+/// The programs that are all built from the one package, `access_stand_in`:
+/// one for each test that needs Access's place taken.
+const ACCESS_STAND_IN: &[&str] = &["joins", "revokes", "floods", "joins_slow"];
 
 /// A program for the First Programs file, with everything the file says of
 /// it: besides its name, level and file, which of xOS's named services it
@@ -129,6 +135,18 @@ impl Listed {
     /// starts it.
     const fn supervisor_stand_in(file: &'static str) -> Self {
         Self { name: "Supervisor Stand In", level: 1, file, part: packing::SUPERVISOR, starts_at_once: true }
+    }
+
+    /// The stand-in for Access, by the file of the one a test wants. It is
+    /// a part of xOS too, and Supervisor's stand-in starts it.
+    const fn access_stand_in(file: &'static str) -> Self {
+        Self { name: "Access Stand In", level: 1, file, part: packing::ACCESS, starts_at_once: false }
+    }
+
+    /// The two stand-ins as they work together: Supervisor's serving
+    /// Access's, and Access's following the timetable of one test.
+    const fn stand_ins(access: &'static str) -> [Self; 2] {
+        [Self::supervisor_stand_in("serves_access"), Self::access_stand_in(access)]
     }
 }
 
@@ -419,6 +437,7 @@ fn put_listed_on_drive(programs: Option<&[Listed]>) -> Result<(), String> {
             file if TRESPASS.contains(&file) => "trespass",
             file if CONNECTIONS.contains(&file) => "connections",
             file if SUPERVISOR_STAND_IN.contains(&file) => "supervisor_stand_in",
+            file if ACCESS_STAND_IN.contains(&file) => "access_stand_in",
             file => file,
         };
         let part = Part { package, target: XOS, file: program.file };
@@ -514,6 +533,10 @@ fn test() -> Result<(), String> {
     starting_and_ending()?;
     starting_again_at_once()?;
     connecting()?;
+    talking()?;
+    revoking()?;
+    flooding()?;
+    not_reading()?;
     thread_limit()?;
     the_wall()?;
     vector_registers()?;
@@ -913,6 +936,110 @@ fn connecting() -> Result<(), String> {
                     && reason == "It asked about a connection it does not hold."
             }
             _ => false,
+        },
+    )
+}
+
+/// The lines of the two stand-ins, when both are running with the
+/// connection between them.
+fn stand_ins_are_well(lines: &[Line]) -> bool {
+    matches!(lines, [Line::Running(_, 1, supervisor), Line::Running(_, 1, access)]
+        if supervisor.connections == 1 && access.connections == 1)
+}
+
+/// Tests what stage 4 is done when it shows first: two programs exchange
+/// messages once given a capability, and a third without one cannot reach
+/// either. Talker asks Listener a thousand questions and ends only if every
+/// answer was right, and a question after the cut was refused. Listener
+/// ends once its one connection has been cut and left. Outsider is stopped.
+fn talking() -> Result<(), String> {
+    let mut both_were_connected = false;
+    let [supervisor, access] = Listed::stand_ins("joins");
+    listed_test_for(
+        Duration::from_millis(1500),
+        "two programs exchange messages once connected, and a third cannot reach either.",
+        "Talker and Listener ended, and Outsider stopped for using a connection it does not hold",
+        &[
+            supervisor,
+            access,
+            Listed::waiting("Listener", 3, "listener"),
+            Listed::waiting("Talker", 3, "talker"),
+            Listed::waiting("Outsider", 3, "outsider"),
+        ],
+        |lines| {
+            if !stand_ins_are_well(&lines[..2]) {
+                return false;
+            }
+            match &lines[2..] {
+                [Line::Running(_, 1, listener), Line::Running(_, 1, talker), _] => {
+                    both_were_connected |= listener.connections == 1 && talker.connections == 1;
+                    false
+                }
+                [Line::Ended, Line::Ended, Line::Stopped(reason)] => {
+                    both_were_connected && reason == "It asked about a connection it does not hold."
+                }
+                _ => false,
+            }
+        },
+    )
+}
+
+/// Tests a cut that comes while a program is sending. Revoked sends through
+/// the library and writes to the connection's memory on eight more threads.
+/// After the cut it is to be refused, as an ordinary error, and to go on
+/// running with no connection. Listener ends only if every message that
+/// reached it was in order, nothing reached it after it had been told of
+/// the cut, and it could still read what was in the queue.
+fn revoking() -> Result<(), String> {
+    let [supervisor, access] = Listed::stand_ins("revokes");
+    listed_test_for(
+        Duration::from_secs(3),
+        "a program sending as its connection is cut is refused and goes on, and the service reads what it had.",
+        "Listener ended, and Revoked still running with nine threads and no connection",
+        &[supervisor, access, Listed::waiting("Listener", 3, "listener"), Listed::waiting("Revoked", 3, "revoked")],
+        |lines| {
+            stand_ins_are_well(&lines[..2])
+                && matches!(&lines[2..], [Line::Ended, Line::Running(_, 9, revoked)] if revoked.connections == 0)
+        },
+    )
+}
+
+/// Tests that a message sent to a full connection is held and arrives
+/// later. Flooder sends three times what a queue holds while Listener
+/// rests, and ends only if Listener then counted every one. Listener checks
+/// they came in order, and ends when Flooder has.
+fn flooding() -> Result<(), String> {
+    let [supervisor, access] = Listed::stand_ins("floods");
+    listed_test_for(
+        Duration::from_millis(1500),
+        "messages sent to a full connection are held and arrive later.",
+        "Listener and Flooder ended",
+        &[supervisor, access, Listed::waiting("Listener", 3, "listener"), Listed::waiting("Flooder", 3, "flooder")],
+        |lines| stand_ins_are_well(&lines[..2]) && matches!(&lines[2..], [Line::Ended, Line::Ended]),
+    )
+}
+
+/// Tests that a program that never reads its answers slows only itself.
+/// Slow Reader asks Listener two thousand questions and reads nothing.
+/// Talker, connected to the same Listener a second later, is to have every
+/// one of its answers all the same.
+fn not_reading() -> Result<(), String> {
+    let [supervisor, access] = Listed::stand_ins("joins_slow");
+    listed_test_for(
+        Duration::from_millis(1500),
+        "a program that never reads its answers does not hold the service up for another.",
+        "Talker ended, with Listener and Slow Reader still running and connected, Slow Reader using nothing",
+        &[
+            supervisor,
+            access,
+            Listed::waiting("Listener", 3, "listener"),
+            Listed::waiting("Slow Reader", 3, "slow_reader"),
+            Listed::waiting("Talker", 3, "talker"),
+        ],
+        |lines| {
+            stand_ins_are_well(&lines[..2])
+                && matches!(&lines[2..], [Line::Running(_, 1, listener), Line::Running(0, 1, slow), Line::Ended]
+                    if listener.connections == 1 && slow.connections == 1)
         },
     )
 }

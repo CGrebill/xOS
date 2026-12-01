@@ -11,8 +11,9 @@ the owner.
 
 xOS is early. The kernel starts on a real computer, shares the cores
 among programs that run outside it, and stops a program that faults
-without harm to the rest. There is no desktop yet. Where the work stands,
-stage by stage, is in
+without harm to the rest. Two programs exchange messages where the kernel
+has connected them, and nowhere else. There is no desktop yet. Where the
+work stands, stage by stage, is in
 [the build plan](Docs/BuildPlan.md#where-the-work-stands).
 
 ## The documents

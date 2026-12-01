@@ -36,7 +36,7 @@ first.
 ## Where things stand
 
 The design is recorded in the outline, and what is not yet decided is in
-the open decisions. Four stages of the build plan are finished, each seen
+the open decisions. Five stages of the build plan are finished, each seen
 in QEMU and, from stage 1 on, seen by the owner on the real desktop,
 started from a USB drive:
 
@@ -49,8 +49,12 @@ started from a USB drive:
 - Stage 3, programs outside the kernel. The kernel runs the first programs
   with none of its own power, shares the cores among them by program and
   by level, and stops a program that faults without harm to the rest.
+- Stage 4, connections. Two programs exchange messages where the kernel
+  has connected them and nowhere else, a revoke cuts the connection at
+  once, a program lends a service memory that it cannot then change, and
+  a program is given more memory as it runs.
 
-The work continues at stage 4. A stage is not finished until the owner has
+The work continues at stage 5. A stage is not finished until the owner has
 seen it work on the real desktop as well as in QEMU. Until the owner
 reports that, do not call a stage finished.
 

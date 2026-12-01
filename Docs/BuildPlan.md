@@ -72,9 +72,9 @@ stages marked large are more than one large piece of work, and say so.
 
 ## Where the work stands
 
-Stages 0 to 3 are finished. Each was seen to work in QEMU and, from stage
+Stages 0 to 4 are finished. Each was seen to work in QEMU and, from stage
 1 on, on the owner's desktop started from a USB drive. The work continues
-at stage 4.
+at stage 5.
 
 Three decisions are not yet in the code. Stage 5 puts all three right.
 They are the first three items in [KnownIssues.md](KnownIssues.md).
@@ -85,8 +85,8 @@ They are the first three items in [KnownIssues.md](KnownIssues.md).
 | 1     | First light                        | Finished        |
 | 2     | The kernel's core                  | Finished        |
 | 3     | Programs outside the kernel        | Finished        |
-| 4     | Connections                        | Next            |
-| 5     | Supervisor and the first drivers   | Not begun       |
+| 4     | Connections                        | Finished        |
+| 5     | Supervisor and the first drivers   | Next            |
 | 6     | Filesystem                         | Not begun       |
 | 7     | Display and the interface          | Not begun       |
 | 8     | People, Access and the desktop     | Not begun       |
@@ -318,6 +318,44 @@ as its capability is revoked is given an error and goes on running, and the
 service still reads what it was reading.
 
 **Size.** Large.
+
+**Finished.** A connection is 64 kilobytes that a program and a service
+both see, made and removed by the kernel at the word of Access or of
+Supervisor. A revoke puts memory that leads nowhere in the program's place
+at once, on every core, and the service keeps its view until it leaves. A
+program lends a service whole pages of its memory, frozen until the
+service has finished with them. A program is given more memory by the
+page, and the library has a heap. The kernel answers only a call made from
+the library's one asking place, stops any other program that makes a named
+service's call, and switches on every protection the processor offers. A
+program can make eleven calls to the kernel, and the named services four
+more. The library sends, holds and receives messages, and a program waits
+for an answer in Rust's own way of waiting. Twenty-six tests run. The
+decisions are in the outline, under [Kernel](Outline.md#kernel),
+[Message passing](Outline.md#message-passing) and
+[The executable file and the library](Outline.md#the-executable-file-and-the-library).
+
+What was built differs from the plan in these ways:
+
+- Starting and ending programs at Supervisor's word were built here, and
+  not in stage 5. The owner chose that, so that a stand-in asks for a
+  program as the real Access will.
+- Two stand-ins take the places of Supervisor and Access, where the plan
+  spoke of one, and they are connected to each other. Messages therefore
+  had to work before a connection could be tested.
+- One core can nudge another. The plan did not name it. Without it, news
+  of a connection waited for a resting core to look again by itself.
+- The dead copy is two pages for each program, where one was decided, so
+  that nothing the program writes can wipe out the word that says the
+  connection has gone. It is in the open decisions.
+- Starter gained two messages, and a second fault during a first now
+  stops the kernel. Both came out of the sitting that confirmed what was
+  marked "as first built".
+- A service giving something large to a program was decided here and is
+  built in stage 6. Handing over what is not frozen, as the picture of a
+  window is not, is left to stage 7.
+- What was built without asking is in the open decisions, marked "as
+  first built".
 
 ### Stage 5: Supervisor and the first drivers
 

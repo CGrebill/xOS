@@ -266,7 +266,6 @@ settled before that stage begins.
 
 - How an environment and Display talk: how an environment learns which
   windows are open, and has its bars kept in front.
-- How Dock's menu bar and dock are drawn as islands.
 - The launcher's own mark on the taskbar.
 - The order of the launcher's list. The mockup shows it by name.
 - How a person makes a program a favourite, where the favourites are

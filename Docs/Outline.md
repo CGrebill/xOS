@@ -2795,6 +2795,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
   In Dock it sits at the right-hand end of the menu bar.
 - In Taskbar the taskbar is three islands: the launcher on the left, the
   programs in the centre and the system tray on the right.
+- In Dock the menu bar is three islands: the name and the menus of the
+  program in front on the left, the time and the date in the centre, and
+  the system tray on the right.
+- In Dock the dock is one island in the centre of the bottom edge, with
+  the launcher first and the programs after it.
 - Only the environment a person has chosen runs. Accounts holds the
   choice. Supervisor starts that environment when the person signs in,
   and swaps it when the choice is changed.
@@ -2835,9 +2840,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
 
 ![A mockup of the Taskbar environment](Pictures/Taskbar%20Mockup.png)
 
-The picture is a mockup, drawn to settle the look. It is not a picture of
-xOS running. Only what this outline says in words is decided. The
-wallpaper, the icons, the launcher's mark, the order of its list and
+![A mockup of the Dock environment](Pictures/Dock%20Mockup.png)
+
+The two pictures are mockups, drawn to settle the look. They are not
+pictures of xOS running. Only what this outline says in words is decided.
+The wallpaper, the icons, the launcher's mark, the order of its list and
 which programs are favourites are stand-ins.
 
 ### Launcher
@@ -2848,7 +2855,7 @@ which programs are favourites are stand-ins.
 - The environments and search find out what is installed in the same
   way, by scanning `/Programs`.
 - The launcher shows the programs as a list, each with its icon and its
-  name.
+  name. Each person can choose in Settings to have them shown as a grid.
 - The launcher is taller than it is wide, and stays one size. A list too
   long for it scrolls.
 - A person can make a program a favourite. The favourites are shown

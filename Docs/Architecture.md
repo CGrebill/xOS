@@ -74,8 +74,15 @@ because every program is one of xOS's own, or built with xOS's SDK, or
 running inside the compatibility program.
 
 A program asks the kernel, through the library, for very little: to start
-and end threads, to end itself, and to rest for a length of time. The
-rest of what a program does, it does by talking to a service.
+and end threads, to end itself, to rest for a length of time, to be given
+more memory and to give it back, to rest until there is news of a
+connection, to have the other side of a connection look, and to lend a
+service memory. The rest of what a program does, it does by talking to a
+service.
+
+The library has exactly one instruction that asks the kernel, and the
+kernel answers only a call made from that exact place. A program that
+calls from anywhere else is stopped.
 
 ## How the parts talk
 
@@ -84,10 +91,18 @@ connects them only when a capability says it may.
 
 - A connection is a piece of memory that both sides share. One side writes
   a message into it and carries on. The kernel wakes the other side.
+- One side of a connection is the program's and the other the service's,
+  fixed when the connection is made.
 - Nothing waits. An answer is another message, coming back the same way.
 - The kernel does not look at the messages. Its part is to make the
   connection when a capability is given and to remove it when the
   capability is revoked.
+- A revoke takes the shared memory from the program at once, on every
+  core, and puts memory that leads nowhere in its place. The service keeps
+  its view until it lets go.
+- Something large is not copied. The program lends the service whole
+  pages of its memory, which the kernel freezes until the service has
+  finished with them.
 - So capabilities are enforced in two layers. The kernel decides who may
   talk to whom. The service at the other end checks the detail, against
   the list Access gave it: Filesystem checks which file, Network which
@@ -198,8 +213,12 @@ Does:
   read.
 - Asks Supervisor for a sign of life, and restarts it when it stays
   silent as well as when it stops.
-- Refuses a call that does not come through the library, and stops a
-  program that asks for what it does not offer.
+- Refuses a call that does not come through the library, and stops the
+  program that made it. Stops a program that asks for what it does not
+  offer, or makes a named service's call and is not that service.
+- Gives a program more memory by the page, and takes it back.
+- Keeps news for each program of its connections, and rests a thread
+  until there is some.
 - Keeps a program's runnable code fixed, keeps memory from being writable
   and runnable at once, and switches on the processor's own protections
   against leaking memory from one program to another.
@@ -259,6 +278,9 @@ Does:
 - Tells a program the ending other systems use for a type.
 - Holds a message when a connection is full, and sends it once there is
   room.
+- Gives a program memory in pieces of any size, from a heap.
+- Lets a program wait for an answer without stopping, with a small
+  scheduler inside each program.
 - Connects the program again to a driver or a service that crashed and
   has been restarted.
 - For a service, copies each small message out of the shared memory
@@ -1148,7 +1170,7 @@ Behaving well:
 | ----------------------------------------------- | ----------------------------------------------------------- |
 | Answers the system promptly                     | It is recorded, and counts toward being verified.           |
 | Gives back memory it can rebuild when asked     | It is recorded, and counts toward being verified.           |
-| Runs only when needed                           | Activity shows what it uses, and the kernel holds what is not in use to one tenth. |
+| Runs only when needed                           | Activity shows what it uses, and the kernel holds what is not in use to one tenth while the program in use wants more than is left. |
 | Puts work with no window, or work that should hold less, in a background service | It is a separate program with its own capabilities. |
 
 What it keeps, and where:

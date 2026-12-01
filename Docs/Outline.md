@@ -263,12 +263,38 @@ What follows from it:
   come packed together in the First Programs file. Each thing in it has a
   name, of up to 64 characters, and a level. The library is marked by
   having no level.
+- Each thing in the First Programs file names which of xOS's named
+  services it is, if any: Supervisor, Access, Display, Resources,
+  Filesystem or Logging. The kernel gives a program the powers of the
+  service it is marked as. There is no path in the kernel that only tests
+  use.
+- Each thing in the First Programs file says for itself whether the kernel
+  starts it at once or it waits to be started.
 - A First Programs file that holds the library and no programs gives the
   kernel no programs to run, the same as no file.
 - Starter hands the kernel the name in the test file, and the First
   Programs file whole.
 - Starter also hands the kernel the screen, the list of memory that is
   free, and where the firmware's tables are.
+- The kernel's own file is in the form Rust's tools produce, called ELF,
+  which Starter reads. Only programs and the library are in xOS's own
+  form.
+- Starter hands on the first 32 characters of a test's name and drops the
+  rest without a word.
+- A kernel or a First Programs file that is there and cannot be read stops
+  Starter, with a message. A test file that cannot be read is taken as no
+  test.
+- When Starter cannot start xOS, it writes "xOS cannot start." and a
+  reason, in the firmware's own letters, leaves it up for ten seconds, and
+  then gives the computer back to the firmware. The reasons are worded as
+  they are in `Starter/Source/main.rs`.
+- Starter checks the processor before it uses anything x86-64-v3 adds. On
+  a processor that is not x86-64-v3 it says: "xOS cannot start. This
+  computer's processor is too old for xOS."
+- When Starter's own code fails, it says "xOS cannot start. The starting
+  piece failed.", where the firmware can still be reached.
+- When the firmware will not hand the computer over, Starter says so
+  through the firmware's own services.
 
 Once xOS has its own filesystem:
 
@@ -368,6 +394,16 @@ Once xOS has its own filesystem:
 - The kernel's definitions of the firmware's tables, called ACPI, are
   written new, from the ACPI specification. They are not taken from a
   library.
+- The kernel reads only the newer form of ACPI's tables, the one that has
+  existed for as long as x86-64-v3 processors have. On a computer that
+  offers only the older form it stops, with a message.
+- The kernel tells the time by one kind of clock, the one called HPET. On
+  a computer that has none it stops, with a message.
+- The kernel leaves alone the memory that UEFI's own services used, but
+  for one page: the page low in memory that the other cores are started in
+  may be one of them.
+- Until parking is built, the kernel stops, with a message, when the
+  computer has no memory left to hand out.
 
 ### Cores
 
@@ -375,6 +411,15 @@ Once xOS has its own filesystem:
   whose cores each run two things at once has, as xOS counts them, twice as
   many cores as its maker says.
 - Cores are numbered from 1.
+- The kernel can use 255 cores. Cores past that number are left unused,
+  without a word. On a computer whose firmware has set the interrupt
+  controller up in the way that more cores need, the kernel stops with a
+  message.
+- When one of the processor's cores does not start, the kernel stops and
+  says so.
+- One core can nudge another. A thread that becomes ready is given a
+  resting core at once, and news of a connection reaches a resting thread
+  at once.
 
 ### Sharing out processor time
 
@@ -395,6 +440,17 @@ Once xOS has its own filesystem:
 - When the program the person is using and everything else both want more
   than there is, everything else has one tenth of what the parts of xOS
   itself leave, shared equally, and the program in use has the rest.
+- The tenth is fixed in the kernel.
+- Programs at the same level share equally, at every level, and any number
+  of programs can be at any level.
+- A program that did not use its share is not owed it later, beyond one
+  second's worth. The same holds between the program in use and
+  everything else, counted in the program in use's time, so that
+  everything else is owed a ninth of a second's worth at most.
+- A thread runs for a hundredth of a second before the kernel looks again
+  at who should have the core.
+- The kernel's own work in moving a core from one thread to the next is
+  counted to the program that runs next.
 - The program the person is using means any program the person can see in
   front or can hear. A program that is playing sound is treated as in
   use, and silence does not count as sound. Sound tells Display which
@@ -415,14 +471,17 @@ Once xOS has its own filesystem:
   which the kernel tells.
 - Until there is a desktop to say which program is in use, the First
   Programs file says which level each program is at.
+- A stand-in is a test program that sits in the place of a part of xOS
+  that does not exist yet. It is named after what it stands in for,
+  followed by "Stand In".
 - Once that file is gone and until there is a Display, a small test
-  program, Stand In, sits in Display's place and tells the kernel which
-  program is in use. Supervisor starts it. It is temporary, and Display
-  takes its place:
+  program, Display Stand In, sits in Display's place and tells the kernel
+  which program is in use. Supervisor starts it. It is temporary, and
+  Display takes its place:
 
   ```
   Tests/
-      Stand In/    sits in Display's place until there is a Display
+      Display Stand In/    sits in Display's place until there is a Display
   ```
 
 ### Programs and the kernel
@@ -478,20 +537,66 @@ Once xOS has its own filesystem:
   - a proper shutdown leaves a mark. Where the mark is missing at the next
     startup, Logging records that xOS did not shut down properly the time
     before.
-- So far a program can make four calls to the kernel:
+- So far a program can make eleven calls to the kernel. The last of them
+  is for the service's side of a connection only:
 
   ```
-  Start Thread    starts another thread of the program
-  End Thread      ends the thread that asks
-  End Program     ends the whole program that asks
-  Wait            rests the thread that asks for a length of time
+  Start Thread        starts another thread of the program
+  End Thread          ends the thread that asks
+  End Program         ends the whole program that asks
+  Wait                rests the thread that asks for a length of time
+  Take Memory         gives the program more memory, by the page
+  Return Memory       gives memory back
+  Await News          rests the thread that asks until there is news of a
+                      connection
+  Signal Side         tells whoever is on the other side of a connection
+                      to look
+  Lend Memory         lends memory to the service on a connection, frozen
+                      until the service has finished with it
+  Leave Connection    finishes with a connection that was removed
+  Release Memory      says the service has finished with memory that was
+                      lent
   ```
+
+- So far the kernel answers four of the calls that only named services may
+  make. Every other waits for the stage that builds its service:
+
+  ```
+  Make Connection        Access, Supervisor
+  Remove Connection      Access, Supervisor
+  Start Program          Supervisor
+  End Another Program    Supervisor
+  ```
+
+- A program is told when a thread it asked for was not started.
+- A program is given more memory by the page. It asks for a number of
+  pages, the kernel chooses where they go and says where, and any stretch
+  can be given back, in any order.
+- A program may be given up to half of the computer's memory. That is a
+  first number.
+- Supervisor asks for a program to be started by the name the First
+  Programs file gives. The kernel gives back a number for the running
+  program, which the other named calls use.
+- A program that has ended or been stopped can be started again, on the
+  same line of the screen. Only one copy of each runs at a time. Asking
+  for one that is running is answered no.
+- A program that notices for itself that it cannot go on ends.
+- A First Programs file that is damaged, or holds a library or a program
+  that is damaged, or holds more programs than the kernel can run, stops
+  the kernel, with a message that says which. A file that holds two
+  libraries counts as damaged.
 
 - Programs have no call for writing on the screen. Until there is a
   desktop, the kernel itself reports what each program is given.
 - Nothing a program hands the kernel is trusted. A program that asks for
   something the kernel does not offer is stopped.
 - The kernel refuses a call that does not come through the library.
+- The library has exactly one instruction that asks the kernel, and the
+  kernel answers only a call made from that exact place. The library's
+  file tells the kernel where the place is.
+- A program that makes a call that does not come through the library is
+  stopped. So is a program that makes a named service's call and is not
+  that service.
 - A program's runnable code is fixed when it starts. The one exception is
   a program that holds the capability for making runnable code while it
   runs, as a browser engine and the compatibility program need.
@@ -504,9 +609,20 @@ Once xOS has its own filesystem:
 - Some processors can be made to leak memory from one program to
   another. The kernel switches on the protections the processor itself
   offers against that.
-- A fault in a program stops that program and nothing else. The one
-  exception is trouble that the hardware itself reports: that stops the
-  kernel, whatever was running.
+- It switches on all that the processor offers, wherever the processor
+  has them:
+  - the kernel can never run a program's memory;
+  - the kernel can never read or change a program's memory by accident;
+  - a program cannot ask where the kernel's own tables are;
+  - one program cannot steer the processor's guesses about what another,
+    or the kernel, will run next: on the same core, on the core's twin,
+    and across a change of program;
+  - the processor does not guess past a write it has not finished;
+  - the processor's small buffers are emptied on the way back to a
+    program.
+- A fault in a program stops that program and nothing else. There are two
+  exceptions: trouble that the hardware itself reports, and a second fault
+  during a first. Each stops the kernel, whatever was running.
 
 ### What the kernel writes on the screen
 
@@ -537,7 +653,7 @@ Display's, and the kernel writes on it only as a last resort.
   ```
 
 - A core whose line the screen has no room for is not shown. The last line
-  then says how many are not.
+  then says how many are not: "And 9 more cores."
 - When the kernel is handed programs to run, it writes a line for each
   under its first line, rewritten every second: how much of the whole
   processor the program had over the last second and how many threads it
@@ -550,12 +666,27 @@ Display's, and the kernel writes on it only as a last resort.
   Crash: stopped. It reached for memory that is not there (page fault).
   ```
 
+- A program's line also says how many connections the program holds and
+  how much memory it has. A program that has not yet been started says so.
+- A program that noticed for itself that it could not go on says "ended."
 - A program's line is the one that matches its place in the First Programs
   file, and the name on it is the name the file gives. A program that has
   ended or been stopped keeps its line.
+- Nothing is shown of a program whose line the screen has no room for, and
+  no line says how many are not shown.
+- For each kind of fault, and for each thing a program could wrongly ask
+  of the kernel when stage 3 was finished, what the kernel says of a
+  program it stopped is worded as it is in
+  `System/Kernel/Source/failure.rs` and `System/Kernel/Source/calls.rs`.
 - An interrupt that nothing asked for is turned away, and whatever was
   running goes on unharmed. Once one has arrived, the last line of the
-  screen says how many have.
+  screen says how many have: "Interrupts nobody asked for: 3".
+- When the last line of the screen is wanted twice over, by the count of
+  interrupts nobody asked for and by a program's line or the line that
+  says how many cores are not shown, whichever was written last stays.
+- The last-resort writer has letters for the 95 plain characters of
+  English and draws any other as a question mark. It keeps a word whole,
+  moving it to the next line when it does not fit.
 
 ### When the kernel fails
 
@@ -576,6 +707,10 @@ Display's, and the kernel writes on it only as a last resort.
 
 - A failure the kernel notices for itself is reported the same way, with
   the file and the line of the kernel's code as the place.
+- What the kernel says for each kind of fault, and for each failure it
+  noticed for itself when stage 3 was finished, is worded as it is in
+  `System/Kernel/Source/failure.rs` and beside each check the kernel makes
+  of itself.
 - Only the first failure is reported. After its message the kernel rests
   for good. Nothing restarts.
 - The kernel also writes its message to the small storage the firmware
@@ -980,6 +1115,59 @@ Programs that work together:
   the copying.
 - A program that is sending as its capability is revoked is given an
   ordinary error. It is not stopped.
+- A program waits for an answer without stopping in Rust's own way of
+  waiting, `async` and `.await`, with a small scheduler in the library
+  inside each program.
+- An ordinary message may be up to 4 kilobytes. Anything larger goes in a
+  piece of its own. That is a first number.
+- A connection is 64 kilobytes, holding a queue each way of about 32
+  kilobytes. A program may hold 64 connections. A named service may hold
+  one for every program the kernel can run. These are first numbers.
+- The first 256 bytes of every connection are bookkeeping: the form's
+  number, how far each queue has been written and read, whether each side
+  is resting and wants a nudge, how many questions are still waiting for
+  an answer, and spare room, so that stage 5 fills in what it needs
+  without the form changing.
+- For a capability the kernel keeps only who is joined: which program,
+  which service, and which side is the service's. The kernel tells the
+  service which program is on the other side. What the connection is for
+  stays with Access and the service.
+- The two ends of a connection differ. The service's side is fixed when
+  the connection is made. Only the service lets go after a revoke, and
+  only the service says it has finished with a piece that was handed
+  over.
+- The kernel keeps news for each program. Each connection a program holds
+  has a number the kernel gives it. A thread with nothing to do rests in
+  the kernel until there is news: a connection made, with who is on the
+  other side; a connection removed; or the other side saying it has
+  written something.
+- When a capability is revoked, the kernel puts a dead copy where the
+  shared memory was: memory of the program's own, leading nowhere. It
+  nudges every core running the program. A program caught halfway through
+  writing finishes into nothing, and the library then tells it the
+  connection has gone. Every message still waiting for an answer comes
+  back as an ordinary error.
+- A program can hand over whole pages of the memory it was given as it
+  ran, and nothing else: not its code, not a thread's stack, not the
+  library. The kernel gives the piece a number, the message carries the
+  number, and the service sees the piece but cannot change it. The service
+  says it has finished with one call, and the program can change the piece
+  again.
+- If the capability is revoked or the program ends first, the service
+  keeps its view of the piece until it has finished, as with the
+  connection itself.
+- A program that writes to what it handed over while it is frozen is
+  stopped, as for any attempt to change memory that may only be read.
+- Something large goes from a service to a program by the service giving
+  it away. The service puts the thing in pages of its own and gives them
+  to the program through the connection. From then on they are the
+  program's memory, counted against its limit, in a place the kernel
+  picks, and given back like any other. The service no longer has them. A
+  program at its limit is refused, and the service is told.
+- A service does not pick up a new question from a connection whose
+  answers have nowhere to go. The questions of a program that never reads
+  its answers pile up on its own side and in its own library. The library
+  does this for every service.
 - Each connection belongs to one program, so the kernel knows who is at
   the other end. Each time a service picks up a piece of work, it names
   the connection the work came from, and the kernel counts the service's
@@ -2284,7 +2472,24 @@ What parking cannot do:
   never change are the very same memory in every program. Each program has
   a copy of its own of the parts that do.
 - The library hands the program a list of what it offers. So far the list
-  is the four calls.
+  is: starting and ending threads, ending the program, waiting, taking
+  memory and giving it back, a heap, lending memory, the named services'
+  calls, and these for messages:
+
+  ```
+  Send Message    sends a message on a connection. If the connection is
+                  full the library holds it and sends it when there is
+                  room.
+  Ask             sends a question, and gives its answer back when it
+                  arrives, without stopping
+  Answer          answers a question (a service's side)
+  Next News       gives the next thing to arrive: a message, a connection
+                  made, or one removed
+  ```
+
+- The library gives a program memory in pieces of any size, from a heap
+  whose code is written new. Programs use Rust's own growable lists and
+  text.
 - A program may rely only on what the library offers. Everything beneath
   the library is xOS's own business and can change with any update: the
   kernel's calls, and the messages that pass between programs and
@@ -2437,7 +2642,7 @@ How a program is held to these:
 - xOS does not judge whether a program runs only when it is needed. It
   shows it and limits it: Activity shows what each program uses while the
   person is not using it, and the kernel holds everything not in use to one
-  tenth of the processor.
+  tenth of the processor while the program in use wants more than is left.
 
 ### Software written for other systems
 
@@ -3339,9 +3544,13 @@ xOS ships with these programs. They live in `/Programs` like any other:
   outside `/System`, on the part of the drive that UEFI reads.
 - A folder is created when a stage first uses it. `System/Drivers`,
   `System/Services`, `Programs` and `SDK` do not exist yet.
-- A test program has a folder of its own in `Tests`. Trespass is the one
-  exception: it is one folder holding fifteen small programs, one for each
-  thing a program must not be able to do, or to harm the kernel by doing.
+- A test program has a folder of its own in `Tests`. Four folders are the
+  exception, each holding a small program for each part a test needs:
+  Trespass, with nineteen, one for each thing a program must not be able
+  to do, or to harm the kernel by doing; Connections; and the two
+  stand-ins of stage 4.
+- The picture of xOS's parts is the text drawing in the architecture
+  document.
 - Inside `Build`, the Workshop keeps two folders of its own: `Drive`, laid
   out as the drive xOS is started from, and `QEMU`, for QEMU's own files
   and the latest picture of its screen.
@@ -3404,7 +3613,11 @@ xOS ships with these programs. They live in `/Programs` like any other:
   UEFI.
 - The library is one package with two halves: the library itself, and the
   small part built into each program that finds it.
-- xOS uses no Rust library written by someone else so far.
+- xOS uses no Rust library written by someone else so far, beyond `alloc`.
+  The Rust project makes `alloc`, and it comes with the compiler, as the
+  core library does. It provides growable lists and text on top of
+  whatever hands out memory. Its licence is MIT or Apache 2.0.
+- Every part is built in the form meant for finding mistakes.
 - Building and testing need Rust, installed with rustup, and QEMU with its
   UEFI firmware, which on Ubuntu are the packages `qemu-system-x86` and
   `ovmf`.
@@ -3432,15 +3645,19 @@ xOS ships with these programs. They live in `/Programs` like any other:
 - `cargo build-xos` builds the kernel and Starter, and lays out
   `Build/Drive` with no test and no programs. The library and the test
   programs are built only when programs are wanted, which is by `cargo
-  test-xos` and `cargo prepare-usb programs`.
+  test-xos`, `cargo prepare-usb programs` and `cargo prepare-usb
+  connections`.
 - `cargo start-xos` starts xOS with no programs and no test, so what shows
   is the cores counting.
 - QEMU is started as a UEFI computer with four cores, two gigabytes of
   memory and a screen of 1920 by 1080. Its processor is the plainest QEMU
-  has, with exactly what x86-64-v3 adds and nothing newer, so that xOS
-  cannot come to lean on anything more. QEMU runs on the computer's own
-  processor where the computer allows it, and in software where it does
-  not. `Build/Drive` is shown to it as a USB drive.
+  has, with exactly what x86-64-v3 adds, so that xOS cannot come to lean
+  on anything more, and with the protections against leaking memory that
+  the computer's own processor offers. One test still runs on the plain
+  processor, to prove that the kernel starts where none is offered. QEMU
+  runs on the computer's own processor where the computer allows it, and
+  in software where it does not. `Build/Drive` is shown to it as a USB
+  drive.
 - From stage 5, QEMU is started with its own virtual fence for devices,
   since xOS does not start without one.
 
@@ -3463,63 +3680,128 @@ xOS ships with these programs. They live in `/Programs` like any other:
   empty.
 - `cargo prepare-usb` has Windows do its work, so it runs only where the
   Workshop is inside WSL on Windows.
-- `cargo prepare-usb` can be followed by `fault` or `programs`. With
-  `fault`, the USB drive holds the test file, and the kernel started from
-  it counts and then causes a fault on purpose. With `programs`, it holds
-  the First Programs file, with two programs that share the processor and
-  one that crashes. With neither, both files are taken off the drive.
+- `cargo prepare-usb` can be followed by `fault`, `programs` or
+  `connections`. With `fault`, the USB drive holds the test file, and the
+  kernel started from it counts and then causes a fault on purpose. With
+  `programs`, it holds the First Programs file, with two programs that
+  share the processor and one that crashes. With `connections`, it holds
+  the First Programs file with the programs of stage 4: Talker and
+  Listener exchange messages, an Outsider cannot reach them, and then the
+  connection is removed. With none of them, both files are taken off the
+  drive.
 
 #### The tests
 
 - An automatic test learns what xOS said by looking at the screen. The
   Workshop takes a picture of QEMU's screen ten times a second and reads
   the letters off it, by matching them against the kernel's own letters.
-- `cargo test-xos` makes fifteen tests, starting QEMU afresh for each:
+- A test trusts what it reads off the screen only when two pictures in a
+  row, a moment apart, read the same, since a picture can catch the kernel
+  part-way through writing a letter or a line.
+- `cargo test-xos` makes twenty-six tests, starting QEMU afresh for each:
   1. the kernel starts and four cores count the seconds, in step with the
      clock;
   2. the same with one core;
-  3. handed the library and no programs, the cores count as they do with
+  3. the same on the plain processor, which offers none of the
+     protections;
+  4. handed the library and no programs, the cores count as they do with
      no programs at all;
-  4. the cores count, and then the kernel causes a fault on purpose and
+  5. the cores count, and then the kernel causes a fault on purpose and
      says what happened and where;
-  5. the cores count, and go on counting while the last of them is sent
+  6. the cores count, and go on counting while the last of them is sent
      interrupts nobody asked for, which the last line counts;
-  6. two programs share the processor equally though one has three times
+  7. two programs share the processor equally though one has three times
      the threads, and a third crashes without harm to them;
-  7. a program with one thread has one core, and the cores it cannot use
+  8. a program with one thread has one core, and the cores it cannot use
      go to a program that can;
-  8. the three levels: a part of xOS first, then nine tenths to the program
+  9. the three levels: a part of xOS first, then nine tenths to the program
      in use and one tenth to the rest;
-  9. the program in use, with one thread, keeps a whole core beside a busy
-     program;
-  10. a program not in use, with one thread, has its tenth beside a busy
+  10. the program in use, with one thread, keeps a whole core beside a busy
+      program;
+  11. a program not in use, with one thread, has its tenth beside a busy
       program in use;
-  11. a program waits for three seconds, using nothing, and then ends;
-  12. a program asks for threads until it is told one was not started, and
+  12. a program waits for three seconds, using nothing, and then ends;
+  13. a program starts a thread and waits for it to run, two thousand
+      times, and has ended within two and a half seconds: each thread is
+      picked up by a resting core at once;
+  14. a program is given a megabyte more and gives it back, uses the heap,
+      and is stopped for writing to memory it gave back;
+  15. a program waits to be started, is started, ended and started again,
+      at the word of Supervisor's stand-in;
+  16. a program just ended is not started again until its last thread has
+      gone, and the stand-in is stopped for handing the kernel a name that
+      is not in its own memory;
+  17. two programs are connected and a third is not, and a cut takes the
+      connection from the program at once, on every core;
+  18. two programs exchange messages once connected, and a third cannot
+      reach either;
+  19. a program sending as its connection is cut is refused and goes on,
+      and the service reads what it had;
+  20. messages sent to a full connection are held and arrive later;
+  21. a program that never reads its answers does not hold the service up
+      for another program;
+  22. what a program lent cannot be changed until the service has finished
+      with it, through a cut and after the program has ended;
+  23. a program asks for threads until it is told one was not started, and
       then ends;
-  13. ten programs each try something forbidden and are stopped, and seven
-      others beside them are left unharmed;
-  14. eight threads each keep a number of their own in the vector
+  24. thirteen programs each try something forbidden and are stopped, and
+      eight others beside them are left unharmed;
+  25. eight threads each keep a number of their own in the vector
       registers, beside a program that wants every core;
-  15. a program starts and ends threads without stopping, beside a program
+  26. a program starts and ends threads without stopping, beside a program
       that wants every core: it has no more than half of the processor,
       and the two have all of it between them.
 - The test programs are:
 
   ```
   Tests/
-      Coming And Going/    starts threads without stopping, each ending at once
-      Crash/               waits a second, then reaches for memory that is
-                           not there
-      Few Threads/         32 threads, each using all the time it is given
-      Many Threads/        100 threads, each using all the time it is given
-      One Thread/          one thread using all the time it is given
-      Thread Limit/        starts threads that only wait, until it is told
-                           one was not started, then ends
-      Trespass/            fifteen programs, one for each thing a program
-                           must not be able to do, or to harm the kernel by
-                           doing
-      Vectors/             eight threads, each checking for ever that its
-                           own number is still in the vector registers
-      Waiting/             waits three seconds, then ends
+      Access Stand In/        marked as Access; has connections made and
+                              removed
+      Coming And Going/       starts threads without stopping, each ending
+                              at once
+      Connections/            a small program for each part a test of
+                              memory or of connections needs
+      Crash/                  waits a second, then reaches for memory that
+                              is not there
+      Few Threads/            32 threads, each using all the time it is
+                              given
+      Many Threads/           100 threads, each using all the time it is
+                              given
+      One Thread/             one thread using all the time it is given
+      Relay/                  starts a thread and waits for it to run, two
+                              thousand times, and ends
+      Supervisor Stand In/    marked as Supervisor; starts and ends programs
+      Thread Limit/           starts threads that only wait, until it is
+                              told one was not started, then ends
+      Trespass/               nineteen programs, one for each thing a
+                              program must not be able to do, or to harm
+                              the kernel by doing
+      Vectors/                eight threads, each checking for ever that
+                              its own number is still in the vector
+                              registers
+      Waiting/                waits three seconds, then ends
   ```
+
+- The programs in `Tests/Connections` are:
+
+  ```
+  talker         asks, and checks answers
+  listener       answers what it is asked
+  outsider       holds no connection
+  flooder        sends faster than it is read
+  slow_reader    never reads its answers
+  revoked        is sending as it is revoked
+  lender         hands over memory
+  meddler        changes what it handed over
+  hoarder        takes memory, gives it back
+  ```
+
+- Each of the two stand-ins is one folder holding a small program for each
+  test. Supervisor Stand In is the one program the kernel starts at once.
+  It starts Access Stand In, has itself joined to it, and then serves it:
+  Access Stand In asks it, in a message, to start a program or end one,
+  and is answered with the program's number, as the real Access will ask
+  the real Supervisor. Access Stand In then has the connections made.
+- The three programs in Trespass that called the kernel directly go
+  through the library's one asking place with their bad values, so that
+  the kernel's own checks stay tested.

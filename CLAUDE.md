@@ -56,20 +56,18 @@ reports that, do not call a stage finished.
 
 Logging, tracing and debugging are first class in xOS. The Logging service
 is built in stage 5, so that everything written after it records what it
-does. The Logs program comes in stage 9 and the Debugger in stage 11.
+does. The Logs program comes in stage 9a and the Debugger in stage 11.
 
 Three decisions are ahead of the code. They are the first three items in
 the known issues.
 
-- The kernel is to refuse a call that does not come through the library.
-  As built it answers a call made from anywhere in a program's own
-  memory, and some of the tests in Trespass rely on that. Stage 4 puts it
-  right.
 - What Starter hands the kernel is to carry a number, and as built it
   carries none. Stage 5 puts that right.
-- The kernel is to switch on the processor's own protections against
-  leaking memory from one program to another, and as built it switches
-  on none. Stage 4 puts that right.
+- xOS is not to start on a computer that has no fence for devices, and as
+  built it does. Stage 5 puts that right.
+- The kernel is to leave its last message in the firmware's small
+  storage, and as built it writes on the screen only. Stage 5 puts that
+  right.
 
 Each stage lists what the owner has to decide before it starts; ask those
 questions first. A stage with no such list still has decisions in it: ask
@@ -109,7 +107,9 @@ types a word to confirm. Leave that word for the owner to type. `cargo
 prepare-usb fault` puts a test file on the drive as well, which has the
 kernel count for five seconds and then cause a fault on purpose. `cargo
 prepare-usb programs` puts three programs on the drive: two that share the
-processor and one that crashes.
+processor and one that crashes. `cargo prepare-usb connections` puts the
+programs of stage 4 on the drive: Talker and Listener exchange messages,
+an Outsider cannot reach them, and then the connection is removed.
 
 In QEMU run with no window, the firmware only gets as far as starting xOS
 while something is looking at the screen. `cargo test-xos` looks ten times
@@ -128,6 +128,11 @@ vector registers, and why has not been found. QEMU's fullest model in
 software (`-cpu max`) runs xOS, and every test of what xOS does passes on
 it, though the shares it measures are too uneven there for the tests that
 check them closely.
+
+QEMU's processor in the tests is given the protections against leaking
+memory that this computer's own processor has. On a computer whose
+processor cannot keep a program from asking where the kernel's tables are,
+the test of the wall fails, and that is not xOS failing.
 
 ## The rules
 
@@ -183,7 +188,9 @@ most:
   part's `Source` folder and the part's package name count as inside the
   code: `main.rs`, `text_editor`.
 - A terminal command is an action followed by the thing it acts on, and is
-  written in documents as `List Files`.
+  written in documents as `List Files`. The six power commands are the one
+  exception: `Lock`, `Sign Out`, `Sleep`, `Hibernate`, `Restart` and `Shut
+  Down` name no thing.
 - `README.md`, `LICENSE` and this file keep their capitals because the
   tools that look for them expect those names.
 

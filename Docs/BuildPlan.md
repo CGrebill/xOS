@@ -76,9 +76,8 @@ Stages 0 to 3 are finished. Each was seen to work in QEMU and, from stage
 1 on, on the owner's desktop started from a USB drive. The work continues
 at stage 4.
 
-Three decisions made after stage 3 was finished are not yet in the code.
-Stage 4 puts the first and the third right, and stage 5 the second. They
-are the first three items in [KnownIssues.md](KnownIssues.md).
+Three decisions are not yet in the code. Stage 5 puts all three right.
+They are the first three items in [KnownIssues.md](KnownIssues.md).
 
 | Stage | What it is                         | Where it stands |
 | ----- | ---------------------------------- | --------------- |
@@ -435,8 +434,10 @@ in Logging's records after a restart.
 - The hierarchy: `/System`, `/Programs`, `/Users`, `/Volumes` and
   `/Deleted`.
 - Snapshots, file versions kept to a limit, and instant copies.
-- Stand In, the small test program that tells the kernel which program
-  is in use until there is a Display.
+- Display Stand In, the small test program that tells the kernel which
+  program is in use until there is a Display.
+- A service giving something large to a program, as decided in stage 4:
+  pages of the service's own become the program's.
 - Starting xOS from its own drive, in place of the First Programs file
   from stage 3. Starter reads xOS's own filesystem and loads the kernel
   and the first programs from `/System` itself. The code that reads the
@@ -553,7 +554,8 @@ draws it.
 - Light and dark, and the accent colour.
 - The blank area for a program that draws for itself.
 - A program filling the screen only when the person acts to let it.
-- Display telling the kernel which program is in use, in Stand In's place.
+- Display telling the kernel which program is in use, in Display Stand
+  In's place.
 - Control, Alt and Delete going from the keyboard's driver straight to
   Supervisor, which restarts Display.
 - The Park button drawn on every frame. It does nothing until stage 10.

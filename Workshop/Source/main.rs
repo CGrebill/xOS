@@ -156,6 +156,21 @@ impl Listed {
 const PROGRAMS: &[Program] =
     &[("Few Threads", 3, "few_threads"), ("Many Threads", 3, "many_threads"), ("Crash", 3, "crash")];
 
+/// The programs that show what stage 4 has to first: the two stand-ins,
+/// then a program that asks, a service that answers, and a third program
+/// that is given no connection. Access's stand-in connects the first two,
+/// and four seconds later removes the connection.
+const TALKING: [Listed; 5] = {
+    let [supervisor, access] = Listed::stand_ins("joins");
+    [
+        supervisor,
+        access,
+        Listed::waiting("Listener", 3, "listener"),
+        Listed::waiting("Talker", 3, "talker"),
+        Listed::waiting("Outsider", 3, "outsider"),
+    ]
+};
+
 /// What the kernel says of a program it stopped for reaching for memory
 /// that is not there.
 const REACHED_FOR_NOTHING: &str = "It reached for memory that is not there (page fault).";
@@ -298,7 +313,10 @@ To have the USB drive show something more, name it:
     cargo prepare-usb fault       the cores count for five seconds, then
                                   the kernel causes a fault on purpose
     cargo prepare-usb programs    the kernel runs three programs: two that
-                                  share the processor, and one that crashes";
+                                  share the processor, and one that crashes
+    cargo prepare-usb connections Talker and Listener exchange messages, an
+                                  Outsider cannot reach them, and then the
+                                  connection is removed";
 
 fn main() -> ExitCode {
     let mut words = env::args().skip(1);
@@ -314,6 +332,9 @@ fn main() -> ExitCode {
         }
         (Some("prepare-usb"), Some(what)) if what.eq_ignore_ascii_case("programs") => {
             build().and_then(|()| prepare_usb(Showing::Programs))
+        }
+        (Some("prepare-usb"), Some(what)) if what.eq_ignore_ascii_case("connections") => {
+            build().and_then(|()| prepare_usb(Showing::Connections))
         }
         _ => Err(USAGE.to_string()),
     });
@@ -472,6 +493,8 @@ enum Showing {
     Fault,
     /// The programs that show what stage 3 has to.
     Programs,
+    /// The programs that show what stage 4 has to first.
+    Connections,
 }
 
 /// Puts xOS on the USB drive that is plugged in, set up to show one thing.
@@ -492,6 +515,11 @@ fn prepare_usb(showing: Showing) -> Result<(), String> {
             wanted.push(FIRST_PROGRAMS_ON_DRIVE);
             not_wanted.push(TEST_ON_DRIVE);
         }
+        Showing::Connections => {
+            put_listed_on_drive(Some(&TALKING))?;
+            wanted.push(FIRST_PROGRAMS_ON_DRIVE);
+            not_wanted.push(TEST_ON_DRIVE);
+        }
     }
     let result = usb_drive::prepare(DRIVE, &wanted, &not_wanted);
     put_test_on_drive(None)?;
@@ -501,6 +529,7 @@ fn prepare_usb(showing: Showing) -> Result<(), String> {
         Showing::Counting => println!("Started from the drive, every core counts the seconds."),
         Showing::Fault => println!("Started from the drive, the cores count for five seconds, and then the kernel causes a fault on purpose."),
         Showing::Programs => println!("Started from the drive, the kernel runs three programs: two that share the processor, and one that crashes."),
+        Showing::Connections => println!("Started from the drive, Talker and Listener exchange messages, an Outsider cannot reach them, and four seconds later the connection is removed."),
     }
     Ok(())
 }
@@ -955,18 +984,11 @@ fn stand_ins_are_well(lines: &[Line]) -> bool {
 /// ends once its one connection has been cut and left. Outsider is stopped.
 fn talking() -> Result<(), String> {
     let mut both_were_connected = false;
-    let [supervisor, access] = Listed::stand_ins("joins");
     listed_test_for(
         Duration::from_millis(1500),
         "two programs exchange messages once connected, and a third cannot reach either.",
         "Talker and Listener ended, and Outsider stopped for using a connection it does not hold",
-        &[
-            supervisor,
-            access,
-            Listed::waiting("Listener", 3, "listener"),
-            Listed::waiting("Talker", 3, "talker"),
-            Listed::waiting("Outsider", 3, "outsider"),
-        ],
+        &TALKING,
         |lines| {
             if !stand_ins_are_well(&lines[..2]) {
                 return false;

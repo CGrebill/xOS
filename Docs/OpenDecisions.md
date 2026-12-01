@@ -30,7 +30,6 @@ today, which the owner has not yet confirmed or changed.
 - [Logging, tracing and debugging](#logging-tracing-and-debugging)
 - [Repair](#repair)
 - [Building xOS](#building-xos)
-- [To settle before stage 4](#to-settle-before-stage-4)
 
 ## Known not to fit yet
 
@@ -71,131 +70,63 @@ settled before that stage begins.
 - What stops an older Starter that xOS once signed from being put back,
   and what tells a person that the sign-in screen is Starter's own. The
   owner has put these off until stage 12b.
-- What Starter does on a computer whose processor is not x86-64-v3. As
-  first built it does not check, and on such a computer it stops without a
-  word where it switches on the vector registers.
-- The wording of what Starter says when it cannot start xOS. As first
-  built it writes "xOS cannot start." and a reason, in the firmware's own
-  letters, leaves it up for ten seconds, and then gives the computer back
-  to the firmware. The reasons as first built are in
-  `Starter/Source/main.rs`.
-- The form of the kernel's own file. As first built it is the form Rust's
-  tools produce, called ELF, which Starter reads. Only programs and the
-  library are in xOS's own form.
-- How long the name of a test can be. As first built Starter hands on its
-  first 32 characters and drops the rest without a word.
-- What Starter does with a file that is there but cannot be read. As first
-  built, an unreadable kernel or First Programs file stops it with a
-  message, and an unreadable test file is taken as no test.
-- What Starter does when the firmware will not hand the computer over. As
-  first built it says so through the firmware's own services, which by
-  then may no longer be there to say it.
-- What Starter says when its own code fails. As first built it says
-  nothing, and stops.
 
 ## Kernel
 
-- Whether the kernel uses again the memory that UEFI's own services used.
-  As first built it leaves that memory alone, but for one page: the page
-  low in memory that the other cores are started in may be one of them.
-- Which clocks the kernel can tell the time by. As first built it reads one
-  kind, the one called HPET, and stops with a message on a computer that
-  has none.
-- Which firmware tables the kernel can read. As first built it reads only
-  the newer form of ACPI's tables, the one that has existed for as long as
-  x86-64-v3 processors have, and stops with a message on a computer that
-  offers only the older form.
-- What the kernel does when there is no memory left to hand out, until
-  parking is built. As first built it stops, with a message.
-
-### Cores
-
-- How many cores the kernel can use. As first built it is 255. Cores past
-  that number are left unused, without a word. On a computer whose firmware
-  has set the interrupt controller up in the way that more cores need, the
-  kernel stops with a message.
-- What the kernel does when one of the processor's cores does not start.
-  As first built it stops and says so.
-
 ### Sharing out processor time
 
-- Where the tenth kept for everything else can be changed. As first built
-  it is fixed in the kernel's code.
-- How programs at the same level share. As first built they share equally
-  at every level, and any number of programs can be at any level.
 - Whether the parts of xOS itself can be held to a limit. As first built
   they have all the time they ask for, so that one of them wanting every
-  core would leave nothing for anything else.
-- Whether a program that did not use its share is owed it later. As first
-  built it is not, beyond one second's worth. The same holds between the
-  program in use and everything else, counted in the program in use's
-  time, so that everything else is owed a ninth of a second's worth at
-  most.
-- How long a thread runs before the kernel looks again at who should have
-  the core. As first built it is a hundredth of a second.
-- Whose time the kernel's own work is, when it moves a core from one
-  thread to the next. As first built it is counted to the program that
-  runs next. That is most often the program that kept the kernel busy, as
-  one that starts and ends threads without stopping does, and not always.
+  core would leave nothing for anything else. It is asked in stage 5.
 
 ### Programs and the kernel
 
-- Which of the processor's own protections against leaking memory the
-  kernel switches on. The list is settled in stage 4. As first built it
-  switches on none.
 - How many programs the kernel can run, how many threads one program can
   have, and how large a program can be. As first built they are 64
   programs, 1024 threads, and a gigabyte of memory laid out by the
-  program's file.
-- How a program is given more memory as it runs. As first built it cannot
-  be. It has what its file lays out, and a stack of 64 kilobytes for each
-  thread, all of it handed over when the program or the thread starts.
-- Whether a program is told when a thread it asked for was not started. As
-  first built it is told: the kernel answers, and the library passes the
-  answer on.
-- What a program shows when it notices for itself that it cannot go on. As
-  first built it ends, and its line says "ended."
-- What the kernel does when the First Programs file, the library in it or
-  a program in it is damaged, or when the file holds more programs than
-  the kernel can run. As first built it stops, with a message that says
-  which. A file that holds two libraries counts as damaged.
-- What the kernel does with a second fault during a first (double fault)
-  that arrives while a program is running. As first built it stops that
-  program, as the outline says of any fault in a program. It always means
-  that the kernel's own handling of the first fault failed.
+  program's file. How many programs is asked in stage 5.
+- What a program's number is. As first built it is the program's place in
+  the First Programs file, counted from 1, which is also its line on the
+  screen. In a named service's call, a number of 0 stands for the program
+  that asks.
+- How soon a program ended at Supervisor's word is gone. As first built
+  its threads that are on no core end at once, and each that is on a core
+  ends when that core next comes to the kernel, a hundredth of a second
+  later at most. Until the last has gone, asking for the program to be
+  started again is answered no.
+- What becomes of a program that gives back memory it does not have, or
+  memory it has lent. As first built it is told no.
+- What the kernel does when the processor will not switch on a protection
+  it offers. As first built each core reads its settings back, and the
+  kernel stops if one did not take.
+- What becomes of a program that asks the kernel about a connection it
+  does not hold. As first built it is stopped.
 
 ### What the kernel writes on the screen
 
-- The wording of the line that says how many cores are not shown. As first
-  built it is "And 9 more cores."
-- The wording of the line that says how many interrupts nobody asked for
-  have arrived. As first built it is "Interrupts nobody asked for: 3",
-  which the owner was shown as an example.
-- What gives way when the last line of the screen is wanted twice over: by
-  the count of interrupts nobody asked for, and by a program's line or the
-  line that says how many cores are not shown. As first built, whichever
-  was written last stays.
-- The wording of what the kernel says of a program it stopped, for each
-  kind of fault other than the one the outline shows, and for each thing a
-  program can wrongly ask of the kernel. The words as first built are in
-  `System/Kernel/Source/failure.rs` and `System/Kernel/Source/calls.rs`.
-- What is shown of a program whose line the screen has no room for. As
-  first built nothing is, and no line says how many are not shown, as one
-  does for cores.
-- What the last-resort writer can draw. As first built it has letters for
-  the 95 plain characters of English and draws any other as a question
-  mark. It keeps a word whole, moving it to the next line when it does not
-  fit.
+- The wording of the lines and refusals added in stage 4, which the owner
+  saw only as examples. As first built they are:
+
+  ```
+  Talker: 2% of the processor, 1 thread, 1 connection, 224 KB
+  Late Starter: not started.
+  Listener: ended by Supervisor.
+  Outsider: stopped. It asked about a connection it does not hold.
+  It asked the kernel for something without going through the library.
+  It asked the kernel for something only a part of xOS may ask.
+  It handed the kernel memory that is not its own.
+  ```
+
+- How a program's memory is written on its line. As first built it is in
+  KB up to 9999, then in MB, then in GB.
 - Where the notices of other people's work, such as Spleen's, are shown in
-  xOS itself.
+  xOS itself. It is asked in stage 9a.
 
 ### When the kernel fails
 
-- The wording of what the kernel says for each kind of fault other than the
-  one the outline shows, and for each failure it notices for itself. The
-  words as first built are in `System/Kernel/Source/failure.rs`, and
-  beside each
-  check the kernel makes of itself.
+- The wording of what the kernel says when the processor will not switch
+  on a protection it offers. As first built it is "The processor would not
+  switch on a protection it offers."
 
 ## Drivers and services
 
@@ -205,6 +136,44 @@ settled before that stage begins.
 ## Access control and message passing
 
 - How long a privileged control has to be still before it counts.
+
+### Message passing
+
+- How much memory is kept for each program for the dead copy. The owner
+  was told one page. As first built it is two, kept from the first time a
+  connection of the program's is cut: one that says the connection has
+  gone, and one for all the rest, so that nothing the program writes can
+  wipe out the word that says it has gone.
+- How many pieces can be lent through one connection at a time, and how
+  large a piece can be. As first built they are 16 pieces, of 16 megabytes
+  each at most.
+- How a piece is numbered, and how the service finds it. As first built a
+  piece's number is from 1 to 16, and is not used again until the program
+  has been told the piece was released. The service's library notes each
+  piece as the kernel tells of it, and the service asks its library where
+  the piece a message names is. How long a piece is comes from the kernel
+  and never from the message. Only the thread that takes a program's news
+  may ask.
+- What becomes of what is lent when a connection is cut or a side goes. As
+  first built a cut releases nothing. A service that leaves a connection
+  that was cut, or ends, releases every piece of it. A program's side that
+  has pieces lent keeps its place in a connection that was cut until it
+  has been told every piece was released.
+- How many of a program's threads may wait for answers. As first built
+  only one does. Other threads of the program may send, and do not wait.
+- How a message is marked as an answer. As first built the top bit of its
+  kind says so.
+- What is done with a connection whose bookkeeping makes no sense. As
+  first built the library treats it as broken, and nothing more is sent
+  on it or taken from it.
+- What the library offers for messages beyond the four things the owner
+  was shown. As first built there are four more: a service's side can
+  leave a connection that was cut, a program can lend memory, and a
+  service's side can find a piece it was lent and release it. In the code
+  they are `leave`, `lend`, `lent` and `release`, and the news of a piece
+  released is `Released`.
+- Whether Make Connection can name the program that asks. As first built a
+  number of 0 stands for it.
 
 ## Date and time
 
@@ -257,6 +226,9 @@ settled before that stage begins.
   offers and what it needs. As first built, nothing in the list of what
   the library offers is moved or taken away, and new things are added at
   the end.
+- What the heap keeps. As first built it has eight sizes of piece, from 16
+  bytes to 2048, and what it takes for those is kept for the life of the
+  program. Anything larger is whole pages, given back when it is freed.
 - Where a program says which version of the SDK it was built with. As
   first built it does not say.
 
@@ -314,26 +286,10 @@ settled before that stage begins.
 
 ## Building xOS
 
-### The tools
-
-- Whether xOS is built in the form meant for speed. As first built every
-  part is built in the form meant for finding mistakes.
-
 ### The Workshop
 
-- How a test deals with a picture that catches the kernel part-way through
-  writing a letter or a line. As first built it trusts what it reads only
-  when two pictures in a row, a moment apart, read the same.
-
-## To settle before stage 4
-
-- The items marked "as first built" in this document describe what the
-  code does today. They are to be confirmed, or changed, in one sitting.
-- Whether two more things join the known issues, both stage 5's: that
-  xOS starts where there is no fence, and that the kernel leaves no last
-  message in the firmware's storage.
-- Whether the outline says once, under Principles, that Settings can
-  change every number, with the exceptions listed.
-- Two edits to `CLAUDE.md`: the Logs program in stage 9a, and the power
-  commands named as the exception to how a command is written.
-- Where the picture of xOS's parts is kept, and where it is shown.
+- Which protections QEMU's processor is given in the tests. As first built
+  it is given each one that the computer's own processor has, read from
+  what Linux says of that processor. On a computer whose processor lacks
+  the one that keeps a program from asking where the kernel's tables are,
+  the test of the wall fails.

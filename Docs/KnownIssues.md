@@ -12,6 +12,8 @@ right. Before changing anything listed here, put it to the owner.
 ## Contents
 
 - [Decided, and not yet in the code](#decided-and-not-yet-in-the-code)
+- [Left uncovered](#left-uncovered)
+- [Built, and never seen to run](#built-and-never-seen-to-run)
 - [Suspected mistakes in the code](#suspected-mistakes-in-the-code)
 - [Not understood](#not-understood)
 
@@ -20,22 +22,43 @@ right. Before changing anything listed here, put it to the owner.
 These are decisions made after the code they concern was written. The code
 still does what it did before.
 
-- **As built, the kernel still answers a call that does not come through
-  the library.** The decision is that everything goes through the library
-  and the kernel refuses any other call. As built, it answers a call made
-  from anywhere in a program's own memory, and some of the tests in
-  `Tests/Trespass` rely on that by calling the kernel directly. The call
-  is answered in `System/Kernel/Source/calls.rs`. The build plan puts the
-  change in stage 4.
 - **As built, what Starter hands the kernel carries no number.** The
   decision is that it is in a fixed form that carries a number, so that
   any Starter can start a kernel from before it or after it. The form as
   built is in `System/Kernel/Source/handover.rs`. The build plan puts
   the change in stage 5.
-- **As built, the kernel switches on none of the processor's own
-  protections against leaking memory from one program to another.** The
-  decision is that it switches them on. Which of them is settled as
-  stage 4 begins, and the build plan puts the change in stage 4.
+- **As built, xOS starts on a computer that has no fence for devices.**
+  The decision is that the kernel fences each device to the memory its
+  driver has been given, and that xOS does not start without the fence.
+  The build plan puts the change in stage 5.
+- **As built, the kernel leaves no last message in the firmware's small
+  storage.** The decision is that it writes there what it said when it
+  failed, and that Starter hands it on at the next start. As built it
+  writes on the screen only. The build plan puts the change in stage 5.
+
+## Left uncovered
+
+The kernel switches on every protection the processor offers against
+leaking memory from one program to another. Three known leaks have no
+such switch, and nothing in xOS guards against them yet.
+
+- **One on Intel's processors from before about 2019.** Guarding against
+  it needs the kernel and the programs to have separate maps of memory.
+- **One on a family of AMD's processors.** Guarding against it needs the
+  kernel's code to be built in a special way.
+- **One on every processor that guesses ahead.** Guarding against it
+  needs care in how the kernel's own code is written, at each place where
+  the kernel uses a number a program handed it to reach into memory.
+
+## Built, and never seen to run
+
+- **The emptying of the processor's small buffers on the way back to a
+  program.** The kernel does it where a processor offers it. xOS has not
+  yet been run on a processor that does, so that path has never run.
+- **Most of the protections can only be read back.** That a program
+  cannot ask where the kernel's tables are is tested from a program. For
+  the others, the kernel checks that the processor took each setting, and
+  nothing more can be seen from outside.
 
 ## Suspected mistakes in the code
 

@@ -17,6 +17,12 @@
 //!
 //! Only the one thread waits for answers. Other threads of the program may
 //! send messages, and do not wait.
+//!
+//! Something too large for a message is lent. A program lends a service
+//! some of its memory with `lend`, and names the piece in a message. The
+//! service finds the piece with `lent`, reads it, and says it has finished
+//! with `release`. In between, the program can read what it lent and cannot
+//! change it, so what the service checks is what the service uses.
 
 use alloc::boxed::Box;
 use alloc::collections::VecDeque;
@@ -60,6 +66,34 @@ pub enum News {
     Removed(Connection),
     /// A message that is not an answer to a question of this program's.
     Message { connection: Connection, kind: u32, number: u64, content: Vec<u8> },
+    /// The service has finished with a piece of memory this program lent
+    /// it, which the program can change again. This can come after the
+    /// news that the connection was cut.
+    Released { connection: Connection, piece: u64 },
+}
+
+/// A piece of another program's memory, lent to this one on a connection.
+/// It can be read until it is released, and not after.
+pub struct Lent {
+    connection: Connection,
+    piece: u64,
+    start: *const u8,
+    length: usize,
+}
+
+impl Lent {
+    /// What was lent. The program that lent it cannot change it while it is
+    /// lent.
+    pub fn bytes(&self) -> &[u8] {
+        // Safety: the kernel shows this program the piece, at this length,
+        // until the piece is released, which uses this value up.
+        unsafe { core::slice::from_raw_parts(self.start, self.length) }
+    }
+
+    /// Says this program has finished with the piece. Says whether it did.
+    pub fn release(self) -> bool {
+        release(self.connection, self.piece)
+    }
 }
 
 /// A question that has been sent, and its answer once that has come.
@@ -140,13 +174,17 @@ fn take_in(microseconds: u64) -> bool {
                 return;
             };
             // The service's side keeps the connection until it leaves it.
-            if !connection.is_services_side {
-                waiting.connections[raw.place as usize] = None;
-            }
+            // The program's side is kept here too, though it is gone, since
+            // news that memory it lent was released may still come for it.
             for asked in waiting.asked.iter_mut().filter(|asked| asked.place == raw.place) {
                 asked.answer.get_or_insert(Err(Gone));
             }
             waiting.news.push_back(News::Removed(connection));
+        }
+        RawNews::RELEASED => {
+            if let Some(connection) = waiting.connections[raw.place as usize] {
+                waiting.news.push_back(News::Released { connection, piece: raw.number });
+            }
         }
         _ => {
             // Safety: the library made the content with the heap this
@@ -275,4 +313,34 @@ pub fn leave(connection: Connection) -> bool {
         with(|waiting| waiting.connections[connection.place as usize] = None);
     }
     left
+}
+
+/// Lends the service on a connection some of this program's memory: whole
+/// pages that `take_memory` gave, from an address, as many as are named.
+/// Until the service has finished with them this program can read them and
+/// cannot change them; a write to them stops the program. Gives the piece's
+/// number, which a message can carry to the service, or nothing if the
+/// memory was not lent.
+pub fn lend(connection: Connection, memory: *mut u8, pages: u64) -> Option<u64> {
+    match (crate::offers().lend_memory)(connection.place, memory, pages) {
+        0 => None,
+        piece => Some(piece),
+    }
+}
+
+/// For a service's side. Finds a piece that was lent on a connection, by
+/// the number the program on the other side gave it. Gives nothing if no
+/// such piece is lent. How long the piece is comes from the kernel, and
+/// never from the other program. This is for the thread that takes the
+/// program's news.
+pub fn lent(connection: Connection, piece: u64) -> Option<Lent> {
+    let (mut start, mut length) = (core::ptr::null(), 0);
+    (crate::offers().lent_memory)(connection.place, piece, &mut start, &mut length)
+        .then_some(Lent { connection, piece, start, length })
+}
+
+/// For a service's side. Says this program has finished with a piece it was
+/// lent, by its number. Says whether it did: there has to be such a piece.
+pub fn release(connection: Connection, piece: u64) -> bool {
+    (crate::offers().release_memory)(connection.place, piece)
 }

@@ -71,12 +71,25 @@ pub struct Offers {
     /// Leaves a connection that was cut. This is for a service's side,
     /// which keeps such a connection until it says. Says whether it did.
     pub leave_connection: extern "sysv64" fn(place: u64) -> bool,
+    /// Lends the service on a connection some of the program's memory: the
+    /// pages from an address, as many as are named. They have to be whole
+    /// pages that `take_memory` gave. Until the service has finished with
+    /// them the program can read them and cannot change them. Gives the
+    /// piece's number, from 1, or 0 if it was not lent.
+    pub lend_memory: extern "sysv64" fn(place: u64, address: *mut u8, pages: u64) -> u64,
+    /// For a service's side. Says where a piece that was lent on a
+    /// connection is, and how many bytes long. Says whether there is such a
+    /// piece. This is for the thread that takes the program's news.
+    pub lent_memory: extern "sysv64" fn(place: u64, piece: u64, address: *mut *const u8, length: *mut usize) -> bool,
+    /// For a service's side. Says the service has finished with a piece it
+    /// was lent, which it can then no longer read. Says whether it did.
+    pub release_memory: extern "sysv64" fn(place: u64, piece: u64) -> bool,
 }
 
 /// Something that has arrived, as the library hands it over.
 #[repr(C)]
 pub struct RawNews {
-    /// What it is: one of the three below.
+    /// What it is: one of the four below.
     pub what: u64,
     /// Which of the program's places the connection is in.
     pub place: u64,
@@ -85,7 +98,8 @@ pub struct RawNews {
     pub other: u64,
     pub is_services_side: u64,
     /// For a message: its kind, its number, and its content, which is the
-    /// program's to keep and to free.
+    /// program's to keep and to free. For memory released: the piece's
+    /// number, in `number`.
     pub kind: u32,
     pub number: u64,
     pub content: *mut u8,
@@ -96,6 +110,7 @@ impl RawNews {
     pub const MADE: u64 = 1;
     pub const REMOVED: u64 = 2;
     pub const MESSAGE: u64 = 3;
+    pub const RELEASED: u64 = 4;
 
     pub const fn nothing() -> Self {
         Self {

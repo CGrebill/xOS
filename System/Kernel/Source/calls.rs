@@ -7,8 +7,8 @@
 //! see `System/Library/Source/main.rs`. A call from anywhere else stops the
 //! program that made it.
 //!
-//! The set is kept as small as the kernel's jobs. So far there are thirteen
-//! calls. Nine are for any program:
+//! The set is kept as small as the kernel's jobs. So far there are fifteen
+//! calls. Eleven are for any program:
 //!
 //! ```text
 //! 1  Start Thread    starts another thread of the program. It begins at
@@ -45,7 +45,21 @@
 //!                    finishes with the connection in the place in rdi,
 //!                    which is then free. The answer is 0, or 1 if the
 //!                    connection has not been cut.
+//! 14 Lend Memory     lends the service on the connection in the place in
+//!                    rdi the pages from the address in rsi, as many as
+//!                    rdx says. The program can read them and not change
+//!                    them until the service has finished. The answer is
+//!                    the piece's number, or 0 if it was not lent.
+//! 15 Release Memory  for the service's side: says it has finished with
+//!                    the piece whose number is in rsi, lent on the
+//!                    connection in the place in rdi. The answer is 0, or 1
+//!                    if there is no such piece or the asker is not the
+//!                    service's side.
 //! ```
+//!
+//! The news of Await News has two more kinds: 4, memory was lent, and 5,
+//! memory was released. For these, sixteen bits up is the piece's number,
+//! and for memory lent, thirty-two bits up is how many pages it is.
 //!
 //! A program that asks about a place that holds no connection is stopped.
 //!
@@ -97,6 +111,8 @@ const REMOVE_CONNECTION: u64 = 10;
 const AWAIT_NEWS: u64 = 11;
 const SIGNAL_SIDE: u64 = 12;
 const LEAVE_CONNECTION: u64 = 13;
+const LEND_MEMORY: u64 = 14;
+const RELEASE_MEMORY: u64 = 15;
 
 const ONLY_A_PART_OF_XOS: &str = "It asked the kernel for something only a part of xOS may ask.";
 const NOT_HELD: &str = "It asked about a connection it does not hold.";
@@ -168,9 +184,19 @@ pub fn answer(stopped: &mut Stopped) -> *mut Stopped {
             let microseconds = stopped.rdi.min(LONGEST_WAIT);
             schedule::leave(stopped, Leaving::AwaitNews(microseconds))
         }
-        SIGNAL_SIDE | LEAVE_CONNECTION => {
+        LEND_MEMORY => {
+            let (asked, piece) = schedule::lend_memory(stopped.rdi, stopped.rsi, stopped.rdx);
+            match asked {
+                Asked::Done => stopped.rax = piece,
+                Asked::No => stopped.rax = 0,
+                Asked::NotHeld => return stop(stopped, NOT_HELD),
+            }
+            stopped
+        }
+        SIGNAL_SIDE | LEAVE_CONNECTION | RELEASE_MEMORY => {
             let asked = match stopped.rax {
                 SIGNAL_SIDE => schedule::signal_side(stopped.rdi),
+                RELEASE_MEMORY => schedule::release_memory(stopped.rdi, stopped.rsi),
                 _ => schedule::leave_connection(stopped.rdi),
             };
             match asked {

@@ -105,6 +105,10 @@ pub struct Program {
     /// its copy of the library's changing parts, its threads' stacks, and
     /// what it has been given as it ran.
     pub pages: u64,
+    /// How many times it has been started. Memory it lent is still lent
+    /// after it has ended, and is told apart from the memory of the same
+    /// program started again by this.
+    pub starts: u64,
     /// How many connections it holds, and the connections themselves.
     pub connections: usize,
     pub held: crate::connections::Held,
@@ -323,6 +327,7 @@ pub fn note(entry: &Entry<'static>, line: usize) -> *mut Program {
             used_this_second: 0,
             stacks_in_use: [0; MOST_THREADS / 64],
             pages: 0,
+            starts: 0,
             connections: 0,
             held: crate::connections::Held::nothing(),
             memory_used_to: 0,
@@ -379,6 +384,7 @@ pub fn start(program: *mut Program, library: &Library) {
     program_now.state = State::Running;
     program_now.map = map;
     program_now.pages = pages;
+    program_now.starts += 1;
     program_now.connections = 0;
     program_now.held = crate::connections::Held::nothing();
     program_now.memory_used_to = 0;
@@ -518,23 +524,31 @@ pub fn fill_memory(map: u64, address: u64, pages: u64) {
     }
 }
 
+/// Whether a stretch of whole pages is memory a program was given as it
+/// ran, all of it still the program's own.
+pub fn is_given_memory(program: *mut Program, address: u64, pages: u64) -> bool {
+    // Safety: the schedule is held, so this caller alone has the program.
+    let program = unsafe { &*program };
+    if address % PAGE != 0 || address < MEMORY_AT || pages == 0 || pages > MEMORY_SPAN {
+        return false;
+    }
+    (address - MEMORY_AT) / PAGE + pages <= program.memory_used_to
+        && (0..pages).all(|page| memory::is_programs_own(program.map, address + page * PAGE))
+}
+
 /// Takes back memory a program was given as it ran. Says whether it could:
 /// every page has to be memory the program was given that way and still
 /// has. Every core that is running the program is made to forget where the
 /// memory was before any of it is handed out again.
 pub fn return_memory(program: *mut Program, address: u64, pages: u64) -> bool {
+    // Memory that is lent is not the program's own for the time being, so
+    // it is not taken back either.
+    if !is_given_memory(program, address, pages) {
+        return false;
+    }
     // Safety: the schedule is held, so this caller alone has the program.
     let program = unsafe { &mut *program };
-    if address % PAGE != 0 || address < MEMORY_AT || pages == 0 {
-        return false;
-    }
     let start = (address - MEMORY_AT) / PAGE;
-    if pages > MEMORY_SPAN || start + pages > program.memory_used_to {
-        return false;
-    }
-    if !(0..pages).all(|page| memory::is_programs_own(program.map, address + page * PAGE)) {
-        return false;
-    }
 
     for page in 0..pages {
         memory::hide_from_program(program.map, address + page * PAGE);

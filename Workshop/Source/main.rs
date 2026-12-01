@@ -95,7 +95,7 @@ const TRESPASS: &[&str] = &[
 
 /// The programs that are all built from the one package, `connections`.
 const CONNECTIONS: &[&str] =
-    &["hoarder", "listener", "revoked", "outsider", "talker", "flooder", "slow_reader"];
+    &["hoarder", "listener", "revoked", "outsider", "talker", "flooder", "slow_reader", "lender", "meddler"];
 
 /// The programs that are all built from the one package,
 /// `supervisor_stand_in`: one for each test that needs Supervisor's place
@@ -105,7 +105,7 @@ const SUPERVISOR_STAND_IN: &[&str] =
 
 /// The programs that are all built from the one package, `access_stand_in`:
 /// one for each test that needs Access's place taken.
-const ACCESS_STAND_IN: &[&str] = &["joins", "revokes", "floods", "joins_slow"];
+const ACCESS_STAND_IN: &[&str] = &["joins", "revokes", "floods", "joins_slow", "lends"];
 
 /// A program for the First Programs file, with everything the file says of
 /// it: besides its name, level and file, which of xOS's named services it
@@ -537,6 +537,7 @@ fn test() -> Result<(), String> {
     revoking()?;
     flooding()?;
     not_reading()?;
+    lending()?;
     thread_limit()?;
     the_wall()?;
     vector_registers()?;
@@ -1040,6 +1041,37 @@ fn not_reading() -> Result<(), String> {
             stand_ins_are_well(&lines[..2])
                 && matches!(&lines[2..], [Line::Running(_, 1, listener), Line::Running(0, 1, slow), Line::Ended]
                     if listener.connections == 1 && slow.connections == 1)
+        },
+    )
+}
+
+/// Tests that what a program lent a service cannot be changed until the
+/// service has finished with it, and that what is lent outlives a cut and
+/// outlives its lender. See `lender.rs` and `meddler.rs` in
+/// `Tests/Connections/Source` for what the programs do.
+///
+/// Meddler writes to a page it lent, and is to be stopped. Lender ends
+/// only if everything it was to be refused was refused, and it could write
+/// again to what it lent each time the service had finished, the second
+/// time after its connection was cut. Listener ends only if every piece it
+/// was lent read the same twice, the last of them after Lender had ended.
+fn lending() -> Result<(), String> {
+    let [supervisor, access] = Listed::stand_ins("lends");
+    listed_test_for(
+        Duration::from_millis(1500),
+        "what a program lent cannot be changed until the service has finished, even if the program ends first.",
+        "Listener and Lender ended, and Meddler stopped for changing memory that may only be read",
+        &[
+            supervisor,
+            access,
+            Listed::waiting("Listener", 3, "listener"),
+            Listed::waiting("Lender", 3, "lender"),
+            Listed::waiting("Meddler", 3, "meddler"),
+        ],
+        |lines| {
+            stand_ins_are_well(&lines[..2])
+                && matches!(&lines[2..], [Line::Ended, Line::Ended, Line::Stopped(reason)]
+                    if reason == "It tried to change memory that may only be read (page fault).")
         },
     )
 }

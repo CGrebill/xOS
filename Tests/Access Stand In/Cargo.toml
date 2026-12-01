@@ -34,3 +34,9 @@ name = "joins_slow"
 path = "Source/joins_slow.rs"
 test = false
 bench = false
+
+[[bin]]
+name = "lends"
+path = "Source/lends.rs"
+test = false
+bench = false

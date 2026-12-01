@@ -25,6 +25,14 @@
 //! connections: that it was made, that the other side has signalled, that
 //! it was removed. A thread with nothing to do rests until there is news.
 //!
+//! Something large does not go through a connection's queues. The program
+//! lends the service memory of its own, a piece at a time. What is lent is
+//! frozen: the program can read it and cannot change it, on any core, from
+//! before the service is told of it until the service has finished with
+//! it. What a service checked is then what it uses. The service keeps its
+//! view of a piece until it releases it, whatever becomes of the
+//! connection or of the program in the meantime.
+//!
 //! Everything here is done with the schedule held.
 
 use crate::handover::PAGE;
@@ -52,6 +60,17 @@ const GONE: u64 = 64;
 /// each way.
 const BOOKKEEPING: u64 = 256;
 
+/// How many pieces of memory can be lent through one connection at a time,
+/// and how large a piece can be, in pages.
+const PIECES: usize = 16;
+const MOST_PAGES_IN_A_PIECE: u64 = 4096;
+
+/// Where the service sees what it has been lent: each of its places has a
+/// stretch of addresses, and each piece a stretch within that.
+const LENT_AT: u64 = 0x0000_3000_0000_0000;
+const LENT_FOR_A_PLACE: u64 = PIECES as u64 * LENT_FOR_A_PIECE;
+const LENT_FOR_A_PIECE: u64 = MOST_PAGES_IN_A_PIECE * PAGE;
+
 /// The two sides of a connection.
 pub const PROGRAMS: usize = 0;
 pub const SERVICES: usize = 1;
@@ -60,6 +79,8 @@ pub const SERVICES: usize = 1;
 const MADE: u64 = 1;
 const SIGNALLED: u64 = 2;
 const REMOVED: u64 = 3;
+const LENT: u64 = 4;
+const RELEASED: u64 = 5;
 
 /// A connection, which sits in a page of its own.
 pub struct Connection {
@@ -68,6 +89,24 @@ pub struct Connection {
     sides: [Side; 2],
     /// Whether it has been cut.
     cut: bool,
+    /// The pieces of memory lent through it.
+    pieces: [Piece; PIECES],
+    /// Which pieces the service has yet to be told were lent, and which the
+    /// program has yet to be told were released, a bit for each.
+    lent_to_tell: u16,
+    released_to_tell: u16,
+}
+
+/// A piece of the program's memory, lent to the service.
+#[derive(Clone, Copy)]
+struct Piece {
+    /// Where it is in the program's memory, and how many pages. No pages
+    /// means the piece is not in use.
+    address: u64,
+    pages: u64,
+    /// Which starting of the program lent it. If the program has ended
+    /// since, the memory is nobody's but the service's to finish with.
+    lent_by_start: u64,
 }
 
 /// One side of a connection.
@@ -86,7 +125,9 @@ pub struct Held {
     places: [*mut Connection; PLACES],
     /// The news, a bit for each place.
     made: u64,
+    lent: u64,
     signalled: u64,
+    released: u64,
     removed: u64,
     /// Which place is looked at first for news next time, so that one busy
     /// connection cannot keep news of another from being heard.
@@ -98,7 +139,16 @@ pub struct Held {
 
 impl Held {
     pub const fn nothing() -> Self {
-        Self { places: [core::ptr::null_mut(); PLACES], made: 0, signalled: 0, removed: 0, turn: 0, dead: [0; 2] }
+        Self {
+            places: [core::ptr::null_mut(); PLACES],
+            made: 0,
+            lent: 0,
+            signalled: 0,
+            released: 0,
+            removed: 0,
+            turn: 0,
+            dead: [0; 2],
+        }
     }
 }
 
@@ -134,6 +184,9 @@ pub fn make(program: *mut Program, service: *mut Program, wake: &mut dyn FnMut(*
                 Side { program: service, place: services_place, attached: true },
             ],
             cut: false,
+            pieces: [Piece { address: 0, pages: 0, lent_by_start: 0 }; PIECES],
+            lent_to_tell: 0,
+            released_to_tell: 0,
         });
 
         // The bookkeeping starts as zeros, but for the form and the size of
@@ -156,7 +209,9 @@ pub fn make(program: *mut Program, service: *mut Program, wake: &mut dyn FnMut(*
                 );
             }
             let bit = 1 << side.place;
+            held.lent &= !bit;
             held.signalled &= !bit;
+            held.released &= !bit;
             held.removed &= !bit;
             held.made |= bit;
             (*side.program).connections += 1;
@@ -282,7 +337,7 @@ pub fn signal(program: *mut Program, place: u64, wake: &mut dyn FnMut(*mut Progr
 /// program's place, which is then free for another. Answered no while the
 /// connection has not been cut. The memory is given back once both sides
 /// have left.
-pub fn leave(program: *mut Program, place: u64) -> Asked {
+pub fn leave(program: *mut Program, place: u64, wake: &mut dyn FnMut(*mut Program)) -> Asked {
     unsafe {
         let Some(connection) = held_at(program, place) else {
             return Asked::NotHeld;
@@ -290,32 +345,36 @@ pub fn leave(program: *mut Program, place: u64) -> Asked {
         if !(*connection).cut {
             return Asked::No;
         }
-        detach(connection, which_side(connection, program), true);
+        detach(connection, which_side(connection, program), wake);
         Asked::Done
     }
 }
 
-/// Takes a connection out of one side's place. Where the program goes on
-/// running, its map is changed and every core is made to forget before
+/// Takes a connection out of one side's place, for a program that goes on
+/// running. Its map is changed and every core is made to forget before
 /// anything is given back, so that no core can reach the memory after.
-fn detach(connection: *mut Connection, which: usize, program_goes_on: bool) {
+fn detach(connection: *mut Connection, which: usize, wake: &mut dyn FnMut(*mut Program)) {
     unsafe {
         let side = (*connection).sides[which];
         if !side.attached {
             return;
         }
         let program = side.program;
-        if program_goes_on {
-            for index in 0..PAGES {
-                memory::remove_from_program((*program).map, address(side.place) + index as u64 * PAGE);
-            }
-            forget((*program).map);
+        // A service that leaves has finished with everything it was lent.
+        if which == SERVICES {
+            release_every_piece(connection, wake);
         }
+        for index in 0..PAGES {
+            memory::remove_from_program((*program).map, address(side.place) + index as u64 * PAGE);
+        }
+        forget((*program).map);
         let held = &mut (*program).held;
         held.places[side.place] = core::ptr::null_mut();
         let bit = 1 << side.place;
         held.made &= !bit;
+        held.lent &= !bit;
         held.signalled &= !bit;
+        held.released &= !bit;
         held.removed &= !bit;
         // The program's side stopped counting when the connection was cut.
         if which == SERVICES || !(*connection).cut {
@@ -344,6 +403,12 @@ pub fn program_has_gone(program: *mut Program, wake: &mut dyn FnMut(*mut Program
                 continue;
             }
             let own = which_side(connection, program);
+            // A service that has gone has finished with everything it was
+            // lent. What a program that has gone lent stays lent, until the
+            // service has finished with it.
+            if own == SERVICES {
+                release_every_piece(connection, wake);
+            }
             // Its own side first, so that the cut does not make a dead copy
             // for a program that has gone.
             (*connection).sides[own].attached = false;
@@ -367,25 +432,198 @@ pub fn program_has_gone(program: *mut Program, wake: &mut dyn FnMut(*mut Program
     }
 }
 
+/// Where the service sees a piece it has been lent.
+fn lent_address(services_place: usize, piece: usize) -> u64 {
+    LENT_AT + services_place as u64 * LENT_FOR_A_PLACE + piece as u64 * LENT_FOR_A_PIECE
+}
+
+/// Lends the service on a connection some of the program's memory: whole
+/// pages that the program was given as it ran, and that are its own. Gives
+/// the piece's number, from 1, with `Asked::Done`; or says no: the
+/// connection has been cut, the asker is not its program's side, the memory
+/// is not the program's to lend, or as many pieces are lent as may be.
+pub fn lend(
+    program: *mut Program,
+    place: u64,
+    address: u64,
+    pages: u64,
+    wake: &mut dyn FnMut(*mut Program),
+) -> (Asked, u64) {
+    unsafe {
+        let Some(connection) = held_at(program, place) else {
+            return (Asked::NotHeld, 0);
+        };
+        let service = (*connection).sides[SERVICES];
+        let may = !(*connection).cut
+            && which_side(connection, program) == PROGRAMS
+            && service.attached
+            && pages <= MOST_PAGES_IN_A_PIECE
+            && crate::programs::is_given_memory(program, address, pages);
+        // A piece's number is not used again until the program has been
+        // told that the piece before it of that number was released.
+        let waits_to_be_told = (*connection).released_to_tell;
+        let free = (0..PIECES)
+            .find(|index| (*connection).pieces[*index].pages == 0 && waits_to_be_told & 1 << index == 0)
+            .filter(|_| may);
+        let Some(index) = free else {
+            return (Asked::No, 0);
+        };
+
+        // Frozen for the program, on every core, before the service has it.
+        for page in 0..pages {
+            memory::freeze_in_program((*program).map, address + page * PAGE);
+        }
+        forget((*program).map);
+        for page in 0..pages {
+            let real = memory::page_of((*program).map, address + page * PAGE).unwrap_or(0);
+            memory::show_page_to_program(
+                (*service.program).map,
+                lent_address(service.place, index) + page * PAGE,
+                real,
+                false,
+                false,
+                false,
+            );
+        }
+        (*connection).pieces[index] = Piece { address, pages, lent_by_start: (*program).starts };
+        (*connection).lent_to_tell |= 1 << index;
+        (*service.program).held.lent |= 1 << service.place;
+        wake(service.program);
+        (Asked::Done, index as u64 + 1)
+    }
+}
+
+/// Says the service has finished with a piece it was lent, by the piece's
+/// number. Answered no if the asker is not the connection's service's side,
+/// or no such piece is lent.
+pub fn release(program: *mut Program, place: u64, piece: u64, wake: &mut dyn FnMut(*mut Program)) -> Asked {
+    unsafe {
+        let Some(connection) = held_at(program, place) else {
+            return Asked::NotHeld;
+        };
+        let index = piece.wrapping_sub(1) as usize;
+        if which_side(connection, program) != SERVICES || index >= PIECES || (*connection).pieces[index].pages == 0 {
+            return Asked::No;
+        }
+        release_piece(connection, index, wake);
+        Asked::Done
+    }
+}
+
+/// Releases every piece lent through a connection, and wakes the program
+/// that lent them once, if it is to be told.
+fn release_every_piece(connection: *mut Connection, wake: &mut dyn FnMut(*mut Program)) {
+    let mut to_tell = core::ptr::null_mut();
+    for piece in 0..PIECES {
+        release_piece(connection, piece, &mut |program| to_tell = program);
+    }
+    if !to_tell.is_null() {
+        wake(to_tell);
+    }
+}
+
+/// Takes a piece from the service and gives it back to whoever it now
+/// belongs to: the program that lent it, to change again, if that program
+/// still has the memory it had then; and otherwise the kernel. The
+/// service's map is still whole when this is called.
+fn release_piece(connection: *mut Connection, index: usize, wake: &mut dyn FnMut(*mut Program)) {
+    unsafe {
+        let piece = (*connection).pieces[index];
+        if piece.pages == 0 {
+            return;
+        }
+        let service = (*connection).sides[SERVICES];
+        let lender = (*connection).sides[PROGRAMS];
+        let program = lender.program;
+        let at = lent_address(service.place, index);
+        // A program that has ended keeps its memory until its last thread
+        // has gone, and a thread of its may still be on a core. So the
+        // pages are the program's again for as long as its map is.
+        let lender_has_its_memory = (*program).map != 0 && (*program).starts == piece.lent_by_start;
+
+        if lender_has_its_memory {
+            for page in 0..piece.pages {
+                memory::remove_from_program((*service.program).map, at + page * PAGE);
+            }
+            forget((*service.program).map);
+            for page in 0..piece.pages {
+                memory::unfreeze_in_program((*program).map, piece.address + page * PAGE);
+            }
+            forget((*program).map);
+            if lender.attached && (*program).state == State::Running {
+                (*connection).released_to_tell |= 1 << index;
+                (*program).held.released |= 1 << lender.place;
+                wake(program);
+            }
+        } else {
+            // The program that lent it has gone, and its map with it. The
+            // pages are found through the service's map, hidden from it,
+            // forgotten by every core, and only then given back.
+            for page in 0..piece.pages {
+                memory::hide_from_program((*service.program).map, at + page * PAGE);
+            }
+            forget((*service.program).map);
+            for page in 0..piece.pages {
+                memory::take_hidden((*service.program).map, at + page * PAGE);
+            }
+        }
+        (*connection).pieces[index].pages = 0;
+        (*connection).lent_to_tell &= !(1 << index);
+    }
+}
+
 /// The next piece of news for a program, or zero if there is none. Within
-/// one connection, that it was made comes before a signal, and a signal
-/// before its removal. Between connections they take turns.
+/// one connection the order is: that it was made, that memory was lent,
+/// that the other side has signalled, that memory was released, that it
+/// was removed. Between connections they take turns.
 ///
 /// The news is one number: its kind in the lowest eight bits, then the
-/// place, then, sixteen bits up, the number of the program on the other
-/// side, and thirty-two bits up, which side the asker is.
+/// place. For a connection made, signalled or removed, sixteen bits up is
+/// the number of the program on the other side, and thirty-two bits up,
+/// which side the asker is. For memory lent or released, sixteen bits up is
+/// the piece's number, and for memory lent, thirty-two bits up is how many
+/// pages it is.
 pub fn take_news(program: *mut Program) -> u64 {
     unsafe {
         let held = &mut (*program).held;
-        if held.made | held.signalled | held.removed == 0 {
+        if held.made | held.lent | held.signalled | held.released | held.removed == 0 {
             return 0;
         }
         for step in 0..PLACES {
             let place = (held.turn + step) % PLACES;
             let bit = 1 << place;
+            let connection = held.places[place];
+            if connection.is_null() {
+                continue;
+            }
+            // A piece released before the service was told of it is no
+            // longer news.
+            if (*connection).lent_to_tell == 0 {
+                held.lent &= !bit;
+            }
+            if (*connection).released_to_tell == 0 {
+                held.released &= !bit;
+            }
             let kind = if held.made & bit != 0 {
                 held.made &= !bit;
                 MADE
+            } else if held.lent & bit != 0 {
+                // One piece at a time, the lowest first.
+                let index = (*connection).lent_to_tell.trailing_zeros() as usize;
+                (*connection).lent_to_tell &= !(1 << index);
+                if (*connection).lent_to_tell == 0 {
+                    held.lent &= !bit;
+                }
+                held.turn = (place + 1) % PLACES;
+                return LENT | (place as u64) << 8 | (index as u64 + 1) << 16 | (*connection).pieces[index].pages << 32;
+            } else if held.released & bit != 0 && held.signalled & bit == 0 {
+                let index = (*connection).released_to_tell.trailing_zeros() as usize;
+                (*connection).released_to_tell &= !(1 << index);
+                if (*connection).released_to_tell == 0 {
+                    held.released &= !bit;
+                }
+                held.turn = (place + 1) % PLACES;
+                return RELEASED | (place as u64) << 8 | (index as u64 + 1) << 16;
             } else if held.signalled & bit != 0 {
                 held.signalled &= !bit;
                 SIGNALLED
@@ -396,7 +634,6 @@ pub fn take_news(program: *mut Program) -> u64 {
                 continue;
             };
             held.turn = (place + 1) % PLACES;
-            let connection = held.places[place];
             let own = which_side(connection, program);
             let other = (*(*connection).sides[1 - own].program).line as u64;
             return kind | (place as u64) << 8 | other << 16 | (own as u64) << 32;

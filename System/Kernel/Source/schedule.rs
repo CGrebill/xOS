@@ -355,13 +355,51 @@ pub fn signal_side(place: u64) -> connections::Asked {
     asked
 }
 
+/// Lends the service on one of the asking program's connections some of
+/// the program's memory. Gives what came of asking, and the piece's number.
+pub fn lend_memory(place: u64, address: u64, pages: u64) -> (connections::Asked, u64) {
+    let mut schedule = SCHEDULE.hold();
+    let Some(program) = asking() else {
+        return (connections::Asked::No, 0);
+    };
+    let mut asked = connections::Asked::No;
+    let piece = with_news(&mut schedule, |wake| {
+        let (came_of_it, piece) = connections::lend(program, place, address, pages, wake);
+        asked = came_of_it;
+        piece
+    });
+    (asked, piece)
+}
+
+/// Says the asking program, a service, has finished with a piece it was
+/// lent.
+pub fn release_memory(place: u64, piece: u64) -> connections::Asked {
+    let mut schedule = SCHEDULE.hold();
+    let Some(program) = asking() else {
+        return connections::Asked::No;
+    };
+    let mut asked = connections::Asked::No;
+    with_news(&mut schedule, |wake| {
+        asked = connections::release(program, place, piece, wake);
+        0
+    });
+    asked
+}
+
 /// Finishes with one of the asking program's connections that was cut.
 pub fn leave_connection(place: u64) -> connections::Asked {
-    let _schedule = SCHEDULE.hold();
-    match asking() {
-        Some(program) => connections::leave(program, place),
-        None => connections::Asked::No,
-    }
+    let mut schedule = SCHEDULE.hold();
+    let Some(program) = asking() else {
+        return connections::Asked::No;
+    };
+    let mut asked = connections::Asked::No;
+    // A service that leaves releases what it was lent, which is news for
+    // the program that lent it.
+    with_news(&mut schedule, |wake| {
+        asked = connections::leave(program, place, wake);
+        0
+    });
+    asked
 }
 
 /// Gives the program whose thread is asking more memory, by the page. Gives

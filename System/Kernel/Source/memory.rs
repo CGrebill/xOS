@@ -316,6 +316,39 @@ pub fn hide_from_program(map: u64, address: u64) {
     }
 }
 
+/// The real address of the page behind an address in a program's map, if
+/// there is one.
+pub fn page_of(map: u64, address: u64) -> Option<u64> {
+    // Safety: the entry is in a table of this map, which whoever calls this
+    // has to itself.
+    entry_in_program(map, address)
+        .map(|entry| unsafe { entry.read() })
+        .filter(|entry| entry & PRESENT != 0)
+        .map(|entry| entry & ADDRESS)
+}
+
+/// Freezes one page of a program's own memory: the program can read it and
+/// cannot change it. It is also marked as not the program's own, so that
+/// the program ending does not take it back while whoever it was lent to
+/// still reads it. Whoever calls this makes every core forget afterwards.
+pub fn freeze_in_program(map: u64, address: u64) {
+    let _map = MAP.hold();
+    if let Some(entry) = entry_in_program(map, address) {
+        // Safety: as above.
+        unsafe { entry.write(entry.read() & !MAY_BE_CHANGED | NOT_ITS_OWN) };
+    }
+}
+
+/// Undoes `freeze_in_program`. Whoever calls this makes every core forget
+/// afterwards: a core that remembers the page as read-only would fault.
+pub fn unfreeze_in_program(map: u64, address: u64) {
+    let _map = MAP.hold();
+    if let Some(entry) = entry_in_program(map, address) {
+        // Safety: as above.
+        unsafe { entry.write(entry.read() & !NOT_ITS_OWN | MAY_BE_CHANGED) };
+    }
+}
+
 /// Takes one page out of a program's map without giving the page back, for
 /// memory that is not the program's own. Whoever calls this makes every
 /// core forget afterwards.

@@ -50,3 +50,15 @@ name = "slow_reader"
 path = "Source/slow_reader.rs"
 test = false
 bench = false
+
+[[bin]]
+name = "lender"
+path = "Source/lender.rs"
+test = false
+bench = false
+
+[[bin]]
+name = "meddler"
+path = "Source/meddler.rs"
+test = false
+bench = false

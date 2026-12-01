@@ -44,6 +44,9 @@ static OFFERS: Offers = Offers {
     next_news,
     send_message,
     leave_connection: leave,
+    lend_memory,
+    lent_memory,
+    release_memory,
 };
 
 /// The program's heap. It is in the part of the library each program has a
@@ -86,6 +89,8 @@ const REMOVE_CONNECTION: u64 = 10;
 const AWAIT_NEWS: u64 = 11;
 const SIGNAL_SIDE: u64 = 12;
 const LEAVE_CONNECTION: u64 = 13;
+const LEND_MEMORY: u64 = 14;
+const RELEASE_MEMORY: u64 = 15;
 
 /// Where every program's first thread begins. The kernel comes here with
 /// the place the program itself begins. The program is handed the list of
@@ -174,6 +179,26 @@ extern "sysv64" fn leave(place: u64) -> bool {
     MESSAGES.leave(place)
 }
 
+extern "sysv64" fn lend_memory(place: u64, address: *mut u8, pages: u64) -> u64 {
+    MESSAGES.lend(place, address as u64, pages)
+}
+
+extern "sysv64" fn lent_memory(place: u64, piece: u64, address: *mut *const u8, length: *mut usize) -> bool {
+    let Some((at, bytes)) = MESSAGES.lent(place, piece) else {
+        return false;
+    };
+    // Safety: the program hands over room for an address and a length.
+    unsafe {
+        address.write(at as *const u8);
+        length.write(bytes as usize);
+    }
+    true
+}
+
+extern "sysv64" fn release_memory(place: u64, piece: u64) -> bool {
+    MESSAGES.release(place, piece)
+}
+
 /// Rests the thread until the kernel has news of one of the program's
 /// connections, or for a number of millionths of a second at most. Gives
 /// the news as the kernel does, or 0 for none.
@@ -189,6 +214,18 @@ fn signal_side(place: u64) {
 /// Finishes, in the kernel, with a connection that was cut.
 fn leave_connection(place: u64) {
     call(LEAVE_CONNECTION, place, 0, 0);
+}
+
+/// Has the kernel lend pages of this program's to the service on a
+/// connection. Gives the piece's number, or 0.
+fn lend_pages(place: u64, address: u64, pages: u64) -> u64 {
+    call(LEND_MEMORY, place, address, pages)
+}
+
+/// Tells the kernel this program has finished with a piece it was lent.
+/// Says whether there was such a piece.
+fn release_piece(place: u64, piece: u64) -> bool {
+    call(RELEASE_MEMORY, place, piece, 0) == 0
 }
 
 /// Asks the kernel for something, by number, with up to three values, and

@@ -34,7 +34,10 @@ extern crate alloc;
 pub mod offers;
 mod waiting;
 
-pub use waiting::{Ask, Connection, Gone, News, NextNews, answer, ask, leave, news_now, next_news, run, send_message};
+pub use waiting::{
+    Ask, Connection, Gone, Lent, News, NextNews, answer, ask, leave, lend, lent, news_now, next_news, release, run,
+    send_message,
+};
 
 use core::alloc::{GlobalAlloc, Layout};
 use core::panic::PanicInfo;

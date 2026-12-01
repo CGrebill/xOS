@@ -16,13 +16,17 @@
 #![no_std]
 #![no_main]
 
+extern crate alloc;
+
 mod heap;
+mod messages;
 mod offers;
 
+use core::alloc::{GlobalAlloc, Layout};
 use core::arch::global_asm;
 use core::panic::PanicInfo;
 
-use offers::Offers;
+use offers::{Offers, RawNews};
 
 static OFFERS: Offers = Offers {
     start_thread,
@@ -37,14 +41,35 @@ static OFFERS: Offers = Offers {
     end_another_program,
     make_connection,
     remove_connection,
-    await_news,
-    signal_side,
-    leave_connection,
+    next_news,
+    send_message,
+    leave_connection: leave,
 };
 
 /// The program's heap. It is in the part of the library each program has a
 /// copy of its own of, so every program has a heap to itself.
 static HEAP: heap::Heap = heap::Heap::new();
+
+/// The library's own growable lists use the same heap.
+struct OwnHeap;
+
+// Safety: the heap gives each piece to one asker at a time, of at least the
+// size asked for and at an address that is a multiple of what was asked.
+unsafe impl GlobalAlloc for OwnHeap {
+    unsafe fn alloc(&self, layout: Layout) -> *mut u8 {
+        allocate(layout.size(), layout.align())
+    }
+
+    unsafe fn dealloc(&self, piece: *mut u8, layout: Layout) {
+        free(piece, layout.size(), layout.align());
+    }
+}
+
+#[global_allocator]
+static OWN_HEAP: OwnHeap = OwnHeap;
+
+/// The connections the program holds, and what is waiting in them.
+static MESSAGES: messages::Messages = messages::Messages::new();
 
 /// The calls a program can make to the kernel, by the numbers the kernel
 /// knows them by.
@@ -135,16 +160,35 @@ extern "sysv64" fn remove_connection(connection: u64) -> bool {
     call(REMOVE_CONNECTION, connection, 0, 0) == 0
 }
 
-extern "sysv64" fn await_news(microseconds: u64) -> u64 {
+extern "sysv64" fn next_news(microseconds: u64, news: *mut RawNews) -> bool {
+    // Safety: the program hands over room for one piece of news.
+    MESSAGES.next_news(microseconds, unsafe { &mut *news })
+}
+
+extern "sysv64" fn send_message(place: u64, kind: u32, number: u64, content: *const u8, length: usize) -> u64 {
+    // Safety: the program hands over content of its own, of this length.
+    MESSAGES.send(place, kind, number, unsafe { core::slice::from_raw_parts(content, length) })
+}
+
+extern "sysv64" fn leave(place: u64) -> bool {
+    MESSAGES.leave(place)
+}
+
+/// Rests the thread until the kernel has news of one of the program's
+/// connections, or for a number of millionths of a second at most. Gives
+/// the news as the kernel does, or 0 for none.
+fn await_news(microseconds: u64) -> u64 {
     call(AWAIT_NEWS, microseconds, 0, 0)
 }
 
-extern "sysv64" fn signal_side(place: u64) -> bool {
-    call(SIGNAL_SIDE, place, 0, 0) == 0
+/// Tells whoever is on the other side of a connection to look.
+fn signal_side(place: u64) {
+    call(SIGNAL_SIDE, place, 0, 0);
 }
 
-extern "sysv64" fn leave_connection(place: u64) -> bool {
-    call(LEAVE_CONNECTION, place, 0, 0) == 0
+/// Finishes, in the kernel, with a connection that was cut.
+fn leave_connection(place: u64) {
+    call(LEAVE_CONNECTION, place, 0, 0);
 }
 
 /// Asks the kernel for something, by number, with up to three values, and

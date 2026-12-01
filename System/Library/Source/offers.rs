@@ -56,13 +56,57 @@ pub struct Offers {
     /// For Access and Supervisor only. Cuts the connection of the given
     /// number. Says whether it was cut.
     pub remove_connection: extern "sysv64" fn(connection: u64) -> bool,
-    /// Rests the thread that asks until there is news of one of the
-    /// program's connections, or for a number of millionths of a second at
-    /// most. Gives the news as the kernel does, or 0 for none.
-    pub await_news: extern "sysv64" fn(microseconds: u64) -> u64,
-    /// Tells whoever is on the other side of the connection in one of the
-    /// program's places to look. Says whether the connection is whole.
-    pub signal_side: extern "sysv64" fn(place: u64) -> bool,
-    /// Finishes with a connection that was cut. Says whether it could.
+    /// Gives the next thing to arrive: a message, a connection made, or
+    /// one removed. With nothing there, rests the thread that asks until
+    /// there is, or for a number of millionths of a second at most. Says
+    /// whether it gave anything.
+    pub next_news: extern "sysv64" fn(microseconds: u64, news: *mut RawNews) -> bool,
+    /// Sends a message on the connection in one of the program's places.
+    /// If the connection is full the library holds the message and sends it
+    /// when there is room. Gives 0 if it was sent or is held, 1 if the
+    /// connection is gone, and 2 if the content is longer than a message
+    /// may carry.
+    pub send_message:
+        extern "sysv64" fn(place: u64, kind: u32, number: u64, content: *const u8, length: usize) -> u64,
+    /// Leaves a connection that was cut. This is for a service's side,
+    /// which keeps such a connection until it says. Says whether it did.
     pub leave_connection: extern "sysv64" fn(place: u64) -> bool,
+}
+
+/// Something that has arrived, as the library hands it over.
+#[repr(C)]
+pub struct RawNews {
+    /// What it is: one of the three below.
+    pub what: u64,
+    /// Which of the program's places the connection is in.
+    pub place: u64,
+    /// For a connection made: the number of the program on the other side,
+    /// and whether this program is the service's side, as 1 or 0.
+    pub other: u64,
+    pub is_services_side: u64,
+    /// For a message: its kind, its number, and its content, which is the
+    /// program's to keep and to free.
+    pub kind: u32,
+    pub number: u64,
+    pub content: *mut u8,
+    pub length: usize,
+}
+
+impl RawNews {
+    pub const MADE: u64 = 1;
+    pub const REMOVED: u64 = 2;
+    pub const MESSAGE: u64 = 3;
+
+    pub const fn nothing() -> Self {
+        Self {
+            what: 0,
+            place: 0,
+            other: 0,
+            is_services_side: 0,
+            kind: 0,
+            number: 0,
+            content: core::ptr::null_mut(),
+            length: 0,
+        }
+    }
 }

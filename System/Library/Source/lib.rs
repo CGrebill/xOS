@@ -23,10 +23,18 @@
 //! A program that wants Rust's growable lists and text says `extern crate
 //! alloc;` and uses them. They are given their memory by the library's
 //! heap, which this part passes them on to.
+//!
+//! A program that exchanges messages writes that part as `async` code, and
+//! has `run` run it; see `waiting.rs`.
 
 #![no_std]
 
+extern crate alloc;
+
 pub mod offers;
+mod waiting;
+
+pub use waiting::{Ask, Connection, Gone, News, NextNews, answer, ask, leave, news_now, next_news, run, send_message};
 
 use core::alloc::{GlobalAlloc, Layout};
 use core::panic::PanicInfo;
@@ -57,7 +65,7 @@ pub fn keep(offers: &'static Offers) {
     OFFERS.store(offers as *const Offers as *mut Offers, Ordering::Release);
 }
 
-fn offers() -> &'static Offers {
+pub(crate) fn offers() -> &'static Offers {
     // Safety: `keep` stored a list that lasts as long as the program, before
     // any of the program's own code ran.
     unsafe { &*OFFERS.load(Ordering::Acquire) }
@@ -138,54 +146,6 @@ pub fn make_connection(program: u64, service: u64) -> Option<u64> {
 pub fn remove_connection(connection: u64) -> bool {
     (offers().remove_connection)(connection)
 }
-
-/// A piece of news of one of the program's connections, as the kernel
-/// gives it.
-#[derive(Clone, Copy)]
-pub struct News {
-    /// What kind of news it is: one of the three below, or `NONE`.
-    pub kind: u64,
-    /// Which of the program's places the connection is in.
-    pub place: u64,
-    /// The number of the program on the other side.
-    pub other: u64,
-    /// Whether this program is the service's side of the connection.
-    pub is_services_side: bool,
-}
-
-impl News {
-    pub const NONE: u64 = 0;
-    pub const MADE: u64 = 1;
-    pub const SIGNALLED: u64 = 2;
-    pub const REMOVED: u64 = 3;
-}
-
-/// Rests the thread that asks until there is news of one of the program's
-/// connections, or for a number of millionths of a second at most.
-pub fn await_news(microseconds: u64) -> News {
-    let news = (offers().await_news)(microseconds);
-    News { kind: news & 0xFF, place: news >> 8 & 0xFF, other: news >> 16 & 0xFFFF, is_services_side: news >> 32 & 1 != 0 }
-}
-
-/// Tells whoever is on the other side of a connection to look. Says whether
-/// the connection is whole.
-pub fn signal_side(place: u64) -> bool {
-    (offers().signal_side)(place)
-}
-
-/// Finishes with a connection that was cut. Says whether it could.
-pub fn leave_connection(place: u64) -> bool {
-    (offers().leave_connection)(place)
-}
-
-/// Where in a program's memory the connection in one of its places is.
-pub fn memory_of_connection(place: u64) -> u64 {
-    0x0000_2000_0000_0000 + place * 0x2_0000
-}
-
-/// How far into a connection's memory a word is that its bookkeeping
-/// leaves spare, which the tests of connections write to and read.
-pub const SPARE_WORD: u64 = 128;
 
 /// Passes Rust's own asking for memory on to the library's heap.
 struct LibrarysHeap;

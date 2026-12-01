@@ -61,4 +61,4 @@ xOS is licensed under the GNU General Public License, version 3 only. See
 
 ## The design so far
 
-The owner has answered about 480 design questions, over about 23 hours.
+The owner has answered about 495 design questions, over about 27 hours.

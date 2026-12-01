@@ -137,6 +137,9 @@ here because many of them are used before that section is reached.
 - **An administrator's reach.** An administrator opening what is another
   person's. It is always recorded. See
   [An administrator's reach](#an-administrators-reach).
+- **Island.** A separate piece of dark glass with rounded corners, which
+  floats clear of the edge of the screen. The desktop is made of them. See
+  [Look](#look).
 - **The fence.** The part of a processor that keeps a device to the
   memory its driver was given. See [Hardware](#hardware).
 - **The security chip.** A chip in the computer that can keep a key and
@@ -2790,6 +2793,8 @@ xOS ships with these programs. They live in `/Programs` like any other:
   running, for the system tray.
 - In Taskbar the system tray sits at the right-hand end of the taskbar.
   In Dock it sits at the right-hand end of the menu bar.
+- In Taskbar the taskbar is three islands: the launcher on the left, the
+  programs in the centre and the system tray on the right.
 - Only the environment a person has chosen runs. Accounts holds the
   choice. Supervisor starts that environment when the person signs in,
   and swaps it when the choice is changed.
@@ -2812,22 +2817,47 @@ xOS ships with these programs. They live in `/Programs` like any other:
 
 ### Look
 
-- The design language is that of WinUI 3.
+- The design language is xOS's own: dark, modern, sleek and transparent.
+- What xOS draws is made of dark glass, which the picture behind it shows
+  through.
+- The desktop is made of islands: separate pieces of glass with rounded
+  corners, which float clear of the edge of the screen, with the wallpaper
+  showing between them.
+- The accent colour is drawn as a slight gradient, in a deep shade of the
+  colour over the dark glass, and not as a flat fill. On the selected item
+  in Files it grows stronger towards the right.
 - The typeface is Inter: simple, clean, minimal and modern, and free to
-  ship. The typeface WinUI 3 itself uses belongs to Microsoft and cannot be
-  shipped with xOS.
+  ship.
 - The icons are Microsoft's Fluent icon set, which is published as open
   source.
 - Each person chooses light or dark, and an accent colour. Because the
   library draws every interface, the change reaches every program at once.
 
+![A mockup of the Taskbar environment](Pictures/Taskbar%20Mockup.png)
+
+The picture is a mockup, drawn to settle the look. It is not a picture of
+xOS running. Only what this outline says in words is decided. The
+wallpaper, the icons, the launcher's mark, the order of its list and
+which programs are favourites are stand-ins.
+
 ### Launcher
 
 - The launcher lists the installed programs by scanning `/Programs` for
-  each program's `Info` folder. There is no separate set of shortcuts or
-  launcher entries to keep in step with what is installed.
+  each program's `Info` folder. There is no separate set of launcher
+  entries to keep in step with what is installed.
 - The environments and search find out what is installed in the same
   way, by scanning `/Programs`.
+- The launcher shows the programs as a list, each with its icon and its
+  name.
+- The launcher is taller than it is wide, and stays one size. A list too
+  long for it scrolls.
+- A person can make a program a favourite. The favourites are shown
+  inside the launcher, to the right of the list and above the power
+  button, in a box with a slight gradient of the accent colour, which
+  grows stronger towards the bottom. They fill the box from the bottom
+  up.
+- Along the bottom of the launcher are the person's name, then Files,
+  Settings and Activity, and the power button last.
 
 ### Search
 

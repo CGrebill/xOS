@@ -586,7 +586,7 @@ draws it.
   written into its code. The library holding to the same two: not
   drawing a part with no name, and drawing fixed words only from a
   program's language files.
-- The parts interfaces are made of, in the WinUI 3 design language, with
+- The parts interfaces are made of, in xOS's own design language, with
   Inter and the Fluent icons.
 - Windows, and passing the mouse and keyboard to the right one.
 - Light and dark, and the accent colour.
@@ -730,7 +730,8 @@ it has been picked. A second person cannot see the first one's files.
   Display, switchable without signing out.
 - The first person starting with Taskbar, and a later one with the
   environment of the administrator who added them.
-- The launcher, finding programs by scanning `/Programs`.
+- The launcher, finding programs by scanning `/Programs`, with each
+  person's favourites.
 - The system tray. Background services show in it from stage 9c.
 - Notifications that dismiss themselves into the notification pane.
 - The notification each time a driver or a service is restarted, which
@@ -750,8 +751,9 @@ it has been picked. A second person cannot see the first one's files.
 
 **Decide first.**
 
-- The detailed look and layout of the desktop, the launcher, the
-  notification pane and the sign-in screen.
+- The detailed look and layout of the notification pane and the sign-in
+  screen, and what the outline leaves open of the desktop and the
+  launcher.
 - How an environment and Display talk.
 - How long a notification stays, and how long a program is silent before it
   has stopped answering.

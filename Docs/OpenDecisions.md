@@ -254,15 +254,23 @@ settled before that stage begins.
 - Magnifiers and on-screen keyboards, which can only be xOS's own, since
   no program sees the screen or types into another.
 - Typing in a script that needs more than a keyboard layout.
-- The detailed look and layout of the desktop, the launcher, the
-  notification pane and the sign-in screen, and of windows and the parts
-  interfaces are made of.
+- The detailed look and layout of the notification pane and the sign-in
+  screen, and of windows and the parts interfaces are made of.
+- How the look is drawn for a person who chooses light. It was decided in
+  dark.
+- Whether every selected item the library draws is marked as the selected
+  item in Files is.
 - Keyboard shortcuts beyond the first set.
 
 ### The two environments
 
 - How an environment and Display talk: how an environment learns which
   windows are open, and has its bars kept in front.
+- How Dock's menu bar and dock are drawn as islands.
+- The launcher's own mark on the taskbar.
+- The order of the launcher's list. The mockup shows it by name.
+- How a person makes a program a favourite, where the favourites are
+  kept, and what becomes of a favourite whose program is removed.
 
 ## Network
 
